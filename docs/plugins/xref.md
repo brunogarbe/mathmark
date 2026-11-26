@@ -1,0 +1,43 @@
+# `xref_plugin`
+
+Cross-references to sections, equations, figures, tables and statements. Module: `mathmark.plugins.xref`.
+Example: [`examples/09_xref.md`](../../examples/09_xref.md).
+
+## Syntax
+
+```markdown
+See [[#eq-euler]], [[#sec-intro]] and [[#thm-main|the main theorem]].
+```
+
+`[[#id]]` and `[[id]]` are equivalent; `|label` overrides the displayed text.
+
+## Resolution
+
+The target is looked up in the references collected during the core phase:
+
+| Kind | Default text |
+| --- | --- |
+| section | the heading text |
+| equation | `Equation N` |
+| figure (including fretboards and chess boards) | `Figure N` (or `Figure N (title or caption)`) |
+| table | `Table N` |
+| theorem, lemma, ... | `Theorem N` |
+
+Output is `<a class="xref" href="#id" data-ref="id">`; unknown targets become
+`<span class="missing-ref" data-ref="id">`. Labels are HTML-escaped.
+
+## Options and `env`
+
+`xref_plugin(md)` has no options. It collects targets in `env["mathmark_references"]`
+and resolves references from that mapping, so it must be registered after the
+plugins that create targets (the CLI registers it last). `env["references"]` is
+reserved for markdown-it's Markdown link definitions. Counters are per kind,
+in document order.
+
+[Fretboard Markdown](fretboard.md) diagrams participate as figures. Add an ID to
+the fence, such as ```` ```fretboard {#fig-am} ````, then reference it with
+`[[#fig-am]]`. A titled diagram resolves to `Figure N (title)`.
+
+## Formats
+
+HTML links as above; other formats print the resolved text.

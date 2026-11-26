@@ -33,15 +33,19 @@ Each feature in MathMark is implemented as an isolated, stateless `markdown-it-p
     Plotly, JSXGraph or a built-in SVG renderer (your choice with `engine:`) and written as PGFPlots in LaTeX.
     The [native fences](docs/plugins/visuals.md) `mermaid`, `vega-lite`, `plotly`, `function-plot`, `jsxgraph`,
     `tikz` and `asy` carry each library's own language, and `model` shows STL, OBJ, STEP, glTF and more with
-    Online3DViewer. The rendering libraries are bundled with MathMark. Google map embeds and configured
-    online map tiles need internet access, as do decoder downloads for `.3dm`, `.ifc` and Draco-compressed
-    glTF models; see [maps](docs/plugins/map.md) and [model notes](docs/plugins/visuals.md#model).
+    Online3DViewer, `map` draws Leaflet maps, and [`video`](docs/plugins/video.md) embeds a YouTube video
+    (privacy-enhanced iframe, start/end times, a link in print, LaTeX, Typst and plain text). The rendering
+    libraries are bundled with MathMark. Google map embeds, configured online map tiles and YouTube videos need
+    internet access, as do decoder downloads for `.3dm`, `.ifc` and Draco-compressed glTF models; see
+    [maps](docs/plugins/map.md), [video](docs/plugins/video.md) and [model notes](docs/plugins/visuals.md#model).
 
 ## Plugin documentation
 
 The [`map` extension](docs/plugins/map.md) supports bundled Leaflet maps with local
 GeoJSON/markers and optional tiles, or Google Maps Embed configured through
 `MATHMARK_GOOGLE_MAPS_API_KEY`. Try the [maps example](examples/28_maps.md).
+The [`video` fence](docs/plugins/video.md) embeds a YouTube video with a link fallback for print and
+other formats; see the [video example](examples/12_video.md).
 
 Each plugin has its own specification in [`docs/plugins/`](docs/plugins/README.md): syntax, options,
 emitted tokens, `env` keys and output formats.
@@ -137,6 +141,9 @@ Rust, chess openings, calculus, quantum mechanics, investing, aerodynamics, cont
 simulation and 3D scene graphs. They combine citations with the current code,
 plot, diagram and model extensions. Render the catalogue with
 `uv run mathmark examples/README.md -o output/index.html` after running the examples.
+Smaller feature examples: [`12_video.md`](examples/12_video.md) (a YouTube video with start/end times and a
+link-only mode), [`15_plots.md`](examples/15_plots.md), [`16_diagrams.md`](examples/16_diagrams.md),
+[`17_models.md`](examples/17_models.md) and [`28_maps.md`](examples/28_maps.md).
 
 ## Command line
 
@@ -153,11 +160,14 @@ cat input.md | uv run mathmark --fragment               # HTML body only, from s
 | `-f`, `--format` | `html` (default), `latex`, `typst`, `markdown` or `plain`. |
 | `-o`, `--output` | Output file; defaults to stdout. |
 | `--fragment` | HTML only: emit the body without `<html>`/`<head>` (no CSS). |
-| `--theme` | HTML theme: `default`, `pubcss`, `demo`, `none` or one of the `mathjax-<font>` themes. Overrides the `theme` front-matter key. |
+| `--theme` | HTML theme: `default`, `pubcss`, `demo`, `functionplot`, `tufte`, `stix`, `latex`, `longform`, `medium`, `none` or one of the `mathjax-<font>` themes (`--list-themes` shows them all). Overrides the `theme` front-matter key. |
+| `--css FILE` | Extra stylesheet loaded after the theme (repeatable). Relative paths resolve next to the input document. |
+| `--list-themes`, `--export-theme DIR` | List the themes; or copy the stylesheet(s) of `--theme` into `DIR` as a starting point for your own. |
+| `--version` | Print the installed version. |
 | `--link-css` / `--embed-css` | With `-o FILE` the page links `css/<theme>.css` and the CLI copies the stylesheet(s), and any `--css` files, into a `css/` folder next to the output (default). `--embed-css` puts them in `<style>` blocks instead; stdout and `--fragment` always embed. |
 | `--highlighter` | Code highlighter for HTML: `prism` (default) or `none`. Overrides the `highlighter` front-matter key. |
 | `--highlight-theme` | Prism colours: `tomorrow` (default), `default`, `dark`, `funky`, `okaidia`, `twilight`, `coy`, `solarizedlight`. |
-| `--engine KIND=NAME` | Engine for a kind of block (repeatable), e.g. `--engine plot=plotly` or `plot=svg`. Plot engines: `function-plot`, `jsxgraph`, `plotly`, `vega-lite`, `svg`, or `auto`. |
+| `--engine KIND=NAME` | Engine for a kind of block (repeatable), e.g. `--engine plot=plotly`, `plot=svg`, `map=static` or `video=link`. Plot engines: `function-plot`, `jsxgraph`, `plotly`, `vega-lite`, `svg`; map engines: `leaflet`, `google-embed`, `static`; video engines: `iframe`, `link`; or `auto`. |
 | `--render-external` | Let `tikz` and `asy` blocks run LaTeX/`dvisvgm` or `asy` to draw an SVG for HTML and Typst (needs those tools). |
 | `--allow-html` | Let raw HTML and unsafe attributes through. Trusted input only. |
 | `--demo` | Render the built-in demo document. |
@@ -173,7 +183,7 @@ uv run mathmark check --json summary.md     # machine-readable diagnostics
 The renderers are forgiving (a broken fretboard becomes a small error box, an unknown reference plain
 text), which hides mistakes from authors. `check` reports them with line numbers: invalid front matter or a
 missing title, failed `fretboard` and `chess` blocks and notes cropped by the viewport, math problems and
-blocked unsafe commands, failed `plot`, `mermaid`, `vega-lite`, `model`, ... blocks and unknown engine, highlighter or theme names, unresolved `[[#id]]` and duplicate ids, citations without a bibliography or key,
+blocked unsafe commands, failed `plot`, `mermaid`, `vega-lite`, `model`, `map`, `video`, ... blocks, unknown engine, highlighter, theme or `mathjax_font` names (a misspelt font would otherwise leave equations undrawn), unresolved `[[#id]]` and duplicate ids, citations without a bibliography or key,
 missing or circular includes, unknown `:::` containers, missing local images and misspelled fence names.
 Exit status: 0 clean, 1 problems, 2 unreadable input. Module: `mathmark.check` (`check_source`).
 
@@ -231,12 +241,19 @@ approximate. `uv run mathmark doc.md --theme mathjax-pagella -o out.html` writes
 `css/mathjax-pagella.css`.
 
 Stylesheets live in `src/mathmark/renderers/css/` and are copied to a `css/` folder next to the output file, which the page links (`css/default.css`). Use `--embed-css` for a single self-contained file.
-Heading numbers come from the `data-number` attribute written by the section plugin.
+Heading numbers come from the `data-number` attribute written by the section plugin. In `default.css` and the
+themes built on it they hang in the left margin, right-aligned to the heading text (inline on small screens and
+in print).
+
+Each kind of element has its own colour variable (`--mm-section-number-color`, `--mm-equation-number-color`,
+`--mm-caption-color`, `--mm-abstract-color`, `--mm-quote-color`, ... all defaulting to the palette), so one
+thing can be recoloured alone; the full list, the layout of the stylesheets and recipes (math size, numbers in
+the margin) are in [docs/themes.md](docs/themes.md#colour-roles).
 
 Choosing and extending styles:
 
 ```bash
-uv run mathmark --list-themes                                  # pubcss, default, demo, none, mathjax-<font>
+uv run mathmark --list-themes                                  # every theme with a one-line description
 uv run mathmark doc.md --theme demo -o out.html                # bundled theme
 uv run mathmark doc.md --css brand.css -o out.html             # theme + your overrides (repeatable)
 uv run mathmark doc.md --theme none --css brand.css -o out.html  # only your stylesheet

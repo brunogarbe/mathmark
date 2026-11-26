@@ -84,8 +84,20 @@ figure.mm-map .mm-map-summary {
 .mm-map-link { font-size: .85rem; margin: .5rem 0; }
 .mm-map-notice { max-width: 16rem; background: #fff; color: #334155; padding: .4rem; }
 .mm-google-map > .mm-fallback > svg { display: none; }
+/* -- videos (YouTube): a 16:9 frame; the link card is the fallback shown when no frame is used - */
+figure.mm-video .mm-video-frame { position: relative; width: 100%; aspect-ratio: 16 / 9; margin: 0 auto; }
+figure.mm-video iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; border-radius: 6px; }
+figure.mm-video-embedded > .mm-fallback { display: none; }
+.mm-video-card {
+  margin: 0; padding: 1.2rem 1rem; border: 1px dashed var(--mm-border, #d8dee4); border-radius: 8px;
+}
+.mm-video-note { font-size: .85rem; color: var(--mm-note-color, var(--mm-muted, #59636e)); }
+.mm-video-link { margin: .4rem 0 0; font-size: .85rem; }
+
 /* -- print: no buttons, no live engines; the static fallback is shown ------------------------- */
 @media print {
+  figure.mm-video-embedded > .mm-fallback { display: block; }
+  figure.mm-video .mm-video-frame, .mm-video-link { display: none; }
   .mm-code-actions { display: none !important; }
   figure.mm-visual.mm-live > .mm-host { display: none; }
   figure.mm-visual.mm-live > .mm-fallback { display: block; }

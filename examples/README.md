@@ -29,6 +29,10 @@ model are original project assets, rather than downloaded third-party media.
 
 # Render and validate
 
+For a YouTube video, see [example 12: video](../examples/12_video.md) and its
+[rendered page](../output/12_video.html): a privacy-enhanced embed, start and end times
+and a link-only mode. Playing it needs an internet connection.
+
 For geographic visuals, also see [example 28: maps](../examples/28_maps.md)
 and its [rendered page](../output/28_maps.html). It demonstrates Leaflet/GeoJSON over
 OpenStreetMap, an offline schematic and a credential-free Google place-link fallback.

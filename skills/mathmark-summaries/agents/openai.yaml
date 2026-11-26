@@ -1,0 +1,4 @@
+interface:
+  display_name: "MathMark Summaries"
+  short_description: "Write summaries using MathMark extensions"
+  default_prompt: "Use $mathmark-summaries to summarize the supplied material as MathMark Markdown, using relevant extensions."

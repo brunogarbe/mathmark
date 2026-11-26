@@ -9,6 +9,8 @@
 ``tikz``         a ``tikzpicture`` / PGFPlots ``axis`` (verbatim in LaTeX output)
 ``asy``          an Asymptote program (``asy`` environment in LaTeX output)
 ``model``        a 3D model file shown with Online3DViewer
+``map``          a Leaflet or Google map (see ``maps.py``)
+``video``        a YouTube video: privacy-enhanced iframe in HTML, a link elsewhere (``video.py``)
 
 Each block is promoted from a ``fence`` token to one ``mm_visual`` token whose ``meta["visual"]``
 holds everything the renderers need. HTML always contains a complete static fallback (an SVG for
@@ -57,6 +59,7 @@ from ..plot.spec import PlotError, PlotSpec, parse_plot
 from ..plot.svg import esc, render_svg
 from . import external
 from . import maps as map_support
+from . import video as video_support
 
 #: Fence names -> canonical name.
 FENCE_NAMES: dict[str, str] = {
@@ -73,8 +76,9 @@ FENCE_NAMES: dict[str, str] = {
     "asymptote": "asy",
     "model": "model",
     "map": "map",
+    "video": "video",
 }
-KINDS = {"plot": "plot", "model": "model", "map": "map"}  # everything else is a diagram
+KINDS = {"plot": "plot", "model": "model", "map": "map", "video": "video"}  # others: diagram
 NATIVE_ENGINE = {
     "vega-lite": "vega-lite",
     "plotly": "plotly",
@@ -103,6 +107,7 @@ LANG_OF = {
     "plot": "yaml",
     "model": "yaml",
     "map": "yaml",
+    "video": "yaml",
 }
 MODEL_EXTENSIONS = {
     "stl",
@@ -166,6 +171,7 @@ class Visual:
     packages: list[str] = field(default_factory=list)
     extra: dict[str, Any] = field(default_factory=dict)
     map_spec: map_support.MapSpec | None = None
+    video_spec: video_support.VideoSpec | None = None
 
     @property
     def label(self) -> str:
@@ -745,6 +751,17 @@ def _parse_map(v: Visual, ctx: _Context) -> None:
     v.data = spec.data
 
 
+def _parse_video(v: Visual, ctx: _Context) -> None:
+    raw = _load(v.source, "video")
+    if isinstance(raw, dict):
+        raw = {**v.options, **raw}
+    env = {**ctx.env, "front_matter": ctx.front}
+    spec = video_support.parse_video(raw, settings.engine(env, "video"))
+    v.video_spec = spec
+    v.caption = spec.caption or v.caption
+    v.title = spec.title
+
+
 HANDLERS = {
     "plot": _parse_plot,
     "vega-lite": _parse_vega_lite,
@@ -756,6 +773,7 @@ HANDLERS = {
     "asy": _parse_asy,
     "model": _parse_model,
     "map": _parse_map,
+    "video": _parse_video,
 }
 
 
@@ -887,6 +905,37 @@ def figure_attrs(self: Any, tok: Token, classes: list[str], extra: dict[str, str
     return self.renderAttrs(fig)
 
 
+def _video_html(self: Any, tok: Token, v: Visual, env: MutableMapping[str, Any]) -> str:
+    """A YouTube video: a privacy-enhanced iframe, with a plain link as the static fallback."""
+    spec = v.video_spec
+    assert spec is not None
+    use_visual(env)
+    label = esc(spec.alt or spec.label)
+    link = esc(video_support.watch_url(spec))
+    where = f" from {video_support.clock(spec.start)}" if spec.start else ""
+    classes = ["mm-visual", "mm-video"]
+    fallback = (
+        f'<p class="mm-video-card"><a href="{link}">&#9654; {label}</a><br>'
+        f'<span class="mm-video-note">Watch on YouTube{where}</span></p>'
+    )
+    frame = after = ""
+    if spec.engine == "iframe":
+        classes.append("mm-video-embedded")
+        frame = (
+            '<div class="mm-video-frame">'
+            f'<iframe src="{esc(video_support.embed_url(spec))}" title="{label}" '
+            'loading="lazy" allowfullscreen '
+            'allow="encrypted-media; picture-in-picture; web-share" '
+            'referrerpolicy="strict-origin-when-cross-origin"></iframe></div>\n'
+        )
+        after = f'<p class="mm-video-link"><a href="{link}">Watch on YouTube{where}</a></p>\n'
+    caption = f"<figcaption>{html.escape(v.caption)}</figcaption>\n" if v.caption else ""
+    return (
+        f"<figure{figure_attrs(self, tok, classes, {})}>\n"
+        f'<div class="mm-fallback">{fallback}</div>\n{frame}{caption}{after}</figure>\n'
+    )
+
+
 def render_html(
     self: Any, tokens: Sequence[Token], idx: int, options: Any, env: MutableMapping[str, Any]
 ) -> str:
@@ -895,6 +944,8 @@ def render_html(
     line = tok.map[0] + 1 if tok.map else None
     if v.error:
         return f'<pre class="mm-visual-error">{html.escape(f"{v.name} error: {v.error}")}</pre>\n'
+    if v.name == "video":
+        return _video_html(self, tok, v, env)
     engine, payload = choose_engine(v, env, line)
     for note in v.warnings:
         settings.warn(env, v.name, note, line)
@@ -1049,6 +1100,8 @@ def render_other(fmt: str, tok: Token, env: MutableMapping[str, Any]) -> str:
         lines = [f"[{'3D model' if v.name == 'model' else v.name}: {label}]"]
         if v.map_spec is not None:
             lines += map_support.summary(v.map_spec).splitlines()
+        elif v.video_spec is not None:
+            lines += ["  " + ln for ln in video_support.summary(v.video_spec).splitlines()[1:]]
         elif v.spec is not None:
             lines += ["  " + ln for ln in text_summary(v.spec)]
         elif v.name in ("mermaid", "tikz", "asy"):
@@ -1062,6 +1115,17 @@ def render_other(fmt: str, tok: Token, env: MutableMapping[str, Any]) -> str:
 
 
 def _latex(v: Visual, ident: str | None, env: MutableMapping[str, Any]) -> str:
+    if v.video_spec is not None:
+        spec = v.video_spec
+        url = video_support.watch_url(spec)  # only [A-Za-z0-9_-], digits and URL punctuation
+        lines = [
+            f"\\href{{{url}}}{{\\textbf{{Video:}} {_tex(spec.label)}}}",
+            f"\\small\\url{{{url}}}",
+        ]
+        if spec.start or spec.end:
+            lines.append("\\small " + _tex(video_support.summary(spec).splitlines()[-1]))
+        body = "\\begin{minipage}{0.9\\linewidth}\\centering\n" + "\\par\n".join(lines)
+        return _figure_tex(body + "\n\\end{minipage}", v.caption, ident)
     if v.map_spec is not None:
         if v.poster:
             digest = hashlib.sha1(v.poster[1]).hexdigest()[:10]
@@ -1099,6 +1163,10 @@ def _latex(v: Visual, ident: str | None, env: MutableMapping[str, Any]) -> str:
 def _typst(v: Visual, ident: str | None, env: MutableMapping[str, Any]) -> str:
     cap = f", caption: [{_typst_text(v.caption)}]" if v.caption else ""
     tag = f" <{ident}>" if ident and re.fullmatch(r"[\w.:-]+", ident) else ""
+    if v.video_spec is not None:
+        link = video_support.watch_url(v.video_spec)
+        label = _typst_text(f"Video: {v.video_spec.label}")
+        return f'#figure([#link("{link}")[{label}]]{cap}){tag}'
     svg = svg_for_file(v.svg) if v.svg else ""
     if svg:
         name = asset_name(v)
@@ -1212,7 +1280,13 @@ def visual_plugin(
             )
             try:
                 HANDLERS[name](visual, ctx)
-            except (VisualError, PlotError, ExprError, map_support.MapError) as exc:
+            except (
+                VisualError,
+                PlotError,
+                ExprError,
+                map_support.MapError,
+                video_support.VideoError,
+            ) as exc:
                 visual.error = str(exc)
             except OSError as exc:
                 visual.error = f"cannot read a file: {exc}"

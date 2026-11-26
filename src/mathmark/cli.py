@@ -175,7 +175,7 @@ def build_argparser() -> argparse.ArgumentParser:
         metavar="KIND=NAME",
         help="Engine for a kind of block, e.g. plot=plotly or plot=svg (repeatable). Plot engines: "
         "function-plot, jsxgraph, plotly, vega-lite, svg; map engines: leaflet, google-embed, "
-        "static; or auto.",
+        "static; video engines: iframe, link; or auto.",
     )
     parser.add_argument(
         "--render-external",
