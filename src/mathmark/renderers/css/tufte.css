@@ -1,0 +1,133 @@
+/* MathMark theme "tufte": after Tufte CSS (https://edwardtufte.github.io/tufte-css/, MIT).
+   Cream paper, Palatino-style serif at 15px base, a 55% text column with the rest left as margin,
+   italic headings, no boxes. Layered on default.css (`--theme tufte` loads both).
+   ET Book is used when installed; otherwise Palatino / Book Antiqua / Georgia.
+   Not reproduced: margin notes (footnotes stay at the end) and the checkbox toggles.
+
+   CONTENTS: 1 palette and colour roles - 2 page and text column - 3 text and headings -
+             4 article header - 5 quotes, lists, code, tables - 6 figures, equations, statements,
+             footnotes - 7 small screens and print */
+
+
+/* == 1. Palette and colour roles ===================================================== */
+:root {
+  --mm-bg: #fffff8;
+  --mm-page: #fffff8;
+  --mm-text: #111;
+  --mm-muted: #555;
+  --mm-accent: #111;
+  --mm-border: #ccc;
+  --mm-code-bg: #f6f6ec;
+  --mm-note-bg: #f6f6ec;
+  --mm-font: "ET Book", et-book, Palatino, "Palatino Linotype", "Palatino LT STD", "Book Antiqua", Georgia, serif;
+  --mm-mono: Consolas, "Liberation Mono", Menlo, Courier, monospace;
+
+  /* Tufte sets almost everything in the text colour; only section numbers stay muted.
+     (Roles not listed keep the default.css value.) */
+  --mm-minor-heading-color: var(--mm-text);
+  --mm-subtitle-color: var(--mm-text);
+  --mm-abstract-title-color: var(--mm-text);
+  --mm-quote-color: var(--mm-text);
+  --mm-caption-color: var(--mm-text);
+  --mm-equation-number-color: var(--mm-text);
+  --mm-footnote-color: var(--mm-text);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --mm-bg: #151515; --mm-page: #151515; --mm-text: #ddd; --mm-muted: #aaa; --mm-accent: #ddd;
+    --mm-border: #444; --mm-code-bg: #1f1f1f; --mm-note-bg: #1f1f1f;
+  }
+}
+
+
+/* == 2. Page and text column ========================================================= */
+html { font-size: 15px; }
+body { padding: 0; line-height: 2rem; font-size: 1.4rem; }
+article {
+  max-width: 1400px; width: 87.5%; margin: 0 auto; padding: 5rem 0 4rem 12.5%;
+  background: none; border: 0; border-radius: 0;
+}
+
+/* the text column: 55% of the page, as in Tufte CSS */
+article :is(p, ul, ol, dl, blockquote, figure, hr, .statement, .equation, .math-block, .abstract,
+            .authors, .footnotes, #bibliography, table, pre, .mm-code-block, .chess-moves) { max-width: 55%; }
+article :is(table, .mm-code-block, pre) { max-width: 100%; }
+/* a constrained block does not narrow what is inside it again */
+article :is(.abstract, .statement, blockquote, .footnotes, #bibliography, .authors, figure)
+  :is(p, ul, ol, dl, figure) { max-width: none; }
+article .mm-visual, article figure.fretboard { max-width: 100%; }
+
+
+/* == 3. Text and headings ============================================================ */
+p, li, dd { font-size: 1.4rem; line-height: 2rem; }
+p { margin: 1.4rem 0; }
+a { color: inherit; text-decoration-thickness: .05em; text-underline-offset: .1em; }
+a:hover { text-decoration-thickness: .12em; }
+.xref { border-bottom-style: solid; border-bottom-width: .05em; }
+.newthought { font-variant: small-caps; font-size: 1.2em; }   /* `[text]{.newthought}` opening phrase */
+
+h1, h2, h3, h4, h5, h6 { font-weight: 400; line-height: 1; color: var(--mm-text); }
+h1 { font-size: 3.2rem; margin: 4rem 0 1.5rem; }
+h2 { font-size: 2.2rem; font-style: italic; margin: 2.1rem 0 1.4rem; padding: 0; border: 0; }
+h3 { font-size: 1.7rem; font-style: italic; margin: 2rem 0 1.4rem; }
+h4, h5, h6 { font-size: 1.4rem; font-style: italic; }
+/* section numbers keep the colour of --mm-section-number-color but not the italics */
+h1[data-number]::before, h2[data-number]::before, h3[data-number]::before,
+h4[data-number]::before { font-style: normal; }
+
+
+/* == 4. Article header =============================================================== */
+.article-header { border: 0; margin-bottom: 2rem; padding: 0; }
+.article-header h1 { font-size: 3.2rem; line-height: 1; margin: 0 0 1rem; }
+.article-subtitle { font-size: 1.8rem; font-style: italic; line-height: 1.2; }
+.authors { margin-top: 1rem; font-size: 1.2rem; }
+.author-affil { font-style: italic; }
+.abstract { background: none; border: 0; padding: 0; margin-top: 1.5rem; }
+.abstract h2 { font-size: 1.2rem; font-style: normal; text-transform: none; letter-spacing: 0; margin: 0 0 .3rem; }
+.abstract p { font-size: 1.2rem; line-height: 1.7rem; }
+
+
+/* == 5. Quotes, lists, code and tables =============================================== */
+blockquote { border: 0; padding: 0; margin: 1.4rem 0; }
+blockquote p { margin-right: 40px; max-width: none; }
+hr { border-top: 1px solid var(--mm-border); margin: 2rem 0; }
+ul, ol { padding-left: 2.5%; margin: 1rem 0; }
+li { padding: .5rem 0; }
+li + li { margin-top: 0; }
+
+code, pre { font-family: var(--mm-mono); font-size: 1rem; line-height: 1.42; }
+code { background: none; padding: 0; }
+pre { border: 0; border-radius: 0; padding: .8rem 1rem; background: var(--mm-code-bg); }
+.mm-code-block { border: 0; border-radius: 0; }
+
+/* two heavy rules above and below, one under the header row (as in Tufte CSS) */
+table { font-size: 1.2rem; line-height: 1.6rem; display: table; width: auto; max-width: 100%; border: 0;
+  border-top: 2px solid var(--mm-text); border-bottom: 2px solid var(--mm-text); }
+th, td { border: 0; padding: .35rem 1rem .35rem 0; }
+th { background: none; border-bottom: 1px solid var(--mm-text); font-weight: 400; font-style: italic; }
+caption { text-align: left; font-style: italic; }
+
+
+/* == 6. Figures, statements, footnotes =============================================== */
+figure { margin: 0 0 3em; text-align: left; }
+figcaption { font-size: 1.1rem; line-height: 1.6; margin-top: .6rem; }
+figure svg, figure img { max-width: 100%; }
+
+.statement { background: none; border: 0; border-left: 1px solid var(--mm-border); border-radius: 0;
+  padding: .1rem 0 .1rem 1.2rem; }
+.statement::before { font-weight: 400; font-style: italic; text-transform: none; }
+.statement.proof { border-left-color: var(--mm-border); }
+.statement-title { font-weight: 400; font-style: italic; }
+
+.footnotes, #bibliography { font-size: 1.1rem; line-height: 1.6; }
+.footnotes p, #bibliography li { font-size: 1.1rem; line-height: 1.6; }
+
+
+/* == 7. Small screens and print ====================================================== */
+@media (max-width: 760px) {
+  article { width: 84%; padding: 2rem 0 2rem 8%; }
+  article :is(p, ul, ol, dl, blockquote, figure, hr, .statement, .equation, .math-block, .abstract,
+              .authors, .footnotes, #bibliography) { max-width: 100%; }
+  article > * { max-width: 100%; }
+}
+@media print { html { font-size: 11pt; } article { width: 100%; padding: 0; } }

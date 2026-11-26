@@ -1,0 +1,36 @@
+/* MathMark font theme for MathJax font "mathjax-stix2" (STIX2).
+   The page text is set in the family the math font is derived from, so text and math
+   share one design. Load it after default.css (theme "mathjax-stix2" does);
+   it only overrides the --mm-font variable. If none of the listed families is installed
+   the generic family at the end of the stack is used. */
+@font-face {
+  font-family: "STIX Two Text";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: local("STIX Two Text"), url("https://cdn.jsdelivr.net/npm/@fontsource/stix-two-text@5.3.0/files/stix-two-text-latin-400-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "STIX Two Text";
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: local("STIX Two Text"), url("https://cdn.jsdelivr.net/npm/@fontsource/stix-two-text@5.3.0/files/stix-two-text-latin-400-italic.woff2") format("woff2");
+}
+@font-face {
+  font-family: "STIX Two Text";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: local("STIX Two Text"), url("https://cdn.jsdelivr.net/npm/@fontsource/stix-two-text@5.3.0/files/stix-two-text-latin-700-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "STIX Two Text";
+  font-style: italic;
+  font-weight: 700;
+  font-display: swap;
+  src: local("STIX Two Text"), url("https://cdn.jsdelivr.net/npm/@fontsource/stix-two-text@5.3.0/files/stix-two-text-latin-700-italic.woff2") format("woff2");
+}
+:root {
+  --mm-font: "STIX Two Text", "STIX Two Math", "STIXGeneral", "STIX", Georgia, "Times New Roman", serif;
+}

@@ -1,0 +1,8 @@
+/* MathMark font theme for MathJax font "mathjax-termes" (Gyre Termes (Times)).
+   The page text is set in the family the math font is derived from, so text and math
+   share one design. Load it after default.css (theme "mathjax-termes" does);
+   it only overrides the --mm-font variable. If none of the listed families is installed
+   the generic family at the end of the stack is used. */
+:root {
+  --mm-font: "TeX Gyre Termes", "Nimbus Roman", "Nimbus Roman No9 L", "Times New Roman", Times, Georgia, "Times New Roman", serif;
+}

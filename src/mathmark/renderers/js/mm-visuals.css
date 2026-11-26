@@ -1,0 +1,94 @@
+/* MathMark: code blocks (Copy/Download bar) and visual figures (plots, diagrams, 3D models, maps).
+   Uses the --mm-* variables of the default theme and falls back to neutral values elsewhere.
+   Colours: --mm-code-bar-color (code label), --mm-caption-color (captions), --mm-note-color (3D
+   model notes); each falls back to --mm-muted, then to a fixed grey, so it works without a theme.
+
+   CONTENTS: code blocks - visual figures (host, fallback, starting/live states) - 3D models -
+             errors - maps - print */
+
+/* -- code blocks: a bar with the language, title and Copy/Download buttons ----------------- */
+.mm-code-block {
+  margin: 1.1rem 0;
+  border: 1px solid var(--mm-border, #d8dee4);
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--mm-code-bg, #f3f4f6);
+}
+.mm-code-bar {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  padding: .3rem .7rem;
+  font: 600 .78rem/1.4 var(--mm-font, system-ui, sans-serif);
+  color: var(--mm-code-bar-color, var(--mm-muted, #59636e));
+  border-bottom: 1px solid var(--mm-border, #d8dee4);
+}
+.mm-code-title { color: var(--mm-text, inherit); }
+.mm-code-lang { margin-right: auto; text-transform: uppercase; letter-spacing: .04em; }
+.mm-code-actions { display: inline-flex; gap: .35rem; }
+.mm-code-actions[hidden] { display: none; }
+.mm-code-btn {
+  font: 600 .75rem/1.2 var(--mm-font, system-ui, sans-serif);
+  padding: .22rem .6rem;
+  border: 1px solid var(--mm-border, #d8dee4);
+  border-radius: 5px;
+  background: var(--mm-bg, #fff);
+  color: var(--mm-text, #1f2328);
+  cursor: pointer;
+}
+.mm-code-btn:hover, .mm-code-btn:focus-visible { border-color: var(--mm-accent, #1f6feb); outline: none; }
+.mm-code-btn.mm-code-done { color: var(--mm-accent, #1f6feb); border-color: var(--mm-accent, #1f6feb); }
+.mm-code-block pre { margin: 0 !important; border-radius: 0 !important; border: 0; max-width: 100%; }
+.mm-code-block pre > code { white-space: pre; }
+
+/* -- visual figures -------------------------------------------------------------------------- */
+figure.mm-visual { margin: 1.5rem 0; text-align: center; }
+figure.mm-visual > .mm-fallback > svg { max-width: 100%; height: auto; }
+figure.mm-visual > .mm-fallback pre { text-align: left; overflow: auto; margin: 0; }
+figure.mm-visual { position: relative; }
+figure.mm-visual > .mm-host { display: none; }
+/* while an engine starts it needs a laid-out box to measure, but must not show yet */
+figure.mm-visual.mm-starting > .mm-host { display: block; position: absolute; left: 0; top: 0;
+  width: 100%; visibility: hidden; }
+figure.mm-visual.mm-live > .mm-host { display: block; }
+figure.mm-visual.mm-live > .mm-fallback { display: none; }
+figure.mm-visual figcaption { margin-top: .5rem; font-size: .92rem; color: var(--mm-caption-color, var(--mm-muted, #59636e)); }
+.mm-host { max-width: 100%; margin: 0 auto; overflow: auto; }
+.mm-host svg { max-width: 100%; height: auto; }
+.mm-host .function-plot { max-width: 100%; height: auto; }
+.mm-host .function-plot text, .mm-host .function-plot .tick text { fill: currentColor; }
+.mm-host .function-plot .tick line, .mm-host .function-plot .domain,
+.mm-host .function-plot .origin { stroke: currentColor; }
+.mm-host .function-plot .grid .tick line, .mm-host .function-plot .zoom-box { stroke-opacity: .18; }
+/* -- 3D models: placeholder shown until the viewer loads, and a small note ------------------ */
+.mm-model-note { font-size: .85rem; color: var(--mm-note-color, var(--mm-muted, #59636e)); }
+figure.mm-model .mm-fallback {
+  display: grid; place-items: center; min-height: 12rem; border: 1px dashed var(--mm-border, #d8dee4);
+  border-radius: 8px; padding: 1rem; color: var(--mm-note-color, var(--mm-muted, #59636e));
+}
+/* -- an engine that failed to run: the message replaces the figure --------------------------- */
+.mm-visual-error {
+  padding: .75rem 1rem; color: var(--mm-error, #cf222e); background: var(--mm-note-bg, #f6f8fa);
+  border: 1px solid var(--mm-error, #cf222e); border-radius: 6px; white-space: pre-wrap; text-align: left;
+}
+/* -- maps (Leaflet, and the Google Maps embed) ----------------------------------------------- */
+/* Leaflet needs its oversized SVG panes to keep their own viewport, including during pan. */
+figure.mm-map .leaflet-pane > svg { max-width: none; }
+figure.mm-map .leaflet-container { position: relative; text-align: left; background: #e2e8f0; z-index: 0; }
+figure.mm-map > .mm-fallback > img { max-width: 100%; height: auto; }
+figure.mm-map .mm-map-summary {
+  white-space: pre-wrap; overflow-wrap: anywhere; text-align: left;
+  font-size: .8rem; margin: .5rem 0; padding: .65rem;
+}
+.mm-map-embed { display: block; width: 100%; min-width: 200px; border: 0; }
+.mm-map-link { font-size: .85rem; margin: .5rem 0; }
+.mm-map-notice { max-width: 16rem; background: #fff; color: #334155; padding: .4rem; }
+.mm-google-map > .mm-fallback > svg { display: none; }
+/* -- print: no buttons, no live engines; the static fallback is shown ------------------------- */
+@media print {
+  .mm-code-actions { display: none !important; }
+  figure.mm-visual.mm-live > .mm-host { display: none; }
+  figure.mm-visual.mm-live > .mm-fallback { display: block; }
+  .mm-map-embed { display: none; }
+  .mm-google-map > .mm-fallback > svg { display: block; }
+}

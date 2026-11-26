@@ -1,0 +1,222 @@
+  /* ── Reset & base ─────────────────────────────────────── */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "Georgia", "Times New Roman", serif;
+    line-height: 1.8;
+    color: #1a1a2e;
+    background: #f5f3ee;
+    padding: 3rem 1rem;
+  }
+  article {
+    max-width: 800px;
+    margin: 0 auto;
+    background: #fffffe;
+    padding: 3.5rem 4.5rem;
+    border: 1px solid #ddd9cc;
+    box-shadow: 0 4px 32px rgba(0,0,0,.07);
+  }
+
+  /* ── Typography ───────────────────────────────────────── */
+  h1, h2, h3, h4 {
+    font-family: "Palatino Linotype","Book Antiqua",Palatino,serif;
+    color: #0d1b2a;
+    margin-top: 2rem;
+    margin-bottom: .6rem;
+    line-height: 1.3;
+  }
+  h1 {
+    font-size: 2.25rem;
+    border-bottom: 3px solid #b5341c;
+    padding-bottom: .4rem;
+    margin-top: 0;
+  }
+  h2 { font-size: 1.55rem; color: #2c3e6b; }
+  h3 { font-size: 1.2rem;  }
+  p  { margin-bottom: 1.1rem; }
+
+  /* ── Code ─────────────────────────────────────────────── */
+  code {
+    font-family: "Fira Code","Cascadia Code","Consolas",monospace;
+    background: #f0ede4;
+    padding: .12em .38em;
+    border-radius: 3px;
+    font-size: .88em;
+  }
+  pre {
+    background: #1a1a2e;
+    color: #dde2f0;
+    padding: 1.25rem 1.5rem;
+    border-radius: 6px;
+    overflow-x: auto;
+    margin-bottom: 1.5rem;
+    font-size: .88rem;
+    line-height: 1.6;
+  }
+  pre code { background: none; padding: 0; border-radius: 0; }
+
+  /* ── Math ─────────────────────────────────────────────── */
+  .math-inline {
+    font-family: "Cambria Math","STIX Two Math",Georgia,serif;
+    font-style: italic;
+    color: #1a237e;
+    padding: 0 .12em;
+    letter-spacing: .02em;
+  }
+  .math-block {
+    font-family: "Cambria Math","STIX Two Math",Georgia,serif;
+    font-style: italic;
+    color: #1a237e;
+    background: #eef0fb;
+    border-left: 4px solid #3949ab;
+    padding: 1.1rem 2rem;
+    margin: 1.75rem 0;
+    border-radius: 0 6px 6px 0;
+    overflow-x: auto;
+    font-size: 1.12rem;
+    text-align: center;
+    letter-spacing: .02em;
+  }
+
+  /* ── Citations ─────────────────────────────────────────── */
+  a.citation {
+    color: #b5341c;
+    text-decoration: none;
+    font-style: italic;
+    font-size: .92em;
+  }
+  a.citation:hover { text-decoration: underline; }
+
+  /* ── Bibliography ──────────────────────────────────────── */
+  .bibliography {
+    margin-top: 3.5rem;
+    padding-top: 2rem;
+    border-top: 2px solid #ddd9cc;
+  }
+  .bibliography h2 {
+    color: #0d1b2a;
+    margin-top: 0;
+    margin-bottom: 1.2rem;
+  }
+  .bibliography ol {
+    list-style: none;
+    padding: 0;
+  }
+  .bibliography li {
+    padding: .65rem 0;
+    border-bottom: 1px solid #f0ede4;
+    font-size: .95rem;
+    line-height: 1.65;
+  }
+  .bib-key {
+    display: inline-block;
+    background: #1a1a2e;
+    color: #dde2f0;
+    font-family: "Fira Code","Cascadia Code",monospace;
+    font-size: .76rem;
+    padding: .12em .5em;
+    border-radius: 3px;
+    margin-right: .55em;
+    vertical-align: middle;
+    letter-spacing: .03em;
+  }
+
+  /* ── Misc ──────────────────────────────────────────────── */
+  blockquote {
+    border-left: 3px solid #b5341c;
+    margin: 1.2rem 0;
+    padding: .5rem 1.2rem;
+    color: #555;
+    font-style: italic;
+  }
+  hr { border: none; border-top: 1px solid #ddd9cc; margin: 2rem 0; }
+
+  /* ── MathMark output classes ───────────────────────────── */
+  .article-header { margin-bottom: 2.5rem; }
+  .article-header h1 { margin-bottom: .5rem; }
+  .article-subtitle { font-size: 1.2rem; color: #555; font-style: italic; margin-bottom: 1rem; }
+  .authors { display: flex; flex-wrap: wrap; gap: .25rem 2rem; margin: 1rem 0 1.5rem; }
+  .author-name { font-weight: bold; }
+  .author-affil { color: #666; font-size: .9em; }
+  .abstract {
+    background: #f7f5ef;
+    border-left: 4px solid #b5341c;
+    padding: 1rem 1.5rem;
+    margin: 1.5rem 0;
+    font-size: .95rem;
+  }
+  .abstract h2 { font-size: 1.1rem; margin-top: 0; text-transform: uppercase; letter-spacing: .06em; }
+
+  [data-number]::before { content: attr(data-number) "  "; color: #b5341c; }
+
+  .math-block { position: relative; }
+  .equation-number { position: absolute; right: 1rem; top: 50%; transform: translateY(-50%); }
+  .math-block .equation-content { display: block; }
+  .equation-number, .citation, .citation-item { font-style: normal; }
+
+  .citation-item, a.xref { color: #b5341c; text-decoration: none; }
+  .citation-item:hover, a.xref:hover { text-decoration: underline; }
+  .missing-ref { color: #b5341c; border-bottom: 1px dashed #b5341c; }
+
+  .statement {
+    margin: 1.5rem 0;
+    padding: .9rem 1.4rem;
+    background: #f7f5ef;
+    border-left: 4px solid #2c3e6b;
+    border-radius: 0 6px 6px 0;
+  }
+  .statement p { margin-bottom: .6rem; }
+  .statement.theorem, .statement.proposition, .statement.corollary { border-left-color: #b5341c; }
+  .statement.theorem p, .statement.lemma p { font-style: italic; }
+  .statement.proof { border-left-color: #999; background: transparent; }
+  .statement.proof::after { content: "\25A1"; float: right; }
+  .statement-title:not(:empty) { font-weight: bold; margin-bottom: .4rem; }
+
+  figure { margin: 1.5rem 0; text-align: center; }
+  figure img, figure svg { max-width: 100%; height: auto; }
+  figcaption { font-size: .9rem; color: #555; margin-top: .4rem; }
+  .fretboard { margin: 1.5rem auto; }
+
+  table { border-collapse: collapse; margin: 1.5rem auto; font-size: .95rem; }
+  th, td { border: 1px solid #ddd9cc; padding: .4rem .8rem; }
+  th { background: #f0ede4; }
+  caption { font-size: .9rem; color: #555; margin-bottom: .4rem; }
+
+  #bibliography { margin-top: 3.5rem; padding-top: 2rem; border-top: 2px solid #ddd9cc; }
+  #bibliography h2 { margin-top: 0; }
+  #bibliography ol { list-style: none; padding: 0; }
+  #bibliography li { padding: .65rem 0; border-bottom: 1px solid #f0ede4; font-size: .95rem; }
+
+  section > section { margin-top: 0; }
+  ul, ol { margin: 0 0 1.1rem 1.5rem; }
+
+/* Chess plugin: board figure, caption, move list. */
+.chess {
+  margin: 1.5em auto;
+  text-align: center;
+  break-inside: avoid;
+}
+.chess .chess-svg {
+  display: block;
+  margin: 0 auto;
+}
+.chess figcaption {
+  margin-top: 0.4em;
+  font-size: 0.9em;
+  font-style: italic;
+}
+.chess-moves {
+  margin-top: 0.5em;
+  font-size: 0.9em;
+  text-align: left;
+}
+.chess-move-number {
+  opacity: 0.65;
+}
+.chess-current {
+  font-weight: bold;
+  text-decoration: underline;
+}
+.chess-error {
+  color: #b00020;
+  white-space: pre-wrap;
+}

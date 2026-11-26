@@ -1,0 +1,8 @@
+/* MathMark font theme for MathJax font "mathjax-bonum" (Gyre Bonum (Bookman)).
+   The page text is set in the family the math font is derived from, so text and math
+   share one design. Load it after default.css (theme "mathjax-bonum" does);
+   it only overrides the --mm-font variable. If none of the listed families is installed
+   the generic family at the end of the stack is used. */
+:root {
+  --mm-font: "TeX Gyre Bonum", "URW Bookman", "Bookman Old Style", Bookman, "Bookman URW", Georgia, "Times New Roman", serif;
+}

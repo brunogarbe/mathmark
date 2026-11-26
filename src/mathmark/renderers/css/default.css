@@ -1,0 +1,358 @@
+/* MathMark "default" theme: clean, readable, responsive; follows the OS light/dark setting and
+   prints well.
+
+   HOW TO CUSTOMISE (`--css brand.css`, or `--export-theme DIR` to copy this file and edit it)
+     1. Palette   - change the base colours in "1. Palette" (`--mm-text`, `--mm-accent`, ...).
+     2. Colour roles - every kind of element has its own colour variable in "2. Colour roles"
+        (section numbers, equation numbers, captions, ...). Each one defaults to a palette colour,
+        so setting `--mm-section-number-color` changes that one thing and nothing else.
+     3. Fonts     - `--mm-font`, `--mm-serif`, `--mm-mono`.
+   Other themes are layered on top of this file and only override what they need.
+
+   CONTENTS
+     1. Palette and fonts           8. Math (inline, display, equation numbers)
+     2. Colour roles                9. Theorems and statements
+     3. Dark mode                  10. Figures, fretboards and chess
+     4. Page and article layout    11. Citations, references and bibliography
+     5. Article header             12. Footnotes
+     6. Headings and section numbers 13. Small screens
+     7. Text, code and tables      14. Print                                                   */
+
+
+/* == 1. Palette and fonts ============================================================ */
+:root {
+  --mm-bg: #ffffff;              /* article background */
+  --mm-page: #f6f7f9;            /* page background behind the article */
+  --mm-text: #1f2328;            /* body text */
+  --mm-muted: #858585;           /* secondary text; the default of most colour roles below */
+  --mm-accent: #1f6feb;          /* links, rules, theorem bars */
+  --mm-border: #d8dee4;          /* lines around tables, code, figures */
+  --mm-code-bg: #f3f4f6;         /* code and inline-code background */
+  --mm-note-bg: #f6f8fa;         /* abstract, theorem, table header background */
+  --mm-error: #cf222e;           /* errors and missing references */
+
+  --mm-font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --mm-serif: Georgia, "Times New Roman", serif;
+  --mm-mono: ui-monospace, "Cascadia Code", "SF Mono", Consolas, "Liberation Mono", monospace;
+}
+
+
+/* == 2. Colour roles ================================================================= */
+/* One variable per use, so each can be restyled alone. Most follow --mm-muted; a few follow
+   --mm-text. A role is resolved on :root after every theme and user sheet, so changing a palette
+   colour above (or in a theme) still reaches every role that has not been set explicitly. */
+:root {
+  /* headings */
+  --mm-section-number-color: var(--mm-muted);       /* "1.2" hanging beside a heading */
+  --mm-minor-heading-color: var(--mm-muted);        /* h5 and h6 */
+
+  /* article header */
+  --mm-subtitle-color: var(--mm-muted);             /* subtitle under the title */
+  --mm-author-color: var(--mm-text);                /* author names */
+  --mm-affiliation-color: var(--mm-muted);          /* institution after an author */
+  --mm-abstract-color: var(--mm-text);              /* abstract text */
+  --mm-abstract-title-color: var(--mm-muted);       /* the "Abstract" label */
+
+  /* body */
+  --mm-quote-color: var(--mm-muted);                /* blockquote text */
+  --mm-caption-color: var(--mm-muted);              /* figure, table and plot captions */
+  --mm-equation-number-color: var(--mm-muted);      /* "(3)" beside a display equation */
+  --mm-proof-mark-color: var(--mm-muted);           /* the end-of-proof square */
+  --mm-footnote-color: var(--mm-muted);             /* footnote list at the end */
+  --mm-chess-moves-color: var(--mm-muted);          /* chess move list */
+  --mm-chess-move-number-color: var(--mm-muted);    /* "1." before a chess move */
+  --mm-code-bar-color: var(--mm-muted);             /* language label of a code block */
+  --mm-note-color: var(--mm-muted);                 /* small notes and placeholders of 3D models */
+}
+
+
+/* == 3. Dark mode (follows the OS setting) =========================================== */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --mm-bg: #161b22;
+    --mm-page: #0d1117;
+    --mm-text: #e6edf3;
+    --mm-muted: #9198a1;
+    --mm-accent: #58a6ff;
+    --mm-border: #30363d;
+    --mm-code-bg: #1f2630;
+    --mm-note-bg: #1b222c;
+    --mm-error: #ff7b72;
+  }
+}
+
+
+/* == 4. Page and article layout ====================================================== */
+*, *::before, *::after { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  padding: 2rem 1rem;
+  background: var(--mm-page);
+  color: var(--mm-text);
+  font-family: var(--mm-font);
+  font-size: 0.9rem;
+  line-height: 1.7;
+}
+
+/* The paper. The wide left padding is the margin where section numbers hang (section 6). */
+article {
+  max-width: 60rem;
+  margin: 0 auto;
+  padding: 5em 1em 0 10em;   /* top | right | bottom | left */
+  background: var(--mm-bg);
+  border: 1px solid var(--mm-border);
+  border-radius: 8px;
+}
+
+
+/* == 5. Article header: title, subtitle, authors, abstract =========================== */
+.article-header {
+  margin-bottom: 2rem;
+  padding-bottom: 1.25rem;
+  border-bottom: 1px solid var(--mm-border);
+}
+.article-header h1 {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font-size: 2.5rem;
+  line-height: 1.25;
+}
+.article-subtitle {
+  margin: .4rem 0 0;
+  font-size: 1.15rem;
+  color: var(--mm-subtitle-color);
+}
+
+.authors {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .25rem 1.5rem;
+  margin-top: 1rem;
+  color: var(--mm-author-color);
+}
+.author-name { font-weight: 600; }
+.author-affil { font-size: .92em; color: var(--mm-affiliation-color); }
+
+.abstract {
+  margin-top: 1.25rem;
+  padding: .25rem 1.1rem 0;
+  background: var(--mm-note-bg);
+  border-left: 3px solid var(--mm-accent);
+  border-radius: 0 6px 6px 0;
+  color: var(--mm-abstract-color);
+}
+.abstract h2 {
+  margin: .6rem 0 .3rem;
+  font-size: .8rem;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--mm-abstract-title-color);
+}
+
+
+/* == 6. Headings and section numbers ================================================= */
+h1, h2, h3, h4, h5, h6 {
+  margin: 2rem 0 .6rem;
+  font-weight: 650;
+  line-height: 1.3;
+}
+h1 { padding-top: 1em; padding-bottom: .5rem;  font-size: 1.5rem;  border-bottom: 1px solid var(--mm-border); }
+h2 { padding-top: 1em; padding-bottom: .25rem; font-size: 1.3rem;  border-bottom: 1px solid var(--mm-border); }
+h3 { padding-top: 1em; font-size: 1.1rem; }
+h4 { font-size: 1.05rem; }
+h5, h6 { font-size: .95rem; color: var(--mm-minor-heading-color); }
+section > h1:first-child,
+section > h2:first-child { margin-top: 1.5rem; }
+
+/* Section numbers are written by the sections plugin as data-number="1.2". They hang in the left
+   margin of the article, right-aligned so that their right edge meets the heading text. */
+h1[data-number], h2[data-number], h3[data-number], h4[data-number] { position: relative; }
+h1[data-number]::before, h2[data-number]::before, h3[data-number]::before, h4[data-number]::before {
+  content: attr(data-number);
+  position: absolute;
+  right: 100%;                /* the number ends where the heading text begins */
+  margin-right: .6em;         /* gap between the number and the text */
+  white-space: nowrap;
+  color: var(--mm-section-number-color);
+  font-weight: 500;
+}
+.article-header h1[data-number]::before { content: none; }   /* the title is not numbered */
+
+
+/* == 7. Text, code and tables ======================================================== */
+/* -- text -- */
+p { margin: 0 0 1rem; }
+a { color: var(--mm-accent); text-underline-offset: .15em; }
+a:hover { text-decoration-thickness: 2px; }
+hr { margin: 2rem 0; border: 0; border-top: 1px solid var(--mm-border); }
+ul, ol { margin: 0 0 1rem; padding-left: 1.6rem; }
+li + li { margin-top: .2rem; }
+blockquote {
+  margin: 0 0 1rem;
+  padding: .2rem 1rem;
+  border-left: 3px solid var(--mm-border);
+  color: var(--mm-quote-color);
+}
+blockquote > :last-child { margin-bottom: 0; }
+img { max-width: 100%; height: auto; }
+
+/* -- code (the Copy/Download bar of fenced blocks is in js/mm-visuals.css) -- */
+code, pre { font-family: var(--mm-mono); font-size: .9em; }
+code { padding: .1em .35em; background: var(--mm-code-bg); border-radius: 4px; }
+pre {
+  margin: 0 0 1.25rem;
+  padding: 1rem 1.15rem;
+  overflow-x: auto;
+  background: var(--mm-code-bg);
+  border: 1px solid var(--mm-border);
+  border-radius: 6px;
+  line-height: 1.5;
+}
+pre code { padding: 0; background: none; border-radius: 0; font-size: 1em; }
+
+/* -- tables (display: block lets a wide table scroll sideways) -- */
+table {
+  display: block;
+  width: 100%;
+  margin: 0 0 1.25rem;
+  overflow-x: auto;
+  border-collapse: collapse;
+  font-size: .95em;
+}
+th, td { padding: .45rem .8rem; border: 1px solid var(--mm-border); text-align: left; vertical-align: top; }
+th { background: var(--mm-note-bg); font-weight: 600; }
+caption { caption-side: bottom; padding: .4rem; font-size: .9em; color: var(--mm-caption-color); }
+
+
+/* == 8. Math ========================================================================= */
+.math-inline { white-space: nowrap; }
+
+/* A display equation: the formula centred, its number at the right edge. */
+.math-block, .equation {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin: 1.25rem 0;
+  overflow-x: auto;
+}
+.equation-content { flex: 1; min-width: 0; text-align: center; }
+.equation-number { flex: none; color: var(--mm-equation-number-color); }
+
+
+/* == 9. Theorems and statements ====================================================== */
+/* A .statement is a theorem, lemma, proof, ...; the label comes from ::before. */
+.statement {
+  margin: 1.25rem 0;
+  padding: .75rem 1.1rem;
+  background: var(--mm-note-bg);
+  border-left: 4px solid var(--mm-accent);
+  border-radius: 0 6px 6px 0;
+}
+.statement > :last-child { margin-bottom: 0; }
+.statement::before { display: block; margin-bottom: .2rem; font-weight: 700; text-transform: capitalize; }
+.statement.theorem::before     { content: "Theorem"; }
+.statement.lemma::before       { content: "Lemma"; }
+.statement.proposition::before { content: "Proposition"; }
+.statement.corollary::before   { content: "Corollary"; }
+.statement.definition::before  { content: "Definition"; }
+.statement.example::before     { content: "Example"; }
+.statement.remark::before      { content: "Remark"; }
+.statement.proof::before       { content: "Proof"; font-style: italic; font-weight: 600; }
+
+/* a proof is quiet (no box) and ends with a square */
+.statement.proof { background: transparent; border-left-color: var(--mm-border); }
+.statement.proof::after { content: "\25A1"; display: block; text-align: right; color: var(--mm-proof-mark-color); }
+
+/* the statement of a theorem is set in italics */
+.statement.theorem p, .statement.lemma p, .statement.proposition p, .statement.corollary p { font-style: italic; }
+
+/* optional title "(Pythagoras)" after the label */
+.statement-title { margin-bottom: .3rem; font-weight: 600; }
+.statement-title:empty { display: none; }
+.statement-title:not(:empty)::before { content: "("; }
+.statement-title:not(:empty)::after { content: ")"; }
+
+
+/* == 10. Figures, fretboards and chess =============================================== */
+figure { margin: 1.5rem 0; text-align: center; }
+figure svg, figure img { max-width: 100%; height: auto; }
+figcaption { margin-top: .5rem; font-size: .9em; color: var(--mm-caption-color); }
+figure.fretboard svg, figure.chess > svg.chess-svg { background: #fff; border-radius: 6px; }
+
+.chess-moves {
+  max-width: 28rem;
+  margin: .5rem auto 0;
+  font-size: .9em;
+  text-align: left;
+  color: var(--mm-chess-moves-color);
+}
+.chess-move-number { color: var(--mm-chess-move-number-color); }
+
+.chess-error, .fretboard-error {
+  padding: .75rem 1rem;
+  color: var(--mm-error);
+  background: var(--mm-note-bg);
+  border: 1px solid var(--mm-error);
+  border-radius: 6px;
+  white-space: pre-wrap;
+}
+
+
+/* == 11. Citations, references and bibliography ====================================== */
+.citation { white-space: normal; }
+.citation-item.missing, .missing-ref { color: var(--mm-error); }           /* unknown key or label */
+.xref { text-decoration: none; border-bottom: 1px dotted currentColor; }   /* cross-reference link */
+#bibliography { margin-top: 2.5rem; }
+#bibliography ol { padding-left: 2rem; }
+#bibliography li { margin-bottom: .5rem; }
+/* the element a link just jumped to */
+#bibliography li:target, :target { background: color-mix(in srgb, var(--mm-accent) 14%, transparent); }
+
+
+/* == 12. Footnotes =================================================================== */
+.footnotes { margin-top: 2.5rem; font-size: .9em; color: var(--mm-footnote-color); }
+.footnotes-sep { border: 0; border-top: 1px solid var(--mm-border); }
+.footnote-ref a { text-decoration: none; }
+
+
+/* == 13. Small screens =============================================================== */
+@media (max-width: 600px) {
+  body { padding: 0; }
+  article { padding: 1.25rem 1rem; border: 0; border-radius: 0; }
+  .article-header h1 { font-size: 1.7rem; }
+  /* no left margin left: the numbers go back inline, before the heading text */
+  h1[data-number]::before, h2[data-number]::before, h3[data-number]::before, h4[data-number]::before {
+    position: static;
+    margin-right: .5em;
+  }
+}
+
+
+/* == 14. Print ======================================================================= */
+@media print {
+  /* light, ink-friendly palette; the colour roles follow it */
+  :root {
+    --mm-bg: #fff;
+    --mm-page: #fff;
+    --mm-text: #000;
+    --mm-muted: #444;
+    --mm-border: #bbb;
+    --mm-note-bg: #fff;
+    --mm-code-bg: #f3f3f3;
+  }
+  body { padding: 0; font-size: 11pt; }
+  article { max-width: none; padding: 0; border: 0; }
+  a { color: inherit; text-decoration: none; }
+  /* the page has no left margin: section numbers stay inline */
+  h1[data-number]::before, h2[data-number]::before, h3[data-number]::before, h4[data-number]::before {
+    position: static;
+    margin-right: .5em;
+  }
+  h1, h2, h3, figure, .statement, .equation, pre, table { break-inside: avoid; }
+  h1, h2, h3 { break-after: avoid; }
+}

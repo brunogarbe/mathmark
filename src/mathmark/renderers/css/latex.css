@@ -1,0 +1,121 @@
+/* MathMark theme "latex": a LaTeX-article look after LaTeX.css (https://github.com/vincentdoerig/latex-css, MIT).
+   Latin Modern text at 1.8 line height, an 80ch column, hyphenation, centred title and abstract,
+   booktabs tables, "Figure N." and "Table N." captions, dark red links. Layered on default.css
+   (`--theme latex` loads both). Latin Modern is used when installed (also as "CMU Serif");
+   otherwise Georgia / Cambria / Times.
+
+   CONTENTS: 1 palette and colour roles - 2 page and text - 3 headings - 4 article header -
+             5 quotes, code, tables, figures - 6 statements, footnotes - 7 print */
+
+
+/* == 1. Palette and colour roles ===================================================== */
+:root {
+  --mm-bg: hsl(210, 20%, 98%);
+  --mm-page: hsl(210, 20%, 98%);
+  --mm-text: hsl(0, 5%, 10%);
+  --mm-muted: hsl(0, 0%, 36%);
+  --mm-accent: hsl(0, 100%, 33%);
+  --mm-border: hsl(0, 0%, 39%);
+  --mm-code-bg: hsl(210, 28%, 93%);
+  --mm-note-bg: hsl(210, 28%, 95%);
+  --mm-font: "Latin Modern Roman", "Latin Modern", "LM Roman 10", "CMU Serif", Georgia, Cambria, "Times New Roman", Times, serif;
+  --mm-mono: Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+
+  /* LaTeX sets everything in the text colour: numbers, captions, quotes, subtitle, footnotes.
+     (Roles not listed keep the default.css value.) */
+  --mm-section-number-color: var(--mm-text);
+  --mm-minor-heading-color: var(--mm-text);
+  --mm-subtitle-color: var(--mm-text);
+  --mm-abstract-title-color: var(--mm-text);
+  --mm-quote-color: var(--mm-text);
+  --mm-caption-color: var(--mm-text);
+  --mm-equation-number-color: var(--mm-text);
+  --mm-footnote-color: var(--mm-text);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --mm-bg: hsl(0, 0%, 16%); --mm-page: hsl(0, 0%, 16%); --mm-text: hsl(0, 0%, 86%);
+    --mm-muted: hsl(0, 0%, 68%); --mm-accent: hsl(196, 80%, 77%); --mm-border: hsl(0, 0%, 60%);
+    --mm-code-bg: hsl(0, 1%, 25%); --mm-note-bg: hsl(0, 0%, 20%);
+  }
+}
+
+
+/* == 2. Page and text ================================================================ */
+html { font-size: 1rem; }
+body { padding: 0; line-height: 1.8; text-rendering: optimizeLegibility; }
+article {
+  max-width: 80ch; margin: 0 auto; padding: 2rem 1.25rem; background: none; border: 0;
+  border-radius: 0; hyphens: auto; counter-reset: mm-figure mm-table;
+}
+p { margin: 1rem 0 0; }
+a:visited, a { color: var(--mm-accent); }
+a:focus-visible { outline: 2px solid hsl(220, 90%, 52%); outline-offset: 2px; }
+.xref { border-bottom: 0; }
+
+
+/* == 3. Headings ===================================================================== */
+h1, h2, h3, h4, h5, h6 { font-weight: 700; margin-bottom: .8rem; }
+h1 { font-size: 2.5rem; line-height: 3.25rem; margin: 3rem 0 1.625rem; }
+h2 { font-size: 1.7rem; line-height: 2rem; margin-top: 3rem; padding: 0; border: 0; }
+h3 { font-size: 1.4rem; line-height: 1.625rem; margin-top: 2.5rem; }
+h4 { font-size: 1.2rem; line-height: 1.625rem; margin-top: 2rem; }
+h5 { font-size: 1rem; line-height: 1.625rem; margin-top: 1.8rem; }
+h6 { font-size: 1rem; font-style: italic; font-weight: 400; margin-top: 2.5rem; }
+/* the section number looks like the heading text: same weight */
+h1[data-number]::before, h2[data-number]::before, h3[data-number]::before,
+h4[data-number]::before { font-weight: inherit; }
+
+
+/* == 4. Article header: centred, as in \maketitle ==================================== */
+.article-header { border: 0; text-align: center; margin-bottom: 2rem; }
+.article-header h1 { font-size: 2.5rem; margin: 2rem 0 .5rem; }
+.article-subtitle { font-style: italic; }
+.authors { justify-content: center; font-variant: small-caps; }
+.author-name { font-weight: 400; }
+.abstract { background: none; border: 0; border-radius: 0; max-width: 34rem; margin: 1.5rem auto 0;
+  padding: 0; text-align: center; font-size: .95em; }
+.abstract h2 { font-size: 1rem; font-variant: small-caps; letter-spacing: 0; text-transform: none;
+  margin: 0 0 .3rem; }
+.abstract p { margin-top: 0; }
+
+
+/* == 5. Quotes, code, tables and figures ============================================= */
+blockquote { border: 0; padding: 0 2rem; font-style: italic; }
+hr { border-top-color: var(--mm-border); }
+code, pre { font-size: 85%; }
+code { background: none; padding: 0; }
+pre { background: var(--mm-code-bg); border: 0; border-radius: 4px; padding: 1rem 1.4rem; }
+pre code { font-size: 95%; }
+.mm-code-block { border: 0; border-radius: 4px; }
+
+/* booktabs tables: heavy rules above and below, a light one under the header row */
+table { display: table; width: auto; max-width: 100%; margin: 1.5rem auto; font-size: 1em;
+  border-top: 2.27px solid var(--mm-text); border-bottom: 2.27px solid var(--mm-text); counter-increment: mm-table; }
+th, td { border: 0; padding: .5rem; line-height: 1.1; }
+th { background: none; font-weight: 700; border-bottom: 1.36px solid var(--mm-text); }
+
+/* numbered captions: "Table 1." above a table, "Figure 1." under a figure */
+caption { caption-side: top; font-size: .923em; padding: 0 0 .5rem; }
+caption::before { content: "Table " counter(mm-table) ". "; font-weight: 700; }
+figure { counter-increment: mm-figure; }
+figcaption { font-size: .923em; padding: .25em .25em 0; }
+figcaption::before { content: "Figure " counter(mm-figure) ". "; font-weight: 700; }
+
+
+/* == 6. Statements and footnotes ===================================================== */
+/* theorem label runs into the first paragraph, as in amsthm */
+.statement { background: none; border: 0; border-radius: 0; padding: 0; margin: 1.5rem 0; }
+.statement::before { font-weight: 700; text-transform: none; display: inline; margin-right: .5em; }
+.statement > :first-child { display: inline; }
+.statement.theorem p, .statement.lemma p, .statement.proposition p, .statement.corollary p { font-style: italic; }
+.statement.proof::before { font-style: italic; font-weight: 400; }
+.statement.proof::after { content: "\25FE"; }
+
+.footnotes { font-size: 85%; line-height: 1.5; border-top: 1px solid var(--mm-border); }
+.footnotes-sep { display: none; }
+#bibliography ol { padding-left: 1.6rem; }
+
+
+/* == 7. Print ======================================================================== */
+@media print { article { max-width: none; padding: 0; } }

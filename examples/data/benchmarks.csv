@@ -1,0 +1,6 @@
+Plugin,Parse Time (ms),Memory (KB),Isolated
+include_plugin,0.12,48,Yes
+yaml_front_matter_plugin,0.34,64,Yes
+advanced_attrs_plugin,0.45,72,Yes
+math_translate_plugin,0.89,128,Yes
+fretboard_plugin,0.62,96,Yes

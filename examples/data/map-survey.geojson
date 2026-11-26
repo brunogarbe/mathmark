@@ -1,0 +1,32 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {"name": "Illustrative walking transect"},
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [-46.638, -23.553],
+          [-46.633, -23.550],
+          [-46.629, -23.546],
+          [-46.623, -23.549]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {"name": "Invented sampling boundary"},
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[
+          [-46.636, -23.554],
+          [-46.626, -23.554],
+          [-46.626, -23.545],
+          [-46.636, -23.545],
+          [-46.636, -23.554]
+        ]]
+      }
+    }
+  ]
+}

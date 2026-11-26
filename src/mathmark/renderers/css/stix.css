@@ -1,0 +1,48 @@
+/* MathMark theme "stix": STIX Two Text for the text and the Palatino family for the headings.
+   Layered on default.css and mathjax-stix2.css (`--theme stix` loads all three), so the equations are
+   typeset in the STIX2 math font too. The heading stack takes the first one installed, in this order:
+   Palatino Linotype (Windows), Palatino (macOS), Book Antiqua, TeX Gyre Pagella and P052 (the free
+   Palatino clones), URW Palladio, then the generic serif. Override --mm-heading-font to change it.
+
+   CONTENTS: 1 palette - 2 text - 3 headings and header - 4 statements, tables, math */
+
+
+/* == 1. Palette ====================================================================== */
+:root {
+  --mm-heading-font: "Palatino Linotype", "Palatino LT STD", Palatino, "Book Antiqua", "TeX Gyre Pagella",
+    "P052", "URW Palladio L", "Asana Math", serif;
+  --mm-accent: #8a1c1c;
+  --mm-text: #1c1b1a;
+  --mm-muted: #5d5a55;
+  --mm-note-bg: #f7f4ee;
+  --mm-code-bg: #f4f1ea;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --mm-accent: #e8a09a; --mm-text: #e8e4dc; --mm-muted: #a9a49a; }
+}
+
+
+/* == 2. Text ========================================================================= */
+body { font-size: 1.1rem; line-height: 1.65; font-variant-numeric: oldstyle-nums proportional-nums; }
+p { hyphens: auto; text-align: justify; text-wrap: pretty; }
+code, pre { font-variant-numeric: normal; }
+
+
+/* == 3. Headings and article header ================================================== */
+/* Palatino-style headings, captions and table heads over the STIX text */
+h1, h2, h3, h4, h5, h6, .article-header h1, .abstract h2, .statement::before, caption, figcaption,
+th { font-family: var(--mm-heading-font); }
+h1, h2, h3, h4 { font-weight: 700; letter-spacing: -.005em; }
+h2 { border-bottom-color: var(--mm-accent); border-bottom-width: 2px; }
+h5, h6 { font-weight: 600; }
+.article-header h1 { font-size: 2.3rem; }
+.article-subtitle { font-family: var(--mm-heading-font); font-style: italic; }
+.abstract { border-left-color: var(--mm-accent); }
+th { font-weight: 700; }
+
+
+/* == 4. Statements, tables and math ================================================== */
+.statement { border-left-color: var(--mm-accent); }
+.statement::before { text-transform: none; letter-spacing: .02em; font-variant: small-caps; font-size: 1.05em; }
+.statement.proof::before { font-variant: normal; }
+.equation-number, .math-inline { font-variant-numeric: lining-nums; }   /* equation numbers use lining digits */

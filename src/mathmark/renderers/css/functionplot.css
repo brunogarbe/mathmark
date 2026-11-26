@@ -1,0 +1,62 @@
+/* MathMark theme "functionplot": inspired by the look of function-plot
+   (https://mauriciopoppe.github.io/function-plot/): a white page on faint graph paper, a plain sans
+   serif, thin grey grid lines, blue curves with a dark axis, monospace for code. It also styles the
+   plots of the `plot` fence so a document of function graphs looks like one piece. This is an
+   interpretation of that look, not a copy of the site's stylesheet. Layered on default.css.
+
+   CONTENTS: 1 palette - 2 graph-paper page - 3 header and text - 4 plots */
+
+
+/* == 1. Palette ====================================================================== */
+:root {
+  --mm-bg: #ffffff;
+  --mm-page: #fbfcfe;
+  --mm-text: #1b2733;
+  --mm-muted: #5c6b7a;
+  --mm-accent: #2563eb;
+  --mm-border: #dbe3ec;
+  --mm-note-bg: #f3f7fc;
+  --mm-code-bg: #f3f6fa;
+  --mm-font: "Helvetica Neue", Helvetica, Arial, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mm-mono: "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace;
+  --mm-grid: rgba(37, 99, 235, .09);   /* graph-paper lines on the page */
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --mm-bg: #121a24; --mm-page: #0d141c; --mm-text: #e3ebf3; --mm-muted: #93a3b4; --mm-accent: #6ea0ff;
+    --mm-border: #26364a; --mm-note-bg: #172230; --mm-code-bg: #172230; --mm-grid: rgba(110, 160, 255, .09);
+  }
+}
+
+
+/* == 2. Graph-paper page ============================================================= */
+body {
+  background-color: var(--mm-page);
+  background-image:
+    linear-gradient(var(--mm-grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--mm-grid) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+article { max-width: 46rem; border-radius: 2px; box-shadow: 0 1px 0 var(--mm-border), 0 8px 24px rgba(15, 30, 50, .06); }
+
+
+/* == 3. Header and text ============================================================== */
+h1, h2, h3, h4 { letter-spacing: -.01em; }
+h2 { border-bottom: 2px solid var(--mm-accent); display: inline-block; padding-right: 1.2rem; }
+.article-header { border-bottom: 1px solid var(--mm-border); }
+.article-header h1 { font-weight: 700; }
+.abstract { border-left-color: var(--mm-accent); }
+code, pre { font-family: var(--mm-mono); }
+pre { border-color: var(--mm-border); }
+figcaption { font-family: var(--mm-mono); font-size: .8em; }
+.xref { border-bottom-color: var(--mm-accent); }
+
+
+/* == 4. Plots: grid like paper, axes dark, curves blue =============================== */
+figure.mm-plot, figure.mm-function-plot { padding: .5rem 0; }
+figure.mm-plot > .mm-fallback > svg, figure.mm-visual > .mm-host { background: var(--mm-bg);
+  border: 1px solid var(--mm-border); border-radius: 2px; }
+.mm-host .function-plot .grid .tick line, .mm-host .function-plot .grid line { stroke: var(--mm-border); stroke-opacity: 1; }
+.mm-host .function-plot .origin { stroke: var(--mm-text); stroke-opacity: .7; }
+.mm-host .function-plot .tick text, .mm-host .function-plot text { font-family: var(--mm-mono); font-size: 11px; }
+.mm-host .function-plot .line { stroke-width: 2.2; }

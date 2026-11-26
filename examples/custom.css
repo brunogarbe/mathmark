@@ -1,0 +1,39 @@
+/* Example custom stylesheet, layered on top of a bundled theme with --css. */
+body {
+  background: #0f172a;
+}
+
+article,
+main {
+  background: #f8fafc;
+  border-top: 6px solid #0d9488;
+  border-radius: 10px;
+  padding: 2rem 2.5rem;
+  box-sizing: border-box;
+}
+
+/* pubcss makes the header span all columns, which splits the article's background around it
+   and leaves the header outside the card. Keep it inside. */
+.article-header {
+  column-span: none;
+  margin-bottom: 2em;
+}
+
+h1,
+h2,
+h3 {
+  color: #0f766e;
+}
+
+a {
+  color: #0d9488;
+}
+
+.statement-title,
+.equation-number {
+  color: #0f766e;
+}
+
+table th {
+  background: #ccfbf1;
+}

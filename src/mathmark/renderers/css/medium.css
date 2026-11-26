@@ -1,0 +1,101 @@
+/* MathMark theme "medium": a Medium-style reading page. White page, a 680px column, Charter-style
+   serif body at 21px / 1.58, bold sans titles, grey subtitles, links underlined in the text colour,
+   a left-bar blockquote, a three-dot section break, and the small modern one-liners such articles
+   recommend: smooth scrolling, `text-wrap: balance` / `pretty`, `accent-color`, `::selection`,
+   `:focus-visible`, `clamp()` sizing and `aspect-ratio` images. Layered on default.css.
+
+   CONTENTS: 1 palette and colour roles - 2 page and text - 3 headings - 4 article header -
+             5 quotes, rules, code, figures, tables - 6 statements, footnotes - 7 small screens, print */
+
+
+/* == 1. Palette and colour roles ===================================================== */
+:root {
+  --mm-bg: #ffffff;
+  --mm-page: #ffffff;
+  --mm-text: #242424;
+  --mm-muted: #6b6b6b;
+  --mm-accent: #1a8917;
+  --mm-border: #e6e6e6;
+  --mm-note-bg: #f9f9f9;
+  --mm-code-bg: #f2f2f2;
+  --mm-serif: charter, "Bitstream Charter", "Sitka Text", Cambria, Georgia, serif;
+  --mm-font: var(--mm-serif);
+  --mm-heading-font: sohne, "Helvetica Neue", Helvetica, Arial, system-ui, sans-serif;
+  --mm-mono: "Source Code Pro", Menlo, Consolas, "Liberation Mono", monospace;
+
+  /* colour roles that differ from default.css */
+  --mm-minor-heading-color: var(--mm-text);
+  --mm-abstract-color: var(--mm-muted);      /* a grey standfirst */
+  --mm-quote-color: var(--mm-text);
+  --mm-ornament-color: var(--mm-text);       /* the three dots of a horizontal rule */
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --mm-bg: #121212; --mm-page: #121212; --mm-text: #e6e6e6; --mm-muted: #a8a8a8; --mm-accent: #4cc247;
+    --mm-border: #2d2d2d; --mm-note-bg: #1a1a1a; --mm-code-bg: #1e1e1e;
+  }
+}
+
+
+/* == 2. Page and text ================================================================ */
+html { scroll-behavior: smooth; accent-color: var(--mm-accent); }
+body { font-size: clamp(1.125rem, 1rem + .4vw, 1.3125rem); line-height: 1.58; letter-spacing: -.003em; padding: 2rem 1rem; }
+article { max-width: 680px; padding: 1rem 0; background: none; border: 0; border-radius: 0; }
+::selection { background: rgba(26, 137, 23, .25); }
+:focus-visible { outline: 2px solid var(--mm-accent); outline-offset: 2px; }
+p { margin: 0 0 1.45em; text-wrap: pretty; }
+a { color: inherit; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .18em; }
+a:hover { text-decoration-thickness: 2px; color: var(--mm-text); }
+
+
+/* == 3. Headings ===================================================================== */
+/* headings, captions and table heads in the sans serif; body text stays serif */
+h1, h2, h3, h4, h5, h6, .abstract h2, .article-subtitle, .authors, figcaption, caption, th {
+  font-family: var(--mm-heading-font);
+  letter-spacing: -.016em;
+}
+h1, h2, h3, h4 { text-wrap: balance; font-weight: 700; color: var(--mm-text); }
+h1 { font-size: 2.1em; line-height: 1.2; margin-top: 2.6rem; }
+h2 { font-size: 1.6em; line-height: 1.25; margin-top: 2.4rem; padding: 0; border: 0; }
+h3 { font-size: 1.25em; margin-top: 2rem; }
+h4, h5, h6 { font-size: 1em; }
+
+
+/* == 4. Article header =============================================================== */
+.article-header { border: 0; margin-bottom: 1.5rem; padding: 0; }
+.article-header h1 { font-size: 2.55em; line-height: 1.12; letter-spacing: -.022em; margin: 1.5rem 0 .6rem; }
+.article-subtitle { font-size: 1.28em; line-height: 1.4; font-weight: 400; margin-top: .2rem; }
+.authors { margin-top: 1.4rem; font-size: .8em; }
+.abstract { background: none; border: 0; border-radius: 0; padding: 0; font-size: .95em; }
+.abstract h2 { display: none; }   /* no "Abstract" label */
+
+
+/* == 5. Quotes, rules, code, figures and tables ====================================== */
+blockquote { margin: 2rem 0; padding: .1rem 0 .1rem 1.3rem; border-left: 3px solid var(--mm-text);
+  font-style: italic; font-size: 1.1em; }
+
+/* a horizontal rule becomes three centred dots */
+hr { border: 0; text-align: center; margin: 3rem 0; }
+hr::after { content: "\00B7\00B7\00B7"; font-size: 2rem; letter-spacing: .6em; color: var(--mm-ornament-color); }
+
+code { background: rgba(127, 127, 127, .14); padding: .1em .3em; border-radius: 3px; font-size: .84em; }
+pre { background: var(--mm-code-bg); border: 0; border-radius: 4px; font-size: .78em; padding: 1.2rem 1.4rem; }
+pre code { background: none; }
+.mm-code-block { border: 0; border-radius: 4px; }
+
+img { border-radius: 4px; }
+figure { margin: 2.2rem 0; }
+figcaption { font-size: .72em; text-align: center; letter-spacing: 0; }
+table { font-size: .85em; }
+th, td { border-width: 0 0 1px; }
+
+
+/* == 6. Statements and footnotes ===================================================== */
+.statement { background: var(--mm-note-bg); border-left: 3px solid var(--mm-text); border-radius: 0; }
+.statement::before { font-family: var(--mm-heading-font); font-weight: 700; text-transform: none; }
+.footnotes { font-size: .8em; }
+
+
+/* == 7. Small screens and print ====================================================== */
+@media (max-width: 600px) { body { padding: 1rem; } article { padding: 0; } }
+@media print { body { font-size: 11pt; padding: 0; } }

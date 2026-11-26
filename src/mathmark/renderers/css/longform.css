@@ -1,0 +1,98 @@
+/* MathMark theme "longform": for long articles, after the usual long-form advice (CSS-Tricks,
+   "Designing for long-form articles"): a measure of about 65 characters, a body size that grows with
+   the screen, generous leading (1.7), clear heading hierarchy in a sans serif, a drop cap on the first
+   paragraph, large pull-quote blockquotes, smooth anchor scrolling and a reading-progress bar (CSS
+   only; browsers without scroll-driven animations just do not show it). Layered on default.css.
+
+   CONTENTS: 1 palette and colour roles - 2 page, text and headings - 3 article header and drop cap -
+             4 quotes, code, figures, rules - 5 reading progress bar - 6 print */
+
+
+/* == 1. Palette and colour roles ===================================================== */
+:root {
+  --mm-bg: #fdfcf9;
+  --mm-page: #f4f1ea;
+  --mm-text: #26231f;
+  --mm-muted: #6b665d;
+  --mm-accent: #b4411f;
+  --mm-border: #e1dccf;
+  --mm-note-bg: #f7f3ea;
+  --mm-code-bg: #f3efe4;
+  --mm-serif: Charter, "Bitstream Charter", "Sitka Text", Cambria, Georgia, serif;
+  --mm-font: var(--mm-serif);
+  --mm-heading-font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+
+  /* colour roles that differ from default.css */
+  --mm-author-color: var(--mm-muted);        /* quiet author line */
+  --mm-quote-color: var(--mm-text);          /* pull quotes are full strength */
+  --mm-ornament-color: var(--mm-muted);      /* the bullets of a horizontal rule */
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --mm-bg: #1c1b19; --mm-page: #141311; --mm-text: #e7e2d8; --mm-muted: #a59f93;
+    --mm-accent: #f0906c; --mm-border: #38352f; --mm-note-bg: #24221e; --mm-code-bg: #262420;
+  }
+}
+
+
+/* == 2. Page, text and headings ====================================================== */
+html { scroll-behavior: smooth; scroll-padding-top: 1.5rem; }
+body { font-size: clamp(1.125rem, 1.02rem + .45vw, 1.3rem); line-height: 1.7; padding: clamp(0rem, 3vw, 2.5rem) 1rem; }
+article { max-width: 68ch; padding: clamp(1.5rem, 6vw, 4rem) clamp(1.25rem, 6vw, 3.5rem); border-radius: 4px; }
+p { margin-bottom: 1.35em; hyphens: auto; text-wrap: pretty; }
+li { margin-bottom: .35em; }
+::selection { background: color-mix(in srgb, var(--mm-accent) 25%, transparent); }
+
+/* headings, captions and table heads in the sans serif; body text stays serif */
+h1, h2, h3, h4, h5, h6, .abstract h2, .article-subtitle, .authors, figcaption, caption, th {
+  font-family: var(--mm-heading-font);
+}
+h1, h2, h3, h4 { text-wrap: balance; letter-spacing: -.01em; }
+h1 { font-size: 2.1em; line-height: 1.15; margin-top: 3rem; }
+h2 { font-size: 1.55em; line-height: 1.2; margin-top: 3rem; padding-bottom: 0; border: 0; }
+h3 { font-size: 1.2em; margin-top: 2.25rem; }
+h4, h5, h6 { font-size: .95em; text-transform: uppercase; letter-spacing: .06em; }
+
+
+/* == 3. Article header and drop cap ================================================== */
+.article-header { padding-bottom: 1.75rem; margin-bottom: 2.5rem; }
+.article-header h1 { font-size: 2.6em; line-height: 1.1; letter-spacing: -.02em; }
+.article-subtitle { font-size: 1.15em; font-weight: 400; line-height: 1.4; }
+.authors { font-size: .85em; }
+.abstract { font-size: .95em; }
+
+/* the opening paragraph starts with a drop cap */
+.article-header + section > p:first-of-type::first-letter,
+.article-header + p::first-letter {
+  float: left; font-size: 3.7em; line-height: .82; padding: .06em .1em 0 0; font-weight: 700;
+  color: var(--mm-accent);
+}
+
+
+/* == 4. Quotes, code, figures, rules ================================================= */
+blockquote { margin: 2rem 0; padding: .1rem 0 .1rem 1.4rem; border-left: 4px solid var(--mm-accent);
+  font-size: 1.12em; font-style: italic; line-height: 1.55; }
+.statement { border-radius: 0 4px 4px 0; }
+pre { font-size: .85em; line-height: 1.55; border-radius: 4px; }
+figure { margin: 2.25rem 0; }
+figcaption { font-size: .8em; }
+img { border-radius: 4px; }
+
+/* a horizontal rule becomes three bullets */
+hr { border: 0; text-align: center; margin: 3rem 0; }
+hr::after { content: "\2022\2002\2022\2002\2022"; color: var(--mm-ornament-color); letter-spacing: .3em; }
+
+
+/* == 5. Reading progress bar (scroll-driven animation; ignored by older browsers) ===== */
+@supports (animation-timeline: scroll()) {
+  body::before {
+    content: ""; position: fixed; inset: 0 0 auto 0; height: 4px; z-index: 10; background: var(--mm-accent);
+    transform-origin: 0 50%; transform: scaleX(0);
+    animation: mm-progress linear both; animation-timeline: scroll(root block);
+  }
+  @keyframes mm-progress { to { transform: scaleX(1); } }
+}
+
+
+/* == 6. Print ======================================================================== */
+@media print { body { font-size: 11pt; } body::before { display: none; } }
