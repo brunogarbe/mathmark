@@ -144,10 +144,23 @@ def _extract_author_year(entry: Any, fallback_key: str) -> str:
     if isinstance(entry, dict):
         fields = entry.get("fields", entry)
         raw_author = fields.get("author", fallback_key).split(" and ")[0].strip()
-        author = raw_author.split(",")[0].strip() if "," in raw_author else raw_author.split()[-1]
+        author = (raw_author.split(",")[0].strip() if "," in raw_author
+                  else raw_author.split()[-1] if raw_author else fallback_key)
         year = fields.get("year", "")
         return f"{author}, {year}" if year else author
     return f"@{fallback_key}"
+
+
+def citation_text(token: Token, bibliography: Any) -> str:
+    """Plain citation labels, retaining each item's prefix and locator."""
+    pieces = []
+    for item in token.meta.get("items", [{"key": k} for k in token.meta.get("keys", [])]):
+        key = item["key"]
+        label = _extract_author_year(bibliography[key], key) if key in bibliography else f"@{key}"
+        prefix, suffix = item.get("prefix", ""), item.get("suffix", "")
+        separator = ", " if suffix[:1].isalnum() else ""
+        pieces.append(f"{prefix + ' ' if prefix else ''}{label}{separator}{suffix}")
+    return "(" + "; ".join(pieces) + ")"
 
 
 def _render_citation(

@@ -1,0 +1,4 @@
+/* Keep wide syntax tables and API signatures readable without widening prose. */
+.table-wrapper { overflow-x: auto; }
+.mathmark-example { margin: 1.25rem 0 2rem; }
+.mathmark-example a { display: inline-block; margin-right: 1rem; }

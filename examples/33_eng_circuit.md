@@ -1,0 +1,187 @@
+---
+title: "From a Netlist to a Transfer Function"
+subtitle: "Example 33: the eng-circuit fence"
+lang: en
+abstract: >
+  Draw analog circuits from an lcapy-style netlist, let MathMark solve them in exact
+  arithmetic, and read the transfer function off the result: a low-pass filter, a
+  voltage divider, a series RLC circuit and an op-amp amplifier, then transistors,
+  diodes, switches and the IEC symbol set.
+---
+
+# The netlist is the layout
+
+An `eng-circuit` block is a list of components, one per line: `name node node value`, then a
+semicolon and hints. The first node of a component stays where it already is, and the hint
+(`right`, `left`, `up`, `down`) says where the second node goes. A node that was placed earlier is
+never moved, so the same few lines describe the connections *and* the picture. Node `0` is ground;
+`0_2` is a second drawn place of node `0`, joined to it by the wire `W`.
+
+````markdown
+```eng-circuit {#fig-rc caption="RC low-pass filter"}
+title: RC low-pass, $f_c = 1/(2\pi RC)$
+solve: true
+show: [diagram, transfer]
+---
+V1 1 0 ac 1; down, l=v_{in}
+R1 1 2 10k; right
+C1 2 0_2 100n; down, v=v_{out}
+W 0 0_2; right
+```
+````
+
+```eng-circuit {#fig-rc caption="RC low-pass filter"}
+title: RC low-pass, $f_c = 1/(2\pi RC)$
+solve: true
+show: [diagram, transfer]
+---
+V1 1 0 ac 1; down, l=v_{in}
+R1 1 2 10k; right
+C1 2 0_2 100n; down, v=v_{out}
+W 0 0_2; right
+```
+
+Values carry units and prefixes: `10k` is $10\ \mathrm{k\Omega}$ and `100n` is $100\ \mathrm{nF}$. `l=` replaces a component's
+label, and `v=` draws the voltage across it with its polarity (the output of [[#fig-rc]]).
+
+With `solve: true` MathMark analyses the circuit by modified nodal analysis, using exact fractions
+rather than floating point. The input is the first source and the output is the voltage across the first
+component that has a `v=` label, so [[#fig-rc]] prints
+
+$$
+H(s)=\frac{1000}{s+1000}.
+$$
+
+The single pole is at $-1000\ \mathrm{rad/s}$, so the corner frequency is
+$f_c = 1000/(2\pi) \approx 159\ \mathrm{Hz}$, exactly $1/(2\pi RC)$ for $R=10\ \mathrm{k\Omega}$ and
+$C=100\ \mathrm{nF}$. The poles, zeros and DC gain are also returned in the block's `results`.
+
+# A divider, solved
+
+The same lines work for a DC circuit. A transfer function with no `s` in it is just a ratio.
+
+````markdown
+```eng-circuit {#fig-divider caption="A loaded voltage divider"}
+solve: true
+show: [diagram, transfer]
+---
+V1 1 0 dc 12; down
+R1 1 2 1k; right
+R2 2 0_2 2.2k; down, v=v_o
+W 0 0_2; right
+```
+````
+
+```eng-circuit {#fig-divider caption="A loaded voltage divider"}
+solve: true
+show: [diagram, transfer]
+---
+V1 1 0 dc 12; down
+R1 1 2 1k; right
+R2 2 0_2 2.2k; down, v=v_o
+W 0 0_2; right
+```
+
+[[#fig-divider]] has $v_o/v_1 = R_2/(R_1+R_2) = 2.2/3.2 = 11/16$, which MathMark prints as the exact
+fraction. For a 12 V source that is 8.25 V across $R_2$.
+
+# A second-order circuit
+
+Add an inductor and the transfer function becomes second order. A `step` source is drawn as a source
+circle; only its type changes.
+
+```eng-circuit {#fig-rlc caption="Series RLC circuit, output across the capacitor"}
+solve: true
+show: [diagram, transfer]
+---
+V1 1 0 step 1; down
+R1 1 2 10; right
+L1 2 3 1m; right
+C1 3 0_2 10u; down, v=v_C
+W 0 0_2; right
+```
+
+The result is $H(s)=\omega_0^2/(s^2+2\zeta\omega_0 s+\omega_0^2)$ with
+$\omega_0 = 1/\sqrt{LC} = 10^4\ \mathrm{rad/s}$ and $\zeta=\tfrac{R}{2}\sqrt{C/L}=0.5$, so the poles are
+$-5000\pm j\,8660$. A damping ratio of 0.5 means the step response overshoots by about 16 %. The block
+returns the poles as `results["transfer"]["poles"]`.
+
+# Op-amps and the order of the lines
+
+An ideal op-amp is `E out ref opamp in+ in-`. Because nodes keep their first position, the feedback
+resistor of [[#fig-inverting]] is routed *over* the amplifier by lifting a node with a wire (`W 1 1u; up`),
+running the resistor along the top and dropping back to the output.
+
+```eng-circuit {#fig-inverting caption="Inverting amplifier"}
+solve: true
+show: [diagram, transfer]
+---
+V1 vin 0 ac 1; down, l=v_{in}
+R1 vin 1 10k; right
+E1 out 0 opamp 0_9 1; right, v=v_{out}
+W 1 1u; up
+R2 1u 2u 100k; right, l=R_f
+W 2u out; down
+W 0_9 0; down
+```
+
+The solver finds $v_{out}/v_{in}=-10$, which is $-R_f/R_1$. Nodes can have any name: `vin` and `out` are
+as good as numbers.
+
+# Transistors, diodes and switches
+
+Three-terminal parts list their nodes in a fixed order: `Q collector base emitter npn|pnp` and
+`M drain gate source nmos|pmos`. They are drawn but not solved (they are not linear), and `solve: true`
+says so in a note instead of guessing.
+
+```eng-circuit {#fig-ce caption="Common-emitter amplifier stage"}
+W 1 1_2; up
+Rc 1 2 4.7k; down
+Q1 2 3 4 npn; right
+Re 4 0 1k; down
+Rb 1b 3 100k; down
+W 1 1b; left
+```
+
+Diodes take an optional kind (`led`, `zener`), and `SW` is a switch that is open unless it is `nc`.
+
+```eng-circuit {#fig-led caption="A battery, a switch, a resistor and an LED"}
+V1 1 0 battery 9; down
+SW1 1 2 nc; right
+R1 2 3 470; right
+D1 3 0_2 led; down
+W 0 0_2; right
+```
+
+With a forward drop of about 2 V, the $470\ \Omega$ resistor in [[#fig-led]] would pass roughly
+$(9-2)/470 \approx 15\ \mathrm{mA}$.
+
+# The IEC symbol set
+
+`symbols: iec` replaces the zigzag resistor and the coil with boxes. Nothing else about the netlist changes.
+
+```eng-circuit {#fig-iec caption="The filter with IEC symbols"}
+symbols: iec
+---
+V1 1 0 ac 1; down, l=v_{in}
+R1 1 2 10k; right
+L1 2 3 5m; right
+C1 3 0_2 100n; down, v=v_{out}
+W 0 0_2; right
+```
+
+# Hints at a glance
+
+| Hint | Effect |
+| --- | --- |
+| `right`, `left`, `up`, `down` | direction of the second node; `right=2` doubles the length |
+| `l=text`, `l_=text` | replace the label (the `_` form puts it on the other side) |
+| `v=text`, `v_=text` | voltage across the component, drawn with its `+` and `-` signs |
+| `i=text` | current arrow beside the component |
+| `size=`, `angle=`, `color=`, `mirror`, `dashed` | geometry and style |
+
+# Try it
+
+Change `C1` in [[#fig-rc]] to `1u`. The pole moves to $-100\ \mathrm{rad/s}$ and the corner to 15.9 Hz.
+Then replace `R1` with a symbol (`R1 1 2 R_1`): the drawing stays, and `solve` reports that it needs a
+numeric value.

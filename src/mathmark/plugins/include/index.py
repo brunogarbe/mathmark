@@ -105,9 +105,18 @@ def _expand_source(
     strict: bool = False,
     emit_comments: bool = False,
     roots: Sequence[Path] | None = None,
+    line_dirs: list[Path] | None = None,
 ) -> str:
     """Recursively expand !insert / !include lines in *text*."""
     out_lines: list[str] = []
+
+    def emit(value: str, origins: list[Path] | None = None) -> None:
+        out_lines.append(value)
+        if line_dirs is not None:
+            line_dirs.extend(
+                origins if origins is not None else [base_dir] * len(value.splitlines())
+            )
+
     if roots is None:
         roots = [base_dir.resolve(), *((base_dir / rel).resolve() for rel in resource_paths)]
     # Let CommonMark identify literal code, including nested and indented blocks,
@@ -118,39 +127,36 @@ def _expand_source(
             protected.update(range(*token.map))
     for line_number, line in enumerate(text.splitlines(keepends=True)):
         if line_number in protected:
-            out_lines.append(line)
+            emit(line)
             continue
         target = _extract_include_target(line)
         if target is None:
-            out_lines.append(line)
+            emit(line)
             continue
 
         resolved = _resolve_include_path(base_dir, target, resource_paths)
         if roots and not _is_within(resolved, roots):
             if strict:
                 raise PermissionError(f"Include outside allowed directories: {resolved}")
-            out_lines.append(
-                f"\n<!-- Error: Include outside allowed directories: {html.escape(target)} -->\n"
-            )
+            emit(f"\n<!-- Error: Include outside allowed directories: {html.escape(target)} -->\n")
             continue
 
         if resolved in visited:
             if strict:
                 raise RecursionError(f"Circular include detected: {resolved}")
-            out_lines.append(
-                f"\n<!-- Circular reference detected: {html.escape(target)} skipped -->\n"
-            )
+            emit(f"\n<!-- Circular reference detected: {html.escape(target)} skipped -->\n")
             continue
 
         if not resolved.exists():
             if strict:
                 raise FileNotFoundError(f"Included file not found: {resolved}")
-            out_lines.append(f"\n<!-- Error: File not found: {html.escape(target)} -->\n")
+            emit(f"\n<!-- Error: File not found: {html.escape(target)} -->\n")
             continue
 
         visited.add(resolved)
         try:
             included_content = resolved.read_text(encoding="utf-8")
+            child_dirs: list[Path] = []
             expanded = _expand_source(
                 included_content,
                 resolved.parent,
@@ -159,14 +165,17 @@ def _expand_source(
                 strict=strict,
                 emit_comments=emit_comments,
                 roots=roots,
+                line_dirs=child_dirs,
             )
             if emit_comments:
-                out_lines.append(f"<!-- begin include: {html.escape(str(resolved))} -->\n")
-            out_lines.append(expanded)
+                emit(f"<!-- begin include: {html.escape(str(resolved))} -->\n")
             if not expanded.endswith("\n"):
-                out_lines.append("\n")
+                expanded += "\n"
+                if not child_dirs:
+                    child_dirs.append(resolved.parent)
+            emit(expanded, child_dirs)
             if emit_comments:
-                out_lines.append(f"<!-- end include: {html.escape(str(resolved))} -->\n")
+                emit(f"<!-- end include: {html.escape(str(resolved))} -->\n")
         finally:
             visited.remove(resolved)
 
@@ -208,6 +217,7 @@ def include_plugin(
         if source_file:
             visited.add(Path(source_file).resolve())
 
+        line_dirs: list[Path] = []
         if "!insert " in state.src or "!include " in state.src or "![" in state.src:
             state.src = _expand_source(
                 state.src,
@@ -217,7 +227,11 @@ def include_plugin(
                 strict=strict,
                 emit_comments=emit_comments,
                 roots=[] if allow_outside_base else None,
+                line_dirs=line_dirs,
             )
+        else:
+            line_dirs = [current_base] * len(state.src.splitlines())
+        state.env["source_line_dirs"] = line_dirs
         state.env["included_source"] = state.src
 
     md.core.ruler.before("block", "include", _include_core_rule)

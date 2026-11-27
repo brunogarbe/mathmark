@@ -7,10 +7,12 @@ to the output). Pages that need nothing get no tags at all.
 
 Small things (Prism, the loaders) are inlined when the page is self-contained; engines are large,
 so they are always linked from ``js/vendor/<name>/`` and loaded on demand by ``mm-visuals.js``.
+Score pages also embed shared score/font/synthesis bytes to support direct ``file://`` opening.
 """
 
 from __future__ import annotations
 
+import base64
 import hashlib
 import json
 from collections.abc import MutableMapping
@@ -50,6 +52,29 @@ class Pack:
 
 
 PACKS: dict[str, Pack] = {
+    "alphatab": Pack(
+        ("alphatab/alphaTab.min.js",),
+        also=(
+            "alphatab/font/Bravura.woff2",
+            "alphatab/font/Bravura-OFL.txt",
+            "alphatab/soundfont/sonivox.sf2",
+            "alphatab/soundfont/LICENSE",
+        ),
+        global_name="alphaTab",
+        title="alphaTab 1.9.0",
+        licence="MPL-2.0",
+    ),
+    "videojs": Pack(
+        ("videojs/video.js", "videojs/audio.js"),
+        also=tuple(
+            p.relative_to(VENDOR).as_posix()
+            for p in sorted((VENDOR / "videojs").rglob("*.js"))
+            if p.name not in {"video.js", "audio.js"}
+        )
+        + ("videojs/global.css",),
+        title="Video.js 10.7.0",
+        licence="Apache-2.0",
+    ),
     "leaflet": Pack(
         ("leaflet/leaflet.js",),
         styles=("leaflet/leaflet.css",),
@@ -296,7 +321,24 @@ def page_config(env: MutableMapping[str, Any]) -> dict[str, Any]:
             "global": pack.global_name,
             "alias": pack.alias,
         }
-    return {"base": "js/", "packs": packs}
+    config: dict[str, Any] = {"base": "js/", "packs": packs}
+    score = _state(env).get("score")
+    if score:
+        # file:// cannot fetch scores, fonts or SoundFonts through XHR/workers.
+        # Share these bytes once per page; HTTP pages keep using cacheable asset URLs.
+        config["score"] = {
+            "files": score["files"],
+            "font": "data:font/woff2;base64," + _score_binary("font/Bravura.woff2"),
+        }
+        if score["synth"]:
+            config["score"]["soundFont"] = _score_binary("soundfont/sonivox.sf2")
+            config["score"]["worker"] = _score_binary("alphaTab.min.js")
+    return config
+
+
+@lru_cache(maxsize=3)
+def _score_binary(name: str) -> str:
+    return base64.b64encode((VENDOR / "alphatab" / name).read_bytes()).decode("ascii")
 
 
 def prism_file_name(code: dict[str, Any]) -> str:
@@ -331,6 +373,10 @@ def page_tags(env: MutableMapping[str, Any], inline: bool) -> tuple[str, str]:
             _inline_js(_read("mm-visuals.js"))
             if inline
             else '<script src="js/mm-visuals.js"></script>'
+        )
+    if state.get("media"):
+        tail.append(
+            _inline_js(_read("mm-media.js")) if inline else '<script src="js/mm-media.js"></script>'
         )
     return "\n".join(head) + "\n", "\n".join(tail) + "\n"
 
@@ -372,4 +418,6 @@ def export_resources(
             for folder in licences:
                 for lic in sorted((VENDOR / folder).glob("LICENSE*")):
                     write(f"vendor/{folder.as_posix()}/{lic.name}", lic.read_bytes())
+    if state.get("media") and not packs_only:
+        write("mm-media.js", (JS_DIR / "mm-media.js").read_bytes())
     return written

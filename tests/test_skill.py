@@ -51,6 +51,7 @@ def test_there_are_examples_for_every_extension() -> None:
         "math",
         "fretboard",
         "chess",
+        "poetry",
         "code",
         "plot",
         "diagrams",
@@ -64,6 +65,22 @@ def test_there_are_examples_for_every_extension() -> None:
 def test_every_marked_example_is_clean(name: str, source: str, tmp_path) -> None:
     problems = check_source(source, base_dir=tmp_path)
     assert problems == [], f"{name}: {problems}"
+
+
+def test_local_media_reference_with_supplied_assets(tmp_path) -> None:
+    text = (SKILL_DIR / "references/diagrams.md").read_text(encoding="utf-8")
+    source = re.search(r"<!-- check-media -->\n````markdown\n(.*?)\n````", text, re.DOTALL)
+    assert source
+    bundled = SKILL_DIR.parents[1] / "examples/data/media"
+    media = tmp_path / "media"
+    media.mkdir()
+    for original, target in (
+        ("practice.gp", "lesson.gp"),
+        ("practice.wav", "lesson.wav"),
+        ("practice.sync.yaml", "lesson.sync.yaml"),
+    ):
+        (media / target).write_bytes((bundled / original).read_bytes())
+    assert check_source(source[1], base_dir=tmp_path) == []
 
 
 def chord_rows() -> list[tuple[str, str, str, set[str]]]:
@@ -123,6 +140,7 @@ def test_portable_guide_contains_everything_in_one_file(tmp_path) -> None:
         "Reference: Math",
         "Reference: Fretboard",
         "Reference: Chess",
+        "Reference: Poetry",
         "Reference: Code blocks",
         "Reference: Plots and charts",
         "Reference: Diagrams, native plots and 3D models",

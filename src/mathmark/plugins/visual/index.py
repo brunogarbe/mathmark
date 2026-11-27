@@ -37,6 +37,7 @@ from typing import Any
 
 import yaml
 from markdown_it import MarkdownIt
+from markdown_it.rules_block import StateBlock
 from markdown_it.rules_core import StateCore
 from markdown_it.token import Token
 
@@ -59,6 +60,7 @@ from ..plot.spec import PlotError, PlotSpec, parse_plot
 from ..plot.svg import esc, render_svg
 from . import external
 from . import maps as map_support
+from . import media as media_support
 from . import video as video_support
 
 #: Fence names -> canonical name.
@@ -77,6 +79,9 @@ FENCE_NAMES: dict[str, str] = {
     "model": "model",
     "map": "map",
     "video": "video",
+    "audio": "audio",
+    "tab": "tab",
+    "alphatex": "alphatex",
 }
 KINDS = {"plot": "plot", "model": "model", "map": "map", "video": "video"}  # others: diagram
 NATIVE_ENGINE = {
@@ -172,6 +177,7 @@ class Visual:
     extra: dict[str, Any] = field(default_factory=dict)
     map_spec: map_support.MapSpec | None = None
     video_spec: video_support.VideoSpec | None = None
+    media_spec: media_support.MediaSpec | None = None
 
     @property
     def label(self) -> str:
@@ -319,6 +325,7 @@ def _color_triplet(text: str, what: str) -> list[int]:
 class _Context:
     def __init__(self, env: MutableMapping[str, Any], base_dir: Path | None, trusted: bool):
         self.env, self.base_dir, self.trusted = env, base_dir, trusted
+        self.root_dir = base_dir
         self.front: dict[str, Any] = {}
 
 
@@ -756,10 +763,41 @@ def _parse_video(v: Visual, ctx: _Context) -> None:
     if isinstance(raw, dict):
         raw = {**v.options, **raw}
     env = {**ctx.env, "front_matter": ctx.front}
+    if isinstance(raw, dict) and ("src" in raw or "sources" in raw):
+        _parse_media(v, ctx, raw)
+        return
     spec = video_support.parse_video(raw, settings.engine(env, "video"))
     v.video_spec = spec
     v.caption = spec.caption or v.caption
     v.title = spec.title
+
+
+def _parse_media(v: Visual, ctx: _Context, raw: Any = None) -> None:
+    if raw is None:
+        raw = _load(v.source, v.name)
+    if isinstance(raw, dict):
+        raw = {**v.options, **raw}
+    env = {**ctx.env, "front_matter": ctx.front}
+    spec = media_support.parse_media(
+        raw, v.name, ctx.base_dir, ctx.root_dir, settings.engine(env, v.name)
+    )
+    v.media_spec, v.caption, v.title = spec, spec.caption, spec.title
+
+
+def _parse_score(v: Visual, ctx: _Context) -> None:
+    if v.name == "alphatex":
+        if not v.source.strip():
+            raise media_support.MediaError("alphaTex notation is empty")
+        raw, source = dict(v.options), v.source
+    else:
+        raw, source = _load(v.source, "tab"), ""
+        if isinstance(raw, dict):
+            raw = {**v.options, **raw}
+    env = {**ctx.env, "front_matter": ctx.front}
+    spec = media_support.parse_score(
+        raw, ctx.base_dir, ctx.root_dir, source=source, engine=settings.engine(env, "tab")
+    )
+    v.media_spec, v.caption, v.title = spec, spec.caption, spec.title
 
 
 HANDLERS = {
@@ -774,6 +812,9 @@ HANDLERS = {
     "model": _parse_model,
     "map": _parse_map,
     "video": _parse_video,
+    "audio": _parse_media,
+    "tab": _parse_score,
+    "alphatex": _parse_score,
 }
 
 
@@ -936,6 +977,68 @@ def _video_html(self: Any, tok: Token, v: Visual, env: MutableMapping[str, Any])
     )
 
 
+def _media_html(self: Any, tok: Token, v: Visual, env: MutableMapping[str, Any]) -> str:
+    spec = v.media_spec
+    assert spec is not None
+    data = spec.data
+    _assets(env).update(spec.assets)
+    use_visual(env)
+    env["mm_page"]["media"] = True
+    label = esc(data.get("alt") or spec.title)
+    poster = f'<img src="{data["poster"]}" alt="{label}">' if data.get("poster") else ""
+    caption = f"<figcaption>{esc(v.caption)}</figcaption>" if v.caption else ""
+    if spec.kind == "tab":
+        active = data["engine"] in {"auto", "alphatab"}
+        if active:
+            use_pack(env, "alphatab")
+            offline = env["mm_page"].setdefault("score", {"files": {}, "synth": False})
+            if "source" not in data and "src" in data:
+                offline["files"][data["src"]] = base64.b64encode(spec.assets[data["src"]]).decode(
+                    "ascii"
+                )
+            offline["synth"] |= data["playback"] == "synth"
+        fallback = poster
+        if not poster and "source" in data:
+            fallback = "<pre><code>" + html.escape(data["source"]) + "</code></pre>"
+        if "src" in data:
+            fallback += f'<p><a href="{data["src"]}">Download {esc(spec.title)}</a></p>'
+        attrs = figure_attrs(
+            self, tok, ["mm-visual", "mm-tab"], {"data-mm-score": "true"} if active else {}
+        )
+        return (
+            f'<figure{attrs}>\n<div class="mm-score-fallback">{fallback}</div>\n'
+            f'<div class="mm-score-host" aria-label="{label}"></div>\n'
+            f"{_json_script(data)}{caption}</figure>\n"
+        )
+    attrs = figure_attrs(self, tok, ["mm-visual", "mm-media", f"mm-{spec.kind}"], {})
+    link = data["sources"][0]["src"]
+    fallback = f'<p class="mm-media-link"><a href="{link}">{esc(spec.title)}</a></p>'
+    element = ""
+    if data["engine"] != "link":
+        if data["engine"] in {"auto", "videojs"}:
+            use_pack(env, "videojs")
+        props = (
+            f' controls preload="{data["preload"]}" aria-label="{label}"'
+            + (" muted" if data["muted"] else "")
+            + (" loop" if data["loop"] and "end" not in data else "")
+        )
+        if spec.kind == "video":
+            props += " playsinline"
+            if data.get("poster"):
+                props += f' poster="{data["poster"]}"'
+        sources = "".join(f'<source src="{s["src"]}" type="{s["type"]}">' for s in data["sources"])
+        tracks = "".join(
+            f'<track src="{t["src"]}" kind="{t["kind"]}" srclang="{esc(t["lang"])}" '
+            f'label="{esc(t["label"])}"' + (" default" if t["default"] else "") + ">"
+            for t in data["text_tracks"]
+        )
+        element = f"<{spec.kind}{props}>{sources}{tracks}</{spec.kind}>"
+    return (
+        f"<figure{attrs}>\n{element}{_json_script(data)}"
+        f'<div class="mm-media-print">{poster}</div>{fallback}{caption}</figure>\n'
+    )
+
+
 def render_html(
     self: Any, tokens: Sequence[Token], idx: int, options: Any, env: MutableMapping[str, Any]
 ) -> str:
@@ -944,6 +1047,8 @@ def render_html(
     line = tok.map[0] + 1 if tok.map else None
     if v.error:
         return f'<pre class="mm-visual-error">{html.escape(f"{v.name} error: {v.error}")}</pre>\n'
+    if v.media_spec is not None:
+        return _media_html(self, tok, v, env)
     if v.name == "video":
         return _video_html(self, tok, v, env)
     engine, payload = choose_engine(v, env, line)
@@ -1098,7 +1203,10 @@ def render_other(fmt: str, tok: Token, env: MutableMapping[str, Any]) -> str:
     label = v.label or v.name
     if fmt == "plain":
         lines = [f"[{'3D model' if v.name == 'model' else v.name}: {label}]"]
-        if v.map_spec is not None:
+        if v.media_spec is not None:
+            _assets(env).update(v.media_spec.assets)
+            lines += media_support.summary(v.media_spec).splitlines()[1:]
+        elif v.map_spec is not None:
             lines += map_support.summary(v.map_spec).splitlines()
         elif v.video_spec is not None:
             lines += ["  " + ln for ln in video_support.summary(v.video_spec).splitlines()[1:]]
@@ -1115,6 +1223,26 @@ def render_other(fmt: str, tok: Token, env: MutableMapping[str, Any]) -> str:
 
 
 def _latex(v: Visual, ident: str | None, env: MutableMapping[str, Any]) -> str:
+    if v.media_spec is not None:
+        spec = v.media_spec
+        _assets(env).update(spec.assets)
+        data = spec.data
+        lines = []
+        if data.get("poster"):
+            lines.append(f"\\includegraphics[width=0.8\\linewidth]{{{data['poster']}}}")
+        link = data.get("src") if spec.kind == "tab" else data["sources"][0]["src"]
+        if link:
+            lines.append(f"\\href{{{link}}}{{{_tex(spec.title)}}}")
+        if spec.kind == "tab" and data.get("source") and not data.get("poster"):
+            # A literal listing, with no user-controlled TeX commands.
+            lines.append(
+                "\\begin{verbatim}\n"
+                + data["source"].replace("\\end{verbatim}", "[end verbatim]").strip()
+                + "\n\\end{verbatim}"
+            )
+        if not lines:
+            lines.append(_tex(spec.title))
+        return _figure_tex("\n".join(lines), v.caption, ident)
     if v.video_spec is not None:
         spec = v.video_spec
         url = video_support.watch_url(spec)  # only [A-Za-z0-9_-], digits and URL punctuation
@@ -1163,6 +1291,20 @@ def _latex(v: Visual, ident: str | None, env: MutableMapping[str, Any]) -> str:
 def _typst(v: Visual, ident: str | None, env: MutableMapping[str, Any]) -> str:
     cap = f", caption: [{_typst_text(v.caption)}]" if v.caption else ""
     tag = f" <{ident}>" if ident and re.fullmatch(r"[\w.:-]+", ident) else ""
+    if v.media_spec is not None:
+        spec = v.media_spec
+        _assets(env).update(spec.assets)
+        data = spec.data
+        body = ""
+        if data.get("poster"):
+            body += f'#image("{data["poster"]}", width: 85%)\n'
+        link = data.get("src") if spec.kind == "tab" else data["sources"][0]["src"]
+        if link:
+            body += f'#link("{link}")[{_typst_text(spec.title)}]'
+        elif spec.kind == "tab":
+            literal = json.dumps(data.get("source", spec.title), ensure_ascii=False)
+            body += f"#raw({literal}, block: true)"
+        return f"#figure([{body}]{cap}){tag}"
     if v.video_spec is not None:
         link = video_support.watch_url(v.video_spec)
         label = _typst_text(f"Video: {v.video_spec.label}")
@@ -1221,12 +1363,43 @@ def latex_packages(tokens: Sequence[Token]) -> list[str]:
                 add(rf"\usetikzlibrary{{{','.join(v.libraries)}}}")
         elif v.name == "asy":
             add(r"\usepackage{asymptote}")
-        elif v.name in ("model", "map") and v.poster:
+        elif (v.name in ("model", "map") and v.poster) or (
+            v.media_spec and v.media_spec.data.get("poster")
+        ):
             add(r"\usepackage{graphicx}")
     return out
 
 
 # --- plugin -----------------------------------------------------------------------------------
+
+
+def _media_shorthand(state: StateBlock, start: int, end: int, silent: bool) -> bool:
+    """Typed standalone image references become fences without shifting source lines."""
+    if state.sCount[start] - state.blkIndent >= 4:
+        return False
+    line = state.src[state.bMarks[start] + state.tShift[start] : state.eMarks[start]]
+    match = re.fullmatch(r"!\[([^\]]*)\]\(([^)]+)\)\{([^{}]+)\}\s*", line)
+    if not match:
+        return False
+    parts = _words(match[3])
+    kind = next((part[3:] for part in parts if part.startswith("as=")), "")
+    if kind not in {"tab", "audio", "video"}:
+        return False
+    if silent:
+        return True
+    attrs = " ".join(shlex.quote(part) for part in parts if not part.startswith("as="))
+    token = state.push("fence", "code", 0)
+    token.info = f"{kind} {{{attrs}}}" if attrs else kind
+    token.content = yaml.safe_dump(
+        {"src": match[2].strip().strip("<>"), "caption": match[1]},
+        allow_unicode=True,
+        sort_keys=False,
+    )
+    token.markup = "`" * 3
+    token.block = True
+    token.map = [start, start + 1]
+    state.line = start + 1
+    return True
 
 
 def visual_plugin(
@@ -1279,6 +1452,10 @@ def visual_plugin(
                 uid=f"mmp{count}{digest}",
             )
             try:
+                dirs = env.get("source_line_dirs", [])
+                ctx.base_dir = (
+                    dirs[token.map[0]] if token.map and token.map[0] < len(dirs) else base
+                )
                 HANDLERS[name](visual, ctx)
             except (
                 VisualError,
@@ -1286,13 +1463,47 @@ def visual_plugin(
                 ExprError,
                 map_support.MapError,
                 video_support.VideoError,
+                media_support.MediaError,
             ) as exc:
                 visual.error = str(exc)
             except OSError as exc:
                 visual.error = f"cannot read a file: {exc}"
+            except UnicodeError:
+                visual.error = "the text file is not valid UTF-8"
             if not visual.caption:
                 visual.caption = options.get("caption", "")
             token.meta["visual"] = visual
 
+        # References may point forwards, but must name a playable local media figure.
+        media = {
+            t.attrGet("id"): t.meta["visual"]
+            for t in state.tokens
+            if t.type == "mm_visual" and t.attrGet("id")
+        }
+        for token in state.tokens:
+            if token.type != "mm_visual":
+                continue
+            visual = token.meta["visual"]
+            spec = visual.media_spec
+            if not spec or spec.kind != "tab" or "media" not in spec.data:
+                continue
+            target = media.get(spec.data["media"])
+            if (
+                not target
+                or target.error
+                or not target.media_spec
+                or target.media_spec.kind not in {"audio", "video"}
+                or target.media_spec.data["engine"] == "link"
+            ):
+                visual.error = (
+                    f"media reference #{spec.data['media']} needs a local audio/video block"
+                )
+
+    md.block.ruler.before(
+        "paragraph",
+        "mathmark_media_shorthand",
+        _media_shorthand,
+        {"alt": ["paragraph", "reference", "blockquote", "list"]},
+    )
     md.core.ruler.after("block", "mathmark_visual", _promote)
     md.add_render_rule("mm_visual", render_html, fmt="html")

@@ -28,6 +28,7 @@ from .plugins import (
     citation_plugin,
     code_plugin,
     csv_table_plugin,
+    engdiag_plugin,
     extract_trailing_attr_block,
     figure_plugin,
     fretboard_plugin,
@@ -41,8 +42,10 @@ from .plugins import (
     parse_bibtex_entries,
     parse_bibtex_fields,
     parse_citation_group,
+    parse_engdiag,
     parse_fretboard,
     parse_plot,
+    poetry_plugin,
     render_bibliography_html,
     section_wrapper_plugin,
     slugify,
@@ -89,8 +92,10 @@ def create_mathmark_parser(
         .use(citation_plugin)
         .use(footnote_plugin)
         .use(academic_containers_plugin)
+        .use(poetry_plugin)
         .use(fretboard_plugin)
         .use(chess_plugin)
+        .use(engdiag_plugin)
         .use(visual_plugin, base_dir=base_dir, trusted=allow_html)
         .use(code_plugin)
         .use(advanced_attrs_plugin, allow_unsafe=allow_unsafe_attrs)
@@ -191,6 +196,7 @@ __all__ = [
     "code_plugin",
     "create_mathmark_parser",
     "csv_table_plugin",
+    "engdiag_plugin",
     "extract_trailing_attr_block",
     "figure_plugin",
     "fretboard_plugin",
@@ -204,8 +210,10 @@ __all__ = [
     "parse_bibtex_entries",
     "parse_bibtex_fields",
     "parse_citation_group",
+    "parse_engdiag",
     "parse_fretboard",
     "parse_plot",
+    "poetry_plugin",
     "render_bibliography_html",
     "render_html_document",
     "render_mathmark",

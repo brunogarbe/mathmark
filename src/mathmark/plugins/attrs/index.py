@@ -46,6 +46,7 @@ BLOCK_SINGLE_TYPES = {
     "fretboard",
     "chess_board",
     "mm_visual",
+    "eng_diagram",
     "hr",
 }
 
@@ -262,6 +263,8 @@ def process_inline_trailing_attrs(inline_token: Token) -> None:
 def process_block_trailing_attrs(tokens: Sequence[Token], inline_index: int) -> None:
     """Attach trailing `{...}` attributes on block text to its opening block token."""
     inline_token = tokens[inline_index]
+    if inline_token.meta.get("poem_role"):
+        return  # Verse text must not attach attributes to an earlier prose paragraph.
     children = inline_token.children
     if not children:
         return

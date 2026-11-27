@@ -12,9 +12,13 @@ from typing import Any
 from markdown_it.token import Token
 
 from mathmark.plugins.bibtex import BibEntry, render_bibliography_html
+from mathmark.plugins.citations.index import _extract_author_year, citation_text
 from mathmark.plugins.containers import STATEMENT_KINDS
+from mathmark.plugins.engdiag import has_diagrams as has_engdiag
+from mathmark.plugins.engdiag import render_other as render_engdiag
 from mathmark.plugins.fretboard import to_tikz
 from mathmark.plugins.fretboard.render import md_alt
+from mathmark.plugins.poetry.render import render_poem, take_poem
 from mathmark.plugins.sections import slugify
 from mathmark.plugins.visual import latex_packages, render_other
 from mathmark.resources import page_tags
@@ -369,6 +373,9 @@ def render_html_document(
         if not href.strip().lower().startswith(("javascript:", "data:", "vbscript:")):
             css_tags.append(link(href))
     css_tags.extend(sheet(name) for name in _as_list(css))
+    if env.get("has_poetry") and theme_name != "none":
+        # Embed the small layout sheet in linked exports, as with visual layout styles.
+        css_tags.append(_style_tag("poetry.css"))
     css_block = "\n".join(css_tags)
     mathjax_url, mathjax_config = _mathjax_setup(fm, theme_name)
     link_guard = "" if env.get("math_trusted") else _LINK_GUARD
@@ -450,14 +457,9 @@ class PlainTextRenderer(TokenStreamConverter):
             elif child.type in ("math_inline", "math_single"):
                 parts.append(child.meta.get("source", child.content))
             elif child.type == "citation":
-                keys = child.meta.get("keys", [])
-                labels = []
-                for k in keys:
-                    if k in bib and hasattr(bib[k], "author_last"):
-                        labels.append(f"{bib[k].author_last()}, {bib[k].year()}")
-                    else:
-                        labels.append(k)
-                parts.append("(" + "; ".join(labels) + ")")
+                parts.append(citation_text(child, bib))
+            elif child.type == "footnote_ref":
+                parts.append(f"[{child.meta['id'] + 1}]")
             elif child.type == "xref":
                 resolved = child.meta.get("resolved", {})
                 parts.append(resolved.get("display", child.meta.get("target", "")))
@@ -473,9 +475,18 @@ class PlainTextRenderer(TokenStreamConverter):
             lines.append("")
 
         quote_starts: list[int] = []
-        for tok in tokens:
-            if tok.type == "inline" and tok.children:
+        stream = iter(tokens)
+        for tok in stream:
+            if tok.type == "poem_open":
+                lines.append(render_poem(
+                    "plain", take_poem(tok, stream),
+                    lambda children: self._render_inline(children, env), str,
+                ))
+                lines.append("")
+            elif tok.type == "inline" and tok.children:
                 lines.append(self._render_inline(tok.children, env))
+            elif tok.type == "footnote_open":
+                lines.append(f"[{tok.meta['id'] + 1}]")
             elif tok.type == "blockquote_open":
                 quote_starts.append(len(lines))
             elif tok.type == "blockquote_close":
@@ -514,6 +525,9 @@ class PlainTextRenderer(TokenStreamConverter):
             elif tok.type == "mm_visual":
                 lines.append(render_other("plain", tok, env))
                 lines.append("")
+            elif tok.type == "eng_diagram":
+                lines.append(render_engdiag("plain", tok, env))
+                lines.append("")
 
         bib: dict[str, BibEntry] = env.get("bibliography", {})
         if bib:
@@ -524,6 +538,17 @@ class PlainTextRenderer(TokenStreamConverter):
                 lines.append(f"[{idx}] {authors} ({entry.year()}). {entry.title()}.")
 
         return "\n".join(lines).strip() + "\n"
+
+
+def _bibliography_markdown(bibliography: Mapping[str, BibEntry]) -> str:
+    """Keep bibliography definitions available when normalized Markdown is parsed again."""
+    lines = ["## References", "", "::: bibtex"]
+    for key, entry in bibliography.items():
+        lines.append(f"@{entry.entry_type}{{{key},")
+        lines.extend(f"  {name} = {{{value}}}," for name, value in entry.fields.items())
+        lines.append("}")
+    lines.append(":::")
+    return "\n".join(lines)
 
 
 class MarkdownRenderer(TokenStreamConverter):
@@ -582,7 +607,6 @@ class MarkdownRenderer(TokenStreamConverter):
     def _render_inline(self, children: Sequence[Token], env: MutableMapping[str, Any]) -> str:
         out: list[str] = []
         link_stack: list[Token] = []
-        bib: dict[str, BibEntry] = env.get("bibliography", {})
         for child in children:
             if child.type == "text":
                 out.append(child.content)
@@ -613,12 +637,10 @@ class MarkdownRenderer(TokenStreamConverter):
             elif child.type in ("math_inline", "math_single"):
                 out.append(f"${child.content}$")
             elif child.type == "citation":
-                keys = child.meta.get("keys", [])
-                labels = [
-                    f"{bib[k].author_last()}, {bib[k].year()}" if k in bib else f"@{k}"
-                    for k in keys
-                ]
-                out.append("(" + "; ".join(labels) + ")")
+                out.append(child.content)
+            elif child.type == "footnote_ref":
+                label = child.meta.get("label", child.meta["id"] + 1)
+                out.append(f"[^{label}]")
             elif child.type == "xref":
                 resolved = child.meta.get("resolved", {})
                 target = child.meta.get("target", "")
@@ -630,10 +652,27 @@ class MarkdownRenderer(TokenStreamConverter):
         heading_prefix = ""
         block_tok: Token | None = None  # open heading/paragraph whose attrs follow its text
         quote_starts: list[int] = []
-        for tok in tokens:
+        stream = iter(tokens)
+        for tok in stream:
             kind = tok.type.removesuffix("_open").removesuffix("_close")
-            if kind in STATEMENT_KINDS and tok.type == f"{kind}_open":
+            if tok.type == "poem_open":
+                blocks.append(render_poem(
+                    "markdown", take_poem(tok, stream),
+                    lambda children: self._render_inline(children, env), str,
+                ))
+            elif kind in STATEMENT_KINDS and tok.type == f"{kind}_open":
                 blocks.append(self._statement_open(kind, tok))
+            elif tok.type == "footnote_open":
+                body = []
+                for part in stream:
+                    if part.type == "footnote_close":
+                        break
+                    if part.type != "footnote_anchor":
+                        body.append(part)
+                note_env = {**env, "bibliography": {}, "front_matter": {}}
+                rendered = self.render(body, note_env).strip()
+                label = tok.meta.get("label", tok.meta["id"] + 1)
+                blocks.append(f"[^{label}]: " + "\n    ".join(rendered.splitlines()))
             elif kind in STATEMENT_KINDS and tok.type == f"{kind}_close":
                 blocks.append(tok.markup or ":::")
             elif tok.type == "blockquote_open":
@@ -679,6 +718,8 @@ class MarkdownRenderer(TokenStreamConverter):
                 blocks.append(f"```{lang}\n{tok.content.rstrip()}\n```")
             elif tok.type == "mm_visual":
                 blocks.append(render_other("markdown", tok, env))
+            elif tok.type == "eng_diagram":
+                blocks.append(render_engdiag("markdown", tok, env))
             elif tok.type == "chess_board":
                 # Chess blocks are their own Markdown source, so keep the fence verbatim.
                 lang = tok.info.strip() if tok.info else "chess"
@@ -695,11 +736,7 @@ class MarkdownRenderer(TokenStreamConverter):
 
         bib: dict[str, BibEntry] = env.get("bibliography", {})
         if bib:
-            ref_lines = ["## References", ""]
-            for idx, (_, entry) in enumerate(bib.items(), 1):
-                authors = entry.fields.get("author", "Unknown").replace(" and ", ", ")
-                ref_lines.append(f"{idx}. {authors} ({entry.year()}). *{entry.title()}*.")
-            blocks.append("\n".join(ref_lines))
+            blocks.append(_bibliography_markdown(bib))
 
         return "\n\n".join(blocks).strip() + "\n"
 
@@ -727,20 +764,13 @@ class LaTeXRenderer(TokenStreamConverter):
 
     def _render_inline(self, children: Sequence[Token]) -> str:
         out: list[str] = []
-        link_href: str | None = None
-        link_text: list[str] = []
-        in_link = False
 
         for child in children:
             if child.type == "link_open":
-                in_link = True
-                link_href = child.attrGet("href") or ""
-                link_text = []
+                href = self._esc(child.attrGet("href") or "")
+                out.append(rf"\href{{{href}}}{{")
             elif child.type == "link_close":
-                in_link = False
-                out.append(rf"\href{{{link_href}}}{{{''.join(link_text)}}}")
-            elif in_link and child.type == "text":
-                link_text.append(self._esc(child.content))
+                out.append("}")
             elif child.type == "text":
                 out.append(self._esc(child.content))
             elif child.type == "softbreak":
@@ -755,18 +785,39 @@ class LaTeXRenderer(TokenStreamConverter):
                 out.append(r"\textbf{")
             elif child.type == "code_inline":
                 out.append(rf"\texttt{{{self._esc(child.content)}}}")
+            elif child.type == "poem_space":
+                out.append(rf"\hspace*{{{len(child.content) * 0.5:g}em}}")
+            elif child.type == "footnote_ref":
+                out.append(rf"\footnotemark[{child.meta['id'] + 1}]")
             elif child.type in ("math_inline", "math_single"):
                 out.append(f"${child.content}$")
             elif child.type == "citation":
-                keys = child.meta.get("keys", [])
-                out.append(r"\cite{" + ",".join(keys) + "}")
+                items = child.meta.get("items", [{"key": k} for k in child.meta.get("keys", [])])
+                if not any(item.get("prefix") or item.get("suffix") for item in items):
+                    out.append(r"\cite{" + ",".join(item["key"] for item in items) + "}")
+                else:
+                    pieces = []
+                    for item in items:
+                        prefix = self._esc(item.get("prefix", ""))
+                        suffix = self._esc(item.get("suffix", ""))
+                        locator = f"[{suffix}]" if suffix else ""
+                        pieces.append(
+                            (prefix + " " if prefix else "")
+                            + rf"\cite{locator}{{{item['key']}}}"
+                        )
+                    out.append("; ".join(pieces))
             elif child.type == "xref":
                 target = child.meta.get("target", "")
-                out.append(rf"\ref{{{target}}}")
+                resolved = child.meta.get("resolved", {})
+                if resolved.get("kind") == "poem":
+                    display = self._esc(resolved.get("display", target))
+                    out.append(rf"\hyperlink{{{self._esc(target)}}}{{{display}}}")
+                else:
+                    out.append(rf"\ref{{{target}}}")
         return "".join(out)
 
     def render(self, tokens: Sequence[Token], env: MutableMapping[str, Any]) -> str:
-        has_fretboard = any(t.type == "fretboard" for t in tokens)
+        has_fretboard = any(t.type == "fretboard" for t in tokens) or has_engdiag(tokens)
         lines: list[str] = [
             r"\documentclass[12pt]{article}",
             r"\usepackage[utf8]{inputenc}",
@@ -802,8 +853,14 @@ class LaTeXRenderer(TokenStreamConverter):
         in_heading: int | None = None
         heading_id: str | None = None
 
-        for tok in tokens:
-            if tok.type == "heading_open":
+        stream = iter(tokens)
+        for tok in stream:
+            if tok.type == "poem_open":
+                lines.append(render_poem(
+                    "latex", take_poem(tok, stream), self._render_inline, self._esc,
+                ))
+                lines.append("")
+            elif tok.type == "heading_open":
                 in_heading = int(tok.tag[1])
                 heading_id = tok.attrGet("id")
             elif tok.type == "inline" and tok.children:
@@ -819,6 +876,10 @@ class LaTeXRenderer(TokenStreamConverter):
                     lines.append("")
             elif tok.type == "bullet_list_open":
                 lines.append(r"\begin{itemize}")
+            elif tok.type == "footnote_open":
+                lines.append(rf"\footnotetext[{tok.meta['id'] + 1}]{{")
+            elif tok.type == "footnote_close":
+                lines.append("}")
             elif tok.type == "bullet_list_close":
                 lines.append(r"\end{itemize}")
             elif tok.type == "ordered_list_open":
@@ -843,6 +904,9 @@ class LaTeXRenderer(TokenStreamConverter):
                 lines.append(f"\\begin{{verbatim}}\n{tok.content.rstrip()}\n\\end{{verbatim}}")
             elif tok.type == "mm_visual":
                 lines.append(render_other("latex", tok, env))
+                lines.append("")
+            elif tok.type == "eng_diagram":
+                lines.append(render_engdiag("latex", tok, env))
                 lines.append("")
             elif tok.type == "chess_board":
                 if "chess_error" in tok.meta:
@@ -883,17 +947,23 @@ class LaTeXRenderer(TokenStreamConverter):
 class TypstRenderer(TokenStreamConverter):
     """Render token stream to Typst (.typ) markup."""
 
-    _ESCAPE = str.maketrans({c: "\\" + c for c in "\\#$*_`@<>~[]"})
+    _ESCAPE = str.maketrans({c: "\\" + c for c in "\\#$*_`@<>~[]=-+/"})
 
     def _esc(self, text: str) -> str:
         """Escape characters that Typst markup would interpret as syntax."""
         return text.translate(self._ESCAPE)
 
-    def _render_inline(self, children: Sequence[Token]) -> str:
+    def _render_inline(self, children: Sequence[Token], env: Mapping[str, Any]) -> str:
         out: list[str] = []
+        bibliography = env.get("bibliography", {})
         for child in children:
             if child.type == "text":
                 out.append(self._esc(child.content))
+            elif child.type == "link_open":
+                href = json.dumps(child.attrGet("href") or "")
+                out.append(f"#link({href})[")
+            elif child.type == "link_close":
+                out.append("]")
             elif child.type == "softbreak":
                 out.append(" ")
             elif child.type == "hardbreak":
@@ -904,15 +974,35 @@ class TypstRenderer(TokenStreamConverter):
                 out.append("*")
             elif child.type == "code_inline":
                 out.append(f"`{child.content}`")
+            elif child.type == "poem_space":
+                out.append(f"#h({len(child.content) * 0.5:g}em)")
+            elif child.type == "footnote_ref":
+                number = child.meta["id"] + 1
+                out.append(f"#link(<fn-{number}>)[#super[{number}]]")
             elif child.type in ("math_inline", "math_single"):
                 typ_math = child.meta.get("typst", child.meta.get("source", child.content))
                 out.append(f"${typ_math}$")
             elif child.type == "citation":
-                keys = child.meta.get("keys", [])
-                out.append(" ".join(f"@{k}" for k in keys))
+                pieces = []
+                for item in child.meta.get("items", []):
+                    key = item["key"]
+                    label = self._esc(_extract_author_year(bibliography.get(key), key))
+                    link = f"#link(<ref-{key}>)[{label}]" if key in bibliography else label
+                    prefix, suffix = item.get("prefix", ""), item.get("suffix", "")
+                    sep = ", " if suffix[:1].isalnum() else ""
+                    pieces.append(
+                        (self._esc(prefix) + " " if prefix else "")
+                        + link + sep + self._esc(suffix)
+                    )
+                out.append("(" + "; ".join(pieces) + ")")
             elif child.type == "xref":
                 target = child.meta.get("target", "")
-                out.append(f"@{target}")
+                resolved = child.meta.get("resolved", {})
+                if resolved.get("kind") == "poem":
+                    display = self._esc(resolved.get("display", target))
+                    out.append(f"#link(<{target}>)[{display}]")
+                else:
+                    out.append(f"@{target}")
         return "".join(out)
 
     def render(self, tokens: Sequence[Token], env: MutableMapping[str, Any]) -> str:
@@ -920,10 +1010,24 @@ class TypstRenderer(TokenStreamConverter):
         in_heading: int | None = None
         heading_id: str | None = None
 
-        for tok in tokens:
-            if tok.type == "heading_open":
+        stream = iter(tokens)
+        for tok in stream:
+            if tok.type == "poem_open":
+                lines.append(render_poem(
+                    "typst", take_poem(tok, stream),
+                    lambda children: self._render_inline(children, env), self._esc,
+                ))
+                lines.append("")
+            elif tok.type == "heading_open":
                 in_heading = int(tok.tag[1])
                 heading_id = tok.attrGet("id")
+            elif tok.type == "footnote_block_open":
+                lines.extend(["= Notes", ""])
+            elif tok.type == "footnote_open":
+                footnote_number = tok.meta["id"] + 1
+                lines.append(f"#block[#super[{footnote_number}] ")
+            elif tok.type == "footnote_close":
+                lines.append(f"] <fn-{footnote_number}>")
             elif tok.type == "blockquote_open":
                 lines.append("#quote(block: true)[")
             elif tok.type == "blockquote_close":
@@ -932,7 +1036,7 @@ class TypstRenderer(TokenStreamConverter):
                 lines.append("]")
                 lines.append("")
             elif tok.type == "inline" and tok.children:
-                rendered = self._render_inline(tok.children)
+                rendered = self._render_inline(tok.children, env)
                 if in_heading is not None:
                     prefix = "=" * in_heading
                     lbl = f" <{heading_id}>" if heading_id else ""
@@ -953,6 +1057,9 @@ class TypstRenderer(TokenStreamConverter):
                 lines.append("")
             elif tok.type == "mm_visual":
                 lines.append(render_other("typst", tok, env))
+                lines.append("")
+            elif tok.type == "eng_diagram":
+                lines.append(render_engdiag("typst", tok, env))
                 lines.append("")
             elif tok.type == "chess_board":
                 if "chess_error" in tok.meta:
@@ -990,6 +1097,9 @@ class TypstRenderer(TokenStreamConverter):
             for key, entry in bib.items():
                 authors = self._esc(entry.fields.get("author", "Unknown").replace(" and ", ", "))
                 title = self._esc(entry.title())
-                lines.append(f"- [{key}] {authors} ({self._esc(entry.year())}). _{title}_.")
+                lines.append(
+                    f"- [{self._esc(key)}] {authors} ({self._esc(entry.year())}). _{title}_."
+                    f" <ref-{key}>"
+                )
 
         return "\n".join(lines).strip() + "\n"

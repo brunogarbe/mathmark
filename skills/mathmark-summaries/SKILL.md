@@ -1,6 +1,6 @@
 ---
 name: mathmark-summaries
-description: "Write source-faithful summaries and study notes in MathMark Markdown, selecting topic-appropriate extensions such as guitar fretboards, equations and chess diagrams. Use when MathMark output is requested or required by project instructions."
+description: "Write source-faithful summaries and study notes in MathMark Markdown, selecting appropriate extensions such as guitar fretboards, equations, chess diagrams and poetry. Use when MathMark output is requested or required by project instructions."
 ---
 
 # MathMark summaries
@@ -22,6 +22,9 @@ Select extensions by subject and explanatory purpose:
   relationships. Use supported statement containers only when appropriate.
 - Chess positions or played sequences: use `chess` or `pgn` fences with supported
   source data.
+- Poetry or literary analysis: use `::: poem` for source-supplied verse, preserving
+  wording, stanza breaks and indentation. Credit the author and cite a known edition;
+  do not manufacture a quotation or bibliography entry.
 - Other subjects: use a supported `definition`, `example` or `remark` container
   for an appropriate concept, example or key takeaway, with cross-references
   when useful. Do not force an unrelated diagram or invent an extension.
@@ -49,6 +52,7 @@ to this skill folder:
 ```text
 python <skill-directory>/scripts/validate_summary.py summary.md
 python <skill-directory>/scripts/validate_summary.py summary.md --require fretboard
+python <skill-directory>/scripts/validate_summary.py poem-notes.md --require poetry
 ```
 
 Fix syntax errors before delivery. Also check factual fidelity and whether the

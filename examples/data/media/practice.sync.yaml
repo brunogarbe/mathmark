@@ -1,0 +1,6 @@
+points:
+  - {bar: 1, time: 1.0}
+  - {bar: 2, time: 3.0}
+  - {bar: 3, time: 5.0}
+  - {bar: 4, time: 7.0}
+  - {bar: 4, position: 1, time: 9.0}

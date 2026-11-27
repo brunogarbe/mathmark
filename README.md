@@ -14,7 +14,7 @@ Each feature in MathMark is implemented as an isolated, stateless `markdown-it-p
 6. **`citation_plugin`** (`mathmark.plugins.citations`): Pandoc-style inline citations (`[@doe99; @smith2000]`) resolved against `state.env["bibliography"]`.
 7. **`academic_containers_plugin`** (`mathmark.plugins.containers`): `::: figure` containers, theorem-like statements (`::: theorem #id`, `::: lemma`, `::: proof`, etc.), and CSV/TSV table embedding (`![Caption](data.csv){as=table}`).
 8. **`section_wrapper_plugin`** (`mathmark.plugins.sections`): Hierarchical `<section>` wrapping and automatic section numbering.
-9. **`xref_plugin`** (`mathmark.plugins.xref`): Cross-references (`[[#id]]` or `[[#id|Custom Label]]`) for sections, equations, figures, tables, and theorems.
+9. **`xref_plugin`** (`mathmark.plugins.xref`): Cross-references (`[[#id]]` or `[[#id|Custom Label]]`) for sections, equations, figures, tables, theorems and poems.
 10. **`fretboard_plugin`** (`mathmark.plugins.fretboard`): [Fretboard Markdown](docs/plugins/fretboard.md) for chords, scales, arpeggios, CAGED patterns and harmonic overlays. Standard ```` ```fretboard ```` fences combine configuration with ASCII note matrices, named chord shapes, polygon backgrounds, layers, barres and arrows. Supports horizontal/vertical SVG and native LaTeX TikZ output, with the original shorthand preserved.
 
 11. **`chess_plugin`** (`mathmark.plugins.chess`): Chess boards from ```` ```chess ```` (FEN positions, arrows,
@@ -38,8 +38,63 @@ Each feature in MathMark is implemented as an isolated, stateless `markdown-it-p
     libraries are bundled with MathMark. Google map embeds, configured online map tiles and YouTube videos need
     internet access, as do decoder downloads for `.3dm`, `.ifc` and Draco-compressed glTF models; see
     [maps](docs/plugins/map.md), [video](docs/plugins/video.md) and [model notes](docs/plugins/visuals.md#model).
+14. **`engdiag_plugin`** (`mathmark.plugins.engdiag`): [engineering diagrams](docs/plugins/engdiag.md) in
+    `eng-<dialect>` fences with a shared header and units-checked quantities: `eng-circuit` (lcapy-style
+    netlists), `eng-logic`, `eng-timing` (WaveDrom WaveJSON), `eng-block` (control, DSP and communication
+    blocks), `eng-mech` (lumped mass-spring-damper and rotational systems), `eng-fbd` (free-body and kinetic
+    diagrams), `eng-optics` (paraxial, sequential and laser-bench layouts), `eng-beam` (beams, frames and
+    trusses with shear, moment and deflection diagrams) and `eng-plot` (Bode, step, root-locus, Nyquist,
+    constellation, eye and BER plots). They are drawn natively as SVG (HTML, Typst, Markdown) or TikZ
+    (LaTeX), need no extra packages, and `solve: true` computes transfer functions, reactions, equations of
+    motion, internal forces, stability margins or image positions. Try the
+    [overview](examples/32_engineering_diagrams.md), then one tutorial per dialect:
+    [circuits](examples/33_eng_circuit.md), [logic](examples/34_eng_logic.md),
+    [timing](examples/35_eng_timing.md), [block diagrams](examples/36_eng_block.md),
+    [mechanics](examples/37_eng_mech.md), [free bodies](examples/38_eng_fbd.md),
+    [optics](examples/39_eng_optics.md), [beams and frames](examples/40_eng_beam.md) and
+    [response plots](examples/41_eng_plot.md).
 
-## Plugin documentation
+15. **`poetry_plugin`** (`mathmark.plugins.poetry`): [`::: poem`](docs/plugins/poetry.md) preserves
+    verse lines, stanzas and indentation, supports inline Markdown, and provides author credits
+    and bibliography citations. Long lines wrap with hanging continuations in HTML. HTML, LaTeX,
+    Typst, Markdown and plain text retain verse structure and citation locators. Try the
+    [poetry example](examples/42_poetry.md).
+
+## Documentation
+
+The Sphinx manual combines the Markdown language reference, generated Python API
+documentation and a gallery rendered by MathMark. Build and serve it from a checkout:
+
+```powershell
+uv sync --group docs
+uv run --group docs sphinx-build -n -W --keep-going -b html docs docs/_build/html
+uv run python docs/check_site.py docs/_build/html
+uv run mathmark serve docs/_build/html --port 8000
+```
+
+Open `http://127.0.0.1:8000/`. With Just installed, use `just docs` or
+`just docs-serve`. See [the documentation build guide](docs/development/documentation.md).
+
+| Content | Location from the repository root |
+| --- | --- |
+| Documentation source | `docs/` |
+| Generated HTML manual | `docs/_build/html/index.html` |
+| Rendered examples in the manual | `docs/_build/html/_examples/` |
+| Generated LaTeX manual source (`just docs-latex`) | `docs/_build/latex/mathmark.tex` |
+
+You can open the generated HTML manual directly. Generated folders are ignored by
+Git; edit the source under `docs/` and rebuild. The docs command builds the manual,
+API/CLI reference and numbered example gallery, then checks local links and anchors.
+
+The [tablature extension](docs/plugins/tablature.md) reads Guitar Pro files with
+`tab` fences and handwritten notation with `alphatex` fences. Bundled alphaTab
+provides playback, looping and a score cursor synchronized to local media.
+The [local media extension](docs/plugins/media.md) adds audio/video players with
+bundled Video.js, native controls, WebVTT captions and playback intervals.
+Try [tablature](examples/30_tablature.md), [local media](examples/29_local_media.md)
+and [a synchronized guitar lesson](examples/31_synchronized_guitar.md); original
+Guitar Pro, audio and video assets are included. Serve exports with
+`uv run mathmark serve output --port 8000` for local playback and seeking.
 
 The [`map` extension](docs/plugins/map.md) supports bundled Leaflet maps with local
 GeoJSON/markers and optional tiles, or Google Maps Embed configured through
@@ -49,6 +104,29 @@ other formats; see the [video example](examples/12_video.md).
 
 Each plugin has its own specification in [`docs/plugins/`](docs/plugins/README.md): syntax, options,
 emitted tokens, `env` keys and output formats.
+
+## Poetry
+
+Use a poem environment for verse, with ordinary source newlines and blank lines
+between stanzas. These lines are original illustrative verse:
+
+```markdown
+::: poem #poem-evening title="Evening" author="MathMark contributors"
+A lamp keeps watch.
+  The window holds the rain.
+
+We turn the page
+  and leave a little light.
+:::
+```
+
+Leading and repeated spaces remain significant; inline emphasis, links, math and
+footnotes work. `[[#poem-evening]]` displays the poem's title. For published verse,
+add `cite="[@key, ll. 1–4]"` with a matching BibTeX entry for the source edition.
+Omit `author` to infer the full credit from one cited entry, or set it explicitly
+when citing a collection with a different author. A fenced `poem` code block
+remains code. See the [poetry reference](docs/plugins/poetry.md) and
+[complete example](examples/42_poetry.md).
 
 ## Fretboard Markdown
 
@@ -167,7 +245,7 @@ cat input.md | uv run mathmark --fragment               # HTML body only, from s
 | `--link-css` / `--embed-css` | With `-o FILE` the page links `css/<theme>.css` and the CLI copies the stylesheet(s), and any `--css` files, into a `css/` folder next to the output (default). `--embed-css` puts them in `<style>` blocks instead; stdout and `--fragment` always embed. |
 | `--highlighter` | Code highlighter for HTML: `prism` (default) or `none`. Overrides the `highlighter` front-matter key. |
 | `--highlight-theme` | Prism colours: `tomorrow` (default), `default`, `dark`, `funky`, `okaidia`, `twilight`, `coy`, `solarizedlight`. |
-| `--engine KIND=NAME` | Engine for a kind of block (repeatable), e.g. `--engine plot=plotly`, `plot=svg`, `map=static` or `video=link`. Plot engines: `function-plot`, `jsxgraph`, `plotly`, `vega-lite`, `svg`; map engines: `leaflet`, `google-embed`, `static`; video engines: `iframe`, `link`; or `auto`. |
+| `--engine KIND=NAME` | Engine for a kind of block (repeatable), e.g. `--engine plot=plotly`, `map=static`, `video=link`, `audio=native` or `tab=static`. Plot: `function-plot`, `jsxgraph`, `plotly`, `vega-lite`, `svg`; map: `leaflet`, `google-embed`, `static`; local audio/video: `videojs`, `native`, `link`; YouTube: `iframe`, `link`; tab: `alphatab`, `static`; or `auto`. |
 | `--render-external` | Let `tikz` and `asy` blocks run LaTeX/`dvisvgm` or `asy` to draw an SVG for HTML and Typst (needs those tools). |
 | `--allow-html` | Let raw HTML and unsafe attributes through. Trusted input only. |
 | `--demo` | Render the built-in demo document. |
@@ -184,17 +262,25 @@ The renderers are forgiving (a broken fretboard becomes a small error box, an un
 text), which hides mistakes from authors. `check` reports them with line numbers: invalid front matter or a
 missing title, failed `fretboard` and `chess` blocks and notes cropped by the viewport, math problems and
 blocked unsafe commands, failed `plot`, `mermaid`, `vega-lite`, `model`, `map`, `video`, ... blocks, unknown engine, highlighter, theme or `mathjax_font` names (a misspelt font would otherwise leave equations undrawn), unresolved `[[#id]]` and duplicate ids, citations without a bibliography or key,
-missing or circular includes, unknown `:::` containers, missing local images and misspelled fence names.
+missing or circular includes, malformed or unclosed poems and their source citations,
+unknown `:::` containers, missing local images and misspelled fence names.
 Exit status: 0 clean, 1 problems, 2 unreadable input. Module: `mathmark.check` (`check_source`).
 
 ### Writing MathMark documents with an AI
 
-[`skills/mathmark-authoring/`](skills/mathmark-authoring/SKILL.md) is a Claude skill that teaches an AI to
+[`skills/mathmark-authoring/`](skills/mathmark-authoring/SKILL.md) is a portable skill that teaches an AI to
 choose the right extension for a topic (a guitar summary gets `fretboard` diagrams, a chess summary `chess`
 boards, formulas become math), write it correctly from verified references, and loop on `mathmark check`
 until it is clean. Copy the folder into a project's skills directory. For AI tools without skills,
 `just skill-guide` builds the same content as one file (`mathmark-authoring-guide.md`) to paste into a
-system prompt or `AGENTS.md`. Every example in the references is checked by the test suite.
+system prompt or `AGENTS.md`. Marked standalone examples in the references, including
+poetry and citation examples, are checked by the test suite.
+
+The [MathMark summaries skill](skills/mathmark-summaries/SKILL.md) adds source-fidelity
+guidance and a validator for required extensions. Use `--require poetry` for notes
+containing a poem, alongside the existing `fretboard`, `math` and `chess` requirements.
+An empty poem or a code listing of poem syntax does not satisfy that check. See
+[the AI authoring guide](docs/ai-authoring.md) for portable use and validation.
 
 ## HTML themes
 

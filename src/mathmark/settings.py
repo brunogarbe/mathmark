@@ -15,7 +15,7 @@ from typing import Any
 
 from .resources import DEFAULT_PRISM_THEME, HIGHLIGHTERS, PRISM_THEMES
 
-ENGINE_KINDS = ("plot", "code", "model", "map", "video")
+ENGINE_KINDS = ("plot", "code", "model", "map", "video", "audio", "tab")
 DEFAULT_HIGHLIGHTER = "prism"
 
 

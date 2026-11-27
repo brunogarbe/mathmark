@@ -1,5 +1,9 @@
 # `video` fence
 
+For local MP4/WebM/OGV files, use `src:` and the [local media options](media.md).
+The YouTube forms documented below retain their existing behavior. A block must
+choose either local `src:`/`sources:` or YouTube `url:`/`id:`.
+
 A YouTube video in a document. It is part of `visual_plugin` (`mathmark.plugins.visual`, code in
 `video.py`). Example: [`examples/12_video.md`](../../examples/12_video.md).
 

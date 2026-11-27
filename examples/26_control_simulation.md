@@ -78,7 +78,7 @@ def simulate(dt=0.01, duration=6.0, gain=2.0, prefilter=1.5, limit=None):
         u = gain * (prefilter - y)  # Unit reference.
         if limit is not None:
             u = max(-limit, min(limit, u))
-        y += dt * (-y + u) / 2.0   # Explicit Euler update.
+        y += dt * (-y + u) / 2.0  # Explicit Euler update.
         rows.append(((step + 1) * dt, y))
     return rows
 

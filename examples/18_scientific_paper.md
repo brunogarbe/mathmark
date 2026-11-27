@@ -77,9 +77,7 @@ with path.open(newline="", encoding="utf-8") as handle:
 x = [float(row["length_m"]) for row in records]
 y = [float(row["measured_t2"]) for row in records]
 xbar, ybar = mean(x), mean(y)
-slope = sum((a - xbar) * (b - ybar) for a, b in zip(x, y)) / sum(
-    (a - xbar) ** 2 for a in x
-)
+slope = sum((a - xbar) * (b - ybar) for a, b in zip(x, y)) / sum((a - xbar) ** 2 for a in x)
 intercept = ybar - slope * xbar
 residuals = [b - (slope * a + intercept) for a, b in zip(x, y)]
 rmse = sqrt(mean(error**2 for error in residuals))

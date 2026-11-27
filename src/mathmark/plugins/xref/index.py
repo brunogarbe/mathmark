@@ -91,16 +91,26 @@ def _xref_core_rule(state: StateCore) -> None:
             continue  # a failed diagram is not a figure: no number, and no dangling reference
         elif token.type == "mm_visual" and token.meta["visual"].error:
             continue  # a failed plot or diagram is not a figure
-        elif token.type in ("container_figure_open", "fretboard", "chess_board", "mm_visual"):
+        elif token.type == "eng_diagram" and "engdiag_error" in token.meta:
+            continue  # nor is a failed engineering diagram
+        elif token.type in (
+            "container_figure_open",
+            "fretboard",
+            "chess_board",
+            "mm_visual",
+            "eng_diagram",
+        ):
             counters["figure"] = counters.get("figure", 0) + 1
             num = str(counters["figure"])
             fb = token.meta.get("fretboard")
             visual = token.meta.get("visual")
+            eng = token.meta.get("engdiag")
             title = (
                 getattr(fb, "title", None)
                 or token.meta.get("chess_caption")
                 or token.meta.get("caption")
                 or (visual.label if visual is not None else None)
+                or (eng.plain_caption if eng is not None else None)
             )
             label = f"Figure {num} ({title})" if title else f"Figure {num}"
             refs[tok_id] = {
@@ -109,6 +119,11 @@ def _xref_core_rule(state: StateCore) -> None:
                 "label": label,
                 "number": num,
                 "href": f"#{tok_id}",
+            }
+        elif token.type == "poem_open":
+            refs[tok_id] = {
+                "kind": "poem", "id": tok_id,
+                "label": token.meta.get("title") or "Poem", "href": f"#{tok_id}",
             }
         elif token.type.endswith("_open") and "kind" in token.meta:
             kind = token.meta["kind"]
@@ -143,6 +158,7 @@ def _xref_core_rule(state: StateCore) -> None:
                     display = target
                 child.meta["resolved"] = {
                     "exists": True,
+                    "kind": ref_info["kind"],
                     "href": ref_info.get("href", f"#{target}"),
                     "display": display,
                 }

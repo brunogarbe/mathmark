@@ -37,4 +37,12 @@ Field values may be `{braced}`, `"quoted"` or bare. BibTeX markup (`{\"o}`, `\'e
 
 ## Formats
 
-HTML renders `<ol>` items with `id="ref-<key>"`; other formats list the entries as text.
+HTML renders `<ol>` items with `id="ref-<key>"`. LaTeX emits a `thebibliography`
+environment, Typst lists labelled reference entries, and plain text lists the
+entries. Markdown retains `::: bibtex` declarations under a References heading,
+so citations can resolve when the exported Markdown is parsed again.
+
+[Poetry](poetry.md) shares this bibliography: `cite="[@key, ll. 1–4]"` references
+the source edition, while `author="..."` sets a displayed poet credit. When the
+author is omitted and exactly one entry is cited, its author supplies that credit.
+Use a separate explicit poet credit when the cited collection has a different author.

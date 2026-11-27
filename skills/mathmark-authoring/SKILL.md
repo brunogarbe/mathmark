@@ -1,6 +1,6 @@
 ---
 name: mathmark-authoring
-description: Write or revise Markdown documents (summaries, study notes, lessons, reports; "resumos") that use the MathMark extensions - hybrid math ($...$), fretboard diagrams for guitar/bass/ukulele, chess boards, highlighted code blocks, plots and charts (`plot` fences), Mermaid and other diagrams, 3D models, maps, YouTube videos, BibTeX citations, theorem/figure containers and cross-references - and validate them with `mathmark check`. Use it whenever the user wants a Markdown summary, note or lesson for MathMark, or any text whose topic fits those extensions (formulas, chords, scales, chess games, source code, function graphs, charts, flowcharts, papers), even if the user does not name the extensions.
+description: Write or revise MathMark Markdown documents, including summaries, study notes, lessons, reports and poems, using the appropriate extensions and validating with mathmark check. Use when the user requests MathMark output or the project requires it.
 ---
 
 # Writing MathMark documents
@@ -9,7 +9,7 @@ MathMark is Markdown with extensions that render as real diagrams and typeset ma
 topic fits an extension, **use the extension instead of describing the content in prose or ASCII
 art**: a guitar summary contains `fretboard` diagrams, a chess summary contains `chess` boards, a
 physics summary contains equations and `plot` graphs, a programming summary contains language-tagged
-code blocks.
+code blocks. Poems use `::: poem` so line breaks, stanzas and indentation survive rendering.
 
 ## Workflow
 
@@ -29,8 +29,9 @@ code blocks.
    `file:line: error|warning: message [code]` and exits non-zero on problems.
 5. **Fix and repeat** until it reports `0 error(s), 0 warning(s)`. Every message names the line to
    change. A fretboard that fails to parse is only a small red box in the rendered page, so a clean
-   check is the only proof that diagrams, math and references work.
-6. Optionally render to look at the result: `mathmark summary.md -o summary.html`.
+   check establishes parser acceptance and reference resolution, not factual correctness or layout.
+6. Render when layout or interaction matters: `mathmark summary.md -o summary.html`.
+   Inspect poem indentation and wrapping, and try media playback in the exported HTML.
 
 If you cannot run commands, follow the checklist at the end instead.
 
@@ -41,11 +42,14 @@ If you cannot run commands, follow the checklist at the end instead.
 | formulas, derivations, units, statistics, physics, chemistry-like notation | math (`$...$`, `$$...$$`) | `references/math.md` |
 | guitar, bass or ukulele: chords, scales, arpeggios, CAGED, fingerings, positions | `fretboard` fences | `references/fretboard.md` |
 | chess games, openings, positions, tactics | `chess` / `pgn` fences | `references/chess.md` |
+| poems, quoted verse, stanza structure or analysis of a poem | `::: poem`, optional `author` and `cite` | `references/poetry.md` |
 | source code, commands, configuration, JSON/YAML | fenced code with a language | `references/code.md` |
 | graph of a function, a curve, data series, bar/line/pie chart, a surface | `plot` fence | `references/plot.md` |
 | geographic locations, markers, GeoJSON overlays, Google Maps | `map` fence | `references/diagrams.md` |
 | a YouTube video to watch beside the text | `video` fence | `references/diagrams.md` |
+| supplied local audio/video or guitar scores | `audio` / `video`, `tab` or inline `alphatex` fences | `references/diagrams.md` |
 | flowchart, sequence/class/state diagram, geometry construction, TikZ/LaTeX figure, 3D model file | `mermaid`, `jsxgraph`, `tikz`, `model`, ... fences | `references/diagrams.md` |
+| circuits, logic gates, timing diagrams, control/DSP/communication block diagrams, mass-spring-damper systems, free-body diagrams, beams and frames (shear/moment), Bode/step/root-locus/eye/BER plots, ray and lens optics | `eng-circuit`, `eng-logic`, `eng-timing`, `eng-block`, `eng-mech`, `eng-fbd`, `eng-beam`, `eng-plot`, `eng-optics` fences | `references/diagrams.md` |
 | papers, books, sources to cite | BibTeX block + `[@key]` | `references/structure.md` |
 | definitions, theorems, lemmas, proofs, examples | `::: theorem` style containers | `references/structure.md` |
 | figures, tables, "see Figure 2", "as in Equation 3" | figure containers, tables, `[[#id]]` | `references/structure.md` |
@@ -61,7 +65,7 @@ If you cannot run commands, follow the checklist at the end instead.
    a source you are not sure exists. If you are unsure, say so in the text or ask the user.
 3. **Give an id to everything you refer to** (`{#fig-am}`, `{#eq-energy}`, `::: theorem #thm-x`) and
    refer to it with `[[#fig-am]]`. Ids are lower-case, hyphenated, unique in the document and start
-   with a kind prefix: `sec-`, `eq-`, `fig-`, `thm-`, `tbl-`.
+   with a kind prefix: `sec-`, `eq-`, `fig-`, `thm-`, `tbl-`, `poem-`.
 4. **Caption diagrams**: a fretboard `title:`, chess, plot, map or video `caption:` (for `mermaid`,
    `jsxgraph` and the other native fences `caption="..."` in the braces); it also becomes the label when referenced
    (`Figure 2 (A minor)`).
@@ -75,9 +79,13 @@ If you cannot run commands, follow the checklist at the end instead.
    files named in `file:`, `src:` or `url:` must exist next to the document.
 9. **Output only the Markdown document** (no surrounding code fence, no commentary) unless the user
    asks for more.
-10. **Never invent addresses**: a `video` needs a real YouTube address from the user or a verified
-    source (never guess a video id), and a `map` needs real coordinates. When unsure, ask or leave the
-    block out. Say in the text what a video shows only if you know it.
+10. **Use real media and locations**: a YouTube `video` needs a verified address (never guess an id).
+    Local audio, video and score `src` paths must name supplied files; `!include` inserts Markdown,
+    not binary media. A `map` needs source-supported coordinates. Describe recordings only from
+    known contents and do not invent media assets or synchronization anchors.
+11. **Preserve quoted verse**: retain its wording, line breaks, stanza breaks and indentation.
+    Use `author="..."` for a credit and `cite="[@key, locator]"` for a verified source edition.
+    Mark original illustrative verse as such; do not attribute generated lines to a real poet.
 
 ## Summary shape
 
@@ -94,8 +102,13 @@ skeleton for guitar lessons, math notes, chess game reviews and paper summaries.
 - Every fretboard has `shape` or `notes`; string numbers are 1 to 6 (1 = highest string), frets are
   at least 1 (open strings are `0` only inside `shape`), and a `frets:` range contains all notes.
 - Every `[[#id]]` and `[@key]` has a target; ids are unique.
-- Every fence is closed and uses exactly the language names `fretboard`, `chess`, `pgn`, `plot`,
-  `mermaid`, `vega-lite`, `plotly`, `function-plot`, `jsxgraph`, `tikz`, `asy`, `model`, `map`, `video`.
-- Every `video` block has a `url` (or `id`) of youtube.com or youtu.be, and `end` is later than `start`.
+- Every poem uses `::: poem`, with a matching colon delimiter. `poem` is not a code-fence language.
+  Every `cite` value is a bracketed citation group with a matching bibliography entry.
+- Every fence is closed. Use documented extension names such as `fretboard`, `chess`, `pgn`,
+  `plot`, `mermaid`, `vega-lite`, `plotly`, `function-plot`, `jsxgraph`, `tikz`, `asy`, `model`,
+  `map`, `video`, `audio`, `tab`, `alphatex` and the documented `eng-*` dialects. Ordinary code
+  fences use their programming language.
+- A YouTube `video` has a verified `url` or `id`; local media and score files exist. If a playback
+  interval is specified, `end` exceeds `start`. A synchronized score's `media` names a real player id.
 - Every `plot` block has a `type` (or an `expression`), formulas use parentheses on functions
   (`sin(x)`), pies have positive values, and every referenced data or model file exists.

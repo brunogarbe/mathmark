@@ -87,7 +87,9 @@ def build_argparser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="mathmark",
         description="Modular scientific Markdown parser with math, citations, and BibTeX.",
-        epilog="Run `mathmark check FILE` to validate a document without rendering it.",
+        epilog=(
+            "Run `mathmark check FILE` to validate; `mathmark serve DIR` to view exports locally."
+        ),
     )
     parser.add_argument(
         "input",
@@ -175,7 +177,8 @@ def build_argparser() -> argparse.ArgumentParser:
         metavar="KIND=NAME",
         help="Engine for a kind of block, e.g. plot=plotly or plot=svg (repeatable). Plot engines: "
         "function-plot, jsxgraph, plotly, vega-lite, svg; map engines: leaflet, google-embed, "
-        "static; video engines: iframe, link; or auto.",
+        "static; local audio/video: videojs, native, link; YouTube: iframe, link; "
+        "tab: alphatab, static; or auto.",
     )
     parser.add_argument(
         "--render-external",
@@ -216,6 +219,10 @@ def _copy_user_css(css: Sequence[str], base_dir: Path, css_dir: Path) -> list[st
 def main(argv: Sequence[str] | None = None) -> int:
     """Entry point for the `mathmark` CLI."""
     arguments = list(sys.argv[1:] if argv is None else argv)
+    if arguments[:1] == ["serve"]:
+        from mathmark.serve import main as serve_main
+
+        return serve_main(arguments[1:])
     if arguments[:1] == ["check"]:  # `mathmark check FILE`; write `./check` for a file named check
         from mathmark.check import main as check_main
 
@@ -275,6 +282,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         assets = {}
         if args.format in ("markdown", "typst"):
             assets.update(env.get("fretboard_assets") or {})
+            assets.update(env.get("engdiag_assets") or {})  # the SVGs of eng-* diagrams
         if args.format in ("html", "latex", "typst"):
             assets.update(env.get("visual_assets") or {})
         if assets:

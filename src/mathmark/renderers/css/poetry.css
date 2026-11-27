@@ -1,0 +1,18 @@
+/* Verse lines and stanzas keep their structure on screen and in print. */
+.poem { margin: 1.5em 0; max-width: 100%; overflow-x: auto; }
+.poem .poem-title { font-weight: 600; margin: 0 0 .8em; text-indent: 0; }
+.poem-stanza { margin: 0 0 1em; }
+.poem-line {
+  margin-left: var(--poem-indent, 0ch);
+  padding-left: 1.5em;
+  text-indent: -1.5em;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.6;
+}
+.poem .poem-attribution { margin: .7em 0 0; text-indent: 0; font-size: .9em; }
+.poem-author { font-style: italic; }
+@media print {
+  .poem-stanza, .poem-line { break-inside: avoid; }
+  .poem-title { break-after: avoid; }
+}

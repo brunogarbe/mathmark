@@ -1,0 +1,14 @@
+{
+  "package": "@coderline/alphatab",
+  "version": "1.9.0",
+  "tarball": "https://registry.npmjs.org/@coderline/alphatab/-/alphatab-1.9.0.tgz",
+  "integrity": "sha512-pG/Um03DdiTW7i9KR+rPTRRnzIW5oJBWs67altBXtCkxGvUG1RuvkgRTZO3GIaOD2vATjcw+5OevMZl9I2/T+Q==",
+  "files": {
+    "LICENSE": "de981130586154b6ce2cf91528b9291789192d62234d0d7e6e41d085b8e1d351",
+    "alphaTab.min.js": "79011262ce4deb27dfc821c7fb6605a7e7ee49c6c6e01e2288e341e47f109c58",
+    "font/Bravura-OFL.txt": "c24929be7028026a65ee8894da1e3c36d2a4ccce0548d9ba8ba64509f46319ee",
+    "font/Bravura.woff2": "181e0e7c4889f9ad57dde0a11988fa61b941617aa499ecdb9dfd4713896c2b19",
+    "soundfont/LICENSE": "57d801cd718614be838c71f35cf3dcbf5c011fa20130c194a447483dfa2771c5",
+    "soundfont/sonivox.sf2": "4978cf37e7164206f2d22dc4fdf4020ffe040787210bf781e31bdc79961f59ef"
+  }
+}

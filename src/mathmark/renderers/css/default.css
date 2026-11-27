@@ -294,7 +294,8 @@ figure.fretboard svg, figure.chess > svg.chess-svg { background: #fff; border-ra
 }
 .chess-move-number { color: var(--mm-chess-move-number-color); }
 
-.chess-error, .fretboard-error {
+figure.engdiag svg { border-radius: 6px; }
+.chess-error, .fretboard-error, .engdiag-error {
   padding: .75rem 1rem;
   color: var(--mm-error);
   background: var(--mm-note-bg);

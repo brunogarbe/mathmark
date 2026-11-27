@@ -5,7 +5,7 @@ coordinates, markers or `geojson: data/area.geojson`. Basemap tiles are optional
 no basemap is fetched by default. Google Embed uses `engine: google-embed` with `query:`
 and an externally configured browser key. See [the map reference](../../../docs/plugins/map.md).
 
-A YouTube video uses a `video` fence (YouTube only; never invent a video id, ask the user for the
+A YouTube video uses a `video` fence (never invent a video id, ask the user for the
 address). `start` and `end` take seconds, `1m30s` or `1:30`; `engine: link` keeps only a link. See
 [the video reference](../../../docs/plugins/video.md).
 
@@ -21,6 +21,65 @@ start: 1:30
 caption: "The essence of calculus, chapter 1"
 ```
 ````
+
+## Local recordings and tablature
+
+The same `video` fence also accepts a local `src`; `audio` uses the same YAML options.
+Use actual supplied files for `src`, posters and WebVTT tracks. For example, this
+syntax requires the named assets to exist beside the document:
+
+<!-- check-media -->
+````markdown
+---
+title: A supplied recording and score
+---
+
+```audio {#lesson-audio}
+src: media/lesson.wav
+caption: Supplied lesson recording
+start: 4
+end: "0:08"
+loop: true
+```
+
+```tab {#lesson-score}
+src: media/lesson.gp
+playback: media
+media: "#lesson-audio"
+sync:
+  src: media/lesson.sync.yaml
+notation: score-tab
+caption: Supplied score synchronized to the recording
+```
+````
+
+`tab` loads Guitar Pro (`.gp`, `.gp3`–`.gp5`, `.gpx`) or alphaTex (`.atex`, `.alphatex`)
+sources with bundled alphaTab. `alphatex` writes notation directly; options
+belong in the fence header. This original open-low-E exercise needs no input file:
+
+<!-- check -->
+````markdown
+---
+title: A short tablature exercise
+---
+
+```alphatex {#fig-riff caption="Original low E exercise" notation=tab playback=off}
+\title "Low E exercise"
+\tempo 120
+.
+:4 0.6 3.6 5.6 3.6 | 0.6 3.6 6.6 5.6
+```
+````
+
+Media `start`/`end` accept seconds or quoted clock times. Synchronization anchors
+map score positions to absolute recording time; do not invent or automatically
+infer them. Keep supplied timing files with the source. `!include` composes Markdown
+chapters; `src` loads score/media assets. Render first, then use
+`mathmark serve output --port 8000` for enhanced controls and seeking. Direct-file
+pages use native media controls and embedded score resources. Keep exported
+`css`, `js` and asset folders together. Noninteractive exports use posters/source links.
+
+## Native visual languages
 
 Use these when the `plot` fence is not enough. The body is the library's **own language**; give the figure an
 id with `{#fig-...}` and a caption in the braces: `caption="..."`. In HTML they are interactive with a static
@@ -136,3 +195,112 @@ missing file. Options: `caption`, `color: "#2563eb"`, `background`, `height`, `p
 output). Formats: stl, obj, ply, 3mf, glb, gltf, step, iges, brep and more.
 
 ```` ```model {#fig-part} ````, then `src: parts/bracket.stl` and `caption: Bracket`, then the closing fence.
+
+
+## Engineering diagrams (`eng-*`)
+
+Schematics, gate diagrams, waveforms, block diagrams, mechanics, free-body diagrams and optics have their
+own fences, `eng-<dialect>`, drawn natively (SVG, TikZ in LaTeX) and solved with `solve: true`. A block is an
+optional YAML header closed by a line of `---`, then the dialect's body. Quantities carry units (`4.7uF`,
+`10kN`, `2.4GHz`) that are checked; labels may use `$v_{out}$`. Give the figure an id and a caption in the
+braces: `{#fig-rc caption="..."}`. Never invent component values, masses or loads: use what the user gave,
+or leave a symbol (`R_f`) or `?` (an unknown force). Full reference: [engdiag](../../../docs/plugins/engdiag.md).
+
+| Fence | Body | `solve: true` gives |
+| --- | --- | --- |
+| `eng-circuit` | netlist `name node node value; right\|left\|up\|down, l=, v=`; `0_2` redraws node 0 | `H(s)` (label the output `v=`) |
+| `eng-logic` | `y = (a and b) or not c` | truth table |
+| `eng-timing` | WaveDrom WaveJSON, or `{"reg": [...]}` bit fields | |
+| `eng-block` | `r: input`, `G: tf "Plant" = 1/(s+1)`, then `r -> e -> G -> y`, `y -> e [-]` | closed-loop `T(s)`, step, Bode |
+| `eng-mech` | `ground`, `mass`, `spring a--b k=`, `damper`, `force F -> m up` | equations, natural frequencies |
+| `eng-fbd` | `body`, `force`, `weight`, `support A pin`, `cable`, `on ground rough mu_s=` | reactions, tensions, friction |
+| `eng-optics` | `mode: paraxial` (object, lens, mirror), `sequential` (surface table), `bench` (parts at `@(x,y)`) | image position, EFL |
+| `eng-beam` | `beam AB L=6m E= I=`, `support pin @0`, `load point -10kN @2m` (+ up), `load udl -5kN/m @2m..6m`; or `node`/`member` lines for frames and trusses | reactions, V, M, N, deflection (`show: [diagram, shear, moment, deflection]`) |
+| `eng-plot` | `sys G = 10/(s (s+2))`, then `bode G margins`, `step feedback(G, 1)`, `rlocus G`, `nyquist G`; or `constellation qam16 snr=18dB`, `eye rrc`, `ber [bpsk, qpsk]` | margins, overshoot, stability limit |
+
+<!-- check -->
+````markdown
+---
+title: Circuits and mechanics
+---
+
+```eng-circuit {#fig-rc caption="RC low-pass"}
+solve: true
+show: [diagram, transfer]
+---
+V1 1 0 ac 1; down, l=v_{in}
+R1 1 2 10k; right
+C1 2 0_2 100n; down, v=v_{out}
+W 0 0_2; right
+```
+
+```eng-fbd {#fig-boom caption="Boom held by a pin and a cable"}
+analysis: static
+solve: true
+---
+body    AB rigid bar L=4m m=50kg
+support A pin
+cable   BC from B toward (0, 3m)
+force   P 2kN gravity at B
+weight
+```
+
+See [[#fig-rc]] and [[#fig-boom]].
+````
+
+<!-- check -->
+````markdown
+---
+title: Control and optics
+---
+
+```eng-block {#fig-loop caption="Unity feedback"}
+solve: true
+show: [diagram, transfer, step]
+---
+r: input "$r$"
+e: sum
+G: tf "Plant" = 2/(s + 3)
+y: output "$y$"
+r -> e -> G -> y
+y -> e [-]
+```
+
+```eng-optics {#fig-lens caption="A lens at 2f"}
+show: [diagram, image]
+---
+object h=5mm @0
+lens L1 f=50mm D=25mm @100mm
+rays principal
+```
+````
+
+<!-- check -->
+````markdown
+---
+title: Structures and responses
+---
+
+```eng-beam {#fig-beam caption="A simply supported beam"}
+solve: true
+show: [diagram, shear, moment]
+---
+beam AB L=6m E=200GPa I=8e-6m^4
+support pin @0
+support roller @6m
+load point -10kN @2m
+load udl -5kN/m @2m..6m
+```
+
+```eng-plot {#fig-margins caption="Margins and step response"}
+sys G = 10/(s (s + 2)(s + 5))
+bode G margins
+step feedback(G, 1) t=0..10s
+```
+````
+
+In `eng-beam` a positive load is up and a negative one down; the moment diagram is plotted sagging positive.
+In `eng-plot` the plots are computed from the system, so quote only transfer functions the user gave.
+
+`mathmark check` names the line of a block that cannot be drawn (an unknown key, a wrong unit, a node that was
+never defined) and warns when a solver could not run (for example because a value is symbolic).

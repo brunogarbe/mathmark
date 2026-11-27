@@ -14,7 +14,9 @@ import sys
 from pathlib import Path
 
 SKILL_DIR = Path(__file__).resolve().parent.parent
-ORDER = ("math", "fretboard", "chess", "code", "plot", "diagrams", "structure", "templates")
+ORDER = (
+    "math", "fretboard", "chess", "poetry", "code", "plot", "diagrams", "structure", "templates",
+)
 
 
 def build_guide(skill_dir: Path = SKILL_DIR) -> str:
@@ -28,7 +30,7 @@ def build_guide(skill_dir: Path = SKILL_DIR) -> str:
     for name in ORDER:
         text = (skill_dir / "references" / f"{name}.md").read_text(encoding="utf-8")
         text = re.sub(r"^# ", "## Reference: ", text, count=1, flags=re.MULTILINE)
-        text = text.replace("<!-- check -->\n", "")
+        text = re.sub(r"<!-- check(?:-media)? -->\n", "", text)
         parts.append(text.strip())
     return "\n\n".join(parts) + "\n"
 

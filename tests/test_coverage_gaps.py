@@ -47,7 +47,9 @@ def _mathmark_imports(path: Path) -> set[str]:
     return found
 
 
-ALLOWED_DEPENDENCIES = {"containers": {"attrs"}, "visual": {"plot"}}
+ALLOWED_DEPENDENCIES = {
+    "containers": {"attrs"}, "visual": {"plot"}, "poetry": {"attrs", "citations"},
+}
 
 
 @pytest.mark.parametrize(
@@ -73,6 +75,7 @@ def test_every_plugin_registers_on_a_bare_parser() -> None:
         "bibtex_plugin",
         "citation_plugin",
         "academic_containers_plugin",
+        "poetry_plugin",
         "section_wrapper_plugin",
         "xref_plugin",
         "fretboard_plugin",

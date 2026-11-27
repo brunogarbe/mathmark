@@ -1,6 +1,7 @@
 # `xref_plugin`
 
-Cross-references to sections, equations, figures, tables and statements. Module: `mathmark.plugins.xref`.
+Cross-references to sections, equations, figures, tables, statements and poems.
+Module: `mathmark.plugins.xref`.
 Example: [`examples/09_xref.md`](../../examples/09_xref.md).
 
 ## Syntax
@@ -22,6 +23,7 @@ The target is looked up in the references collected during the core phase:
 | figure (including fretboards and chess boards) | `Figure N` (or `Figure N (title or caption)`) |
 | table | `Table N` |
 | theorem, lemma, ... | `Theorem N` |
+| poem | its title, or `Poem` when untitled |
 
 Output is `<a class="xref" href="#id" data-ref="id">`; unknown targets become
 `<span class="missing-ref" data-ref="id">`. Labels are HTML-escaped.
@@ -38,6 +40,12 @@ in document order.
 the fence, such as ```` ```fretboard {#fig-am} ````, then reference it with
 `[[#fig-am]]`. A titled diagram resolves to `Figure N (title)`.
 
+[Poems](poetry.md) use an id on their opening line, such as
+`::: poem #poem-evening title="Evening"`. `[[#poem-evening]]` displays `Evening`;
+poems do not receive figure or theorem numbers.
+
 ## Formats
 
-HTML links as above; other formats print the resolved text.
+HTML links as above; plain text prints the resolved label and Markdown emits a
+local link. LaTeX and Typst use native reference syntax for numbered targets and
+named hyperlinks for poems.

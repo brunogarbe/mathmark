@@ -9,7 +9,16 @@ Here, "summary" means a recap, synthesis or study note, rather than a career CV.
 
 ## The portable package
 
-The repository includes [mathmark-summaries](../skills/mathmark-summaries/SKILL.md):
+The repository includes two portable skills:
+
+- [mathmark-authoring](../skills/mathmark-authoring/SKILL.md) covers the full
+  authoring workflow, with separate references for math, diagrams, poetry and
+  document structure. `just skill-guide` assembles it into one guide for tools
+  that need a single file.
+- [mathmark-summaries](../skills/mathmark-summaries/SKILL.md) focuses on faithful
+  summaries and study notes, with a self-contained reference and feature validator.
+
+The summary package contains:
 
 ```text
 skills/mathmark-summaries/
@@ -74,6 +83,7 @@ Include a meaningful extension; use a remark/definition/example for prose topics
 Choose extensions that explain the subject: fretboard fences for taught guitar
 positions, math notation for equations, chess/PGN for supplied chess data, and
 plot, map or video fences when the source supplies the data, coordinates or address.
+For quoted poetry, use ::: poem with source line/stanza breaks and author attribution.
 Preserve source-supported facts and distinguish added illustrative examples.
 Save the original source with extension fences; previews are supplementary.
 Validate before delivery. For guitar-position summaries, require fretboard.
@@ -142,6 +152,37 @@ would instead use an ASCII `notes` matrix or explicit `string@fret` positions.
 A guitar biography with no musical positions does not justify inventing a
 diagram; an added example must be explicitly identified and appropriate.
 
+## Example poetry output
+
+Use a poem environment when discussing supplied verse. The following is original
+illustrative verse credited to the project, not a quotation from another author:
+
+```markdown
+---
+title: Notes on an original poem
+---
+
+::: poem #poem-evening title="Evening" author="MathMark contributors"
+A lamp keeps watch.
+  The window holds the rain.
+
+We turn the page
+  and leave a little light.
+:::
+
+The blank line in [[#poem-evening]] marks a stanza boundary.
+```
+
+For a quoted poem, preserve the supplied wording and layout. A header can add
+`cite="[@known-key, ll. 1–4]"` when the document contains a verified bibliography
+entry for that source edition. Do not create a quotation, author or publication
+to fill in missing evidence. A direct author credit does not require a bibliography.
+See the [poetry reference](plugins/poetry.md) for complete attribution rules.
+
+Use the summary validator with `--require poetry` when the requested summary must
+contain actual verse. It requires a nonempty poem environment, rather than an
+empty container or a code listing of the notation.
+
 ## Validate and preview
 
 Run these commands using the environment where MathMark is installed. These
@@ -150,17 +191,19 @@ paths assume the skill has been copied into the destination project's
 
 ```text
 python .agents/skills/mathmark-summaries/scripts/validate_summary.py resumo.md --require fretboard
+python .agents/skills/mathmark-summaries/scripts/validate_summary.py poem-notes.md --require poetry
 mathmark resumo.md -f html -o resumo.html
 ```
 
-`--require math` and `--require chess` are also supported; requirements may be
+`--require math`, `--require chess` and `--require poetry` are also supported; requirements may be
 repeated. Even without a specific requirement, the validator requires a diagram,
-equation or supported statement container, so plain Markdown alone does not
+equation, nonempty poem or supported statement container, so plain Markdown alone does not
 satisfy this summary workflow. The check exits with 0 on acceptance, 1 on validation
 or source-read errors, and 2 when MathMark is unavailable or arguments are invalid.
 
 The validator reports parser warnings, invalid fretboard/chess blocks, invalid
-front matter, failed includes, missing citations and unresolved cross-references.
+front matter, malformed or unclosed poems, failed includes, missing citations and
+unresolved cross-references.
 It does not validate rendered page layout or compile TeX/PDF.
 
 Save the AI's original text directly as `.md`. **Do not use `-f markdown` as a

@@ -20,6 +20,7 @@ from .containers import (
     figure_plugin,
     theorem_plugin,
 )
+from .engdiag import EngDiagError, engdiag_plugin, parse_engdiag
 from .fretboard import (
     Arrow,
     Background,
@@ -46,6 +47,7 @@ from .math import (
     normalize_math,
 )
 from .plot import parse_plot
+from .poetry import poetry_plugin
 from .sections import section_wrapper_plugin, slugify
 from .visual import visual_plugin
 from .xref import xref_plugin
@@ -62,6 +64,7 @@ __all__ = [
     "ChessError",
     "CitationItem",
     "Dot",
+    "EngDiagError",
     "Fretboard",
     "FretboardError",
     "MathParser",
@@ -74,6 +77,7 @@ __all__ = [
     "citation_plugin",
     "code_plugin",
     "csv_table_plugin",
+    "engdiag_plugin",
     "extract_trailing_attr_block",
     "figure_plugin",
     "fretboard_plugin",
@@ -87,9 +91,11 @@ __all__ = [
     "parse_bibtex_fields",
     "parse_chess",
     "parse_citation_group",
+    "parse_engdiag",
     "parse_pgn",
     "parse_fretboard",
     "parse_plot",
+    "poetry_plugin",
     "render_bibliography_html",
     "section_wrapper_plugin",
     "slugify",

@@ -125,10 +125,16 @@ Parsers are well studied [@aho86], and generators extend them [@aho86; @knuth65,
 Citation forms: `[@key]`, `[@a; @b]`, `[see @key, pp. 10-12]`. A bare `@key` in running text is not
 a citation.
 
+Prefixes and locators survive HTML, LaTeX, Typst, Markdown and plain-text exports.
+Markdown retains citation syntax and bibliography declarations for parsing again.
+For verse, a poem header can use `author="..."` for a credit and
+`cite="[@key, ll. 1–4]"` for its source; the poetry reference covers that environment.
+
 ## Cross-references
 
 `[[#id]]` links to any id: a section (shows its heading), an equation (`Equation N`), a figure or
-fretboard or chess board (`Figure N`), a table (`Table N`) or a statement (`Theorem N`).
+fretboard or chess board (`Figure N`), a table (`Table N`), a statement (`Theorem N`)
+or a poem (its title, or `Poem` when untitled).
 `[[#id|custom text]]` overrides the text. An id that does not exist is an error.
 
 ## Splitting a document

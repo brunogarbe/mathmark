@@ -52,6 +52,19 @@ examples:
 themes:
     uv run mathmark --list-themes
 
+# Build the Sphinx manual, API reference and rendered examples (warnings fail the build).
+docs:
+    uv run --group docs sphinx-build -n -W --keep-going -b html docs docs/_build/html
+    uv run python docs/check_site.py docs/_build/html
+
+# Build the documentation, then view it locally with media seeking enabled.
+docs-serve port="8000": docs
+    uv run mathmark serve docs/_build/html --port {{port}}
+
+# Generate LaTeX source for the manual (compiling a PDF additionally needs TeX).
+docs-latex:
+    uv run --group docs sphinx-build -n -W --keep-going -b latex docs docs/_build/latex
+
 # Render the built-in demo document.
 demo:
     uv run mathmark --demo

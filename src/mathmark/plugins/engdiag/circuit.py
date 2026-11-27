@@ -1,0 +1,957 @@
+"""``eng-circuit``: schematics from an lcapy-style netlist.
+
+One component per line: ``name node node [value or type] [; hints]``::
+
+    V1 1 0 ac 1; down, l=v_{in}
+    R1 1 2 10k; right
+    C1 2 0_2 100n; down, v=v_{out}
+    W 0 0_2; right
+
+The first node of a component is where drawing starts and the hint (``right``, ``left``, ``up``,
+``down``, ``right=2`` for twice the length) says where the second node goes. Nodes that were placed
+earlier stay where they are, so the netlist describes the picture, not only the connections. ``0_2``
+is another drawn spot of node ``0``. With ``solve: true`` the circuit is analysed by modified nodal
+analysis in exact arithmetic and ``show: [diagram, transfer]`` prints H(s).
+"""
+
+from __future__ import annotations
+
+import math
+import re
+from dataclasses import dataclass, field
+
+from . import textfmt
+from .envelope import EngDiagError, Header
+from .model import Diagram, cap, split_top, statements, words
+from .ratfun import Rat, format_root, frac, solve_linear
+from .scene import (
+    Point,
+    Scene,
+    lerp,
+    math_dir,
+    text_block,
+    vadd,
+    valid_color,
+    vlen,
+    vmul,
+    vperp,
+    vsub,
+    vunit,
+)
+from .units import UnitError, quantity
+
+KEYS: tuple[str, ...] = ()
+SHOWS = ("diagram", "transfer")
+
+UNIT = 80.0  # drawn length of a component of size 1
+MAX_COMPONENTS = 400
+PREFIXES = ("SW", "TF")
+TWO_PIN = {"R", "C", "L", "V", "I", "W", "O", "P", "D", "SW", "Z", "Y", "E", "F", "G", "H"}
+THREE_PIN = {"Q", "M"}
+KIND_NAMES = {
+    "R": "resistor",
+    "C": "capacitor",
+    "L": "inductor",
+    "V": "voltage source",
+    "I": "current source",
+    "W": "wire",
+    "O": "open circuit",
+    "P": "port",
+    "D": "diode",
+    "SW": "switch",
+    "Z": "impedance",
+    "Y": "admittance",
+    "E": "voltage-controlled voltage source",
+    "F": "current-controlled current source",
+    "G": "voltage-controlled current source",
+    "H": "current-controlled voltage source",
+    "Q": "bipolar transistor",
+    "M": "MOSFET",
+}
+SOURCE_TYPES = ("dc", "ac", "step", "impulse", "noise", "battery")
+DIRECTIONS = {"right": (1.0, 0.0), "left": (-1.0, 0.0), "up": (0.0, -1.0), "down": (0.0, 1.0)}
+_NODE = re.compile(r"^[A-Za-z0-9_+\-]+$")
+
+
+def kind_of(name: str) -> str | None:
+    for prefix in PREFIXES:
+        if name.startswith(prefix):
+            return prefix
+    if name[:1] in TWO_PIN | THREE_PIN and name[:1].isupper():
+        return name[0]
+    return None
+
+
+@dataclass
+class El:
+    name: str
+    kind: str
+    nodes: list[str]
+    args: list[str]
+    hints: dict[str, str]
+    flags: set[str]
+    line: int
+    value: str = ""  # text shown under the name
+    sub: str = ""  # type word: ac, led, npn, opamp, ...
+    ctrl: list[str] = field(default_factory=list)
+    # filled in by placement
+    pins: list[Point | None] = field(default_factory=list)
+    origin: Point = (0.0, 0.0)
+    u: Point = (1.0, 0.0)
+    flip: int = 1
+    length: float = UNIT
+    wires: list[list[Point]] = field(default_factory=list)
+    body: tuple[float, float] | None = None  # extent of the symbol along the axis (2-pin)
+
+    @property
+    def v(self) -> Point:
+        s = vperp(self.u)
+        return (s[0] * self.flip, s[1] * self.flip)
+
+    def P(self, x: float, y: float = 0.0) -> Point:
+        v = self.v
+        return (
+            self.origin[0] + self.u[0] * x + v[0] * y,
+            self.origin[1] + self.u[1] * x + v[1] * y,
+        )
+
+    @property
+    def role(self) -> str:
+        c = self.hints.get("color", "")
+        return c if c and valid_color(c) else "fg"
+
+    @property
+    def dash(self) -> str:
+        return "dash" if "dashed" in self.flags else ""
+
+
+# --- parsing ----------------------------------------------------------------------------------
+
+
+def _label_text(text: str) -> str:
+    if "$" in text:
+        return text
+    return f"${text}$" if re.search(r"[_^\\]", text) else text
+
+
+def _name_label(name: str) -> str:
+    m = re.fullmatch(r"([A-Za-z]+)(\d+)", name)
+    if m:
+        return f"${m.group(1)}_{{{m.group(2)}}}$"
+    return f"${name}$" if "_" in name else name
+
+
+def _value_text(kind: str, arg: str, line: int) -> str:
+    default = {"R": "Ω", "Z": "Ω", "C": "F", "L": "H", "V": "V", "I": "A", "Y": "S"}.get(kind)
+    if re.fullmatch(r"[A-Za-z_][\w{}]*", arg) and arg not in ("ohm",):
+        return f"${arg}$"  # a symbol, not a number
+    if kind == "Y":
+        return arg
+    expect = {
+        "R": "resistance",
+        "Z": "resistance",
+        "C": "capacitance",
+        "L": "inductance",
+        "V": "voltage",
+        "I": "current",
+    }.get(kind)
+    try:
+        return quantity(arg, expect, default).text if expect else arg
+    except UnitError as exc:
+        raise EngDiagError(str(exc), line) from None
+
+
+def parse_netlist(body: str) -> list[El]:
+    elements: list[El] = []
+    seen: set[str] = set()
+    for line, text in statements(body):
+        main, _, hint_text = text.partition(";")
+        tokens = words(main)
+        if len(tokens) < 3 and not (tokens and kind_of(tokens[0]) in THREE_PIN):
+            raise EngDiagError(
+                f"`{text}`: a component needs a name and two nodes, such as `R1 1 2 10k`", line
+            )
+        name = tokens[0]
+        kind = kind_of(name)
+        if kind is None:
+            raise EngDiagError(
+                f"unknown component `{name}`: names start with R C L V I W O P D SW Z Y E F G H Q "
+                "or M (upper case), for example R1, Vin, SW1",
+                line,
+            )
+        if name in seen and name != "W":
+            raise EngDiagError(f"component `{name}` is defined twice", line)
+        seen.add(name)
+        need = 3 if kind in THREE_PIN else 2
+        if len(tokens) < 1 + need:
+            raise EngDiagError(f"`{name}` needs {need} nodes", line)
+        nodes = tokens[1 : 1 + need]
+        rest = tokens[1 + need :]
+        for n in nodes:
+            if not _NODE.match(n):
+                raise EngDiagError(f"`{n}` is not a valid node name", line)
+        el = El(name, kind, nodes, rest, {}, set(), line)
+        _hints(el, hint_text)
+        _arguments(el, rest)
+        elements.append(el)
+        cap(len(elements), MAX_COMPONENTS, "components", line)
+    if not elements:
+        raise EngDiagError("the circuit has no components")
+    return elements
+
+
+def _hints(el: El, text: str) -> None:
+    for item in split_top(text, ","):
+        item = item.strip()
+        if not item:
+            continue
+        key, eq, value = item.partition("=")
+        key = key.strip()
+        value = value.strip().strip('"')
+        if key in DIRECTIONS:
+            el.hints["dir"] = key
+            if eq:
+                try:
+                    size = float(value)
+                except ValueError:
+                    raise EngDiagError(f"`{item}`: the length must be a number", el.line) from None
+                if not 0.2 <= size <= 12:
+                    raise EngDiagError(f"`{item}`: the length must be between 0.2 and 12", el.line)
+                el.hints["size"] = str(size)
+        elif eq:
+            if key in ("l", "l_", "v", "v_", "i", "i_", "color", "size", "angle", "a", "a_"):
+                el.hints[key] = value
+            else:
+                raise EngDiagError(
+                    f"unknown hint `{key}` on {el.name} (hints: right left up down l v i size "
+                    "color angle mirror dashed)",
+                    el.line,
+                )
+        elif key in ("mirror", "invert", "dashed", "no", "nc", "open", "closed"):
+            el.flags.add(key)
+        else:
+            raise EngDiagError(
+                f"unknown hint `{key}` on {el.name} (hints: right left up down l v i size color "
+                "angle mirror dashed)",
+                el.line,
+            )
+    if "color" in el.hints and not valid_color(el.hints["color"]):
+        raise EngDiagError(f"color must be a role or #rrggbb, got {el.hints['color']!r}", el.line)
+    if "size" in el.hints:
+        try:
+            if not 0.2 <= float(el.hints["size"]) <= 12:
+                raise ValueError
+        except ValueError:
+            raise EngDiagError("size must be a number between 0.2 and 12", el.line) from None
+    if "angle" in el.hints:
+        try:
+            float(el.hints["angle"])
+        except ValueError:
+            raise EngDiagError("angle must be a number of degrees", el.line) from None
+
+
+#: How many words may follow the nodes of each component (sources take a type and a value).
+MAX_ARGS = {
+    "R": 1, "C": 1, "L": 1, "Z": 1, "Y": 1, "W": 0, "O": 0, "P": 0, "D": 1, "SW": 1, "V": 2, "I": 2,
+}  # fmt: skip
+
+
+def _arguments(el: El, args: list[str]) -> None:
+    kind = el.kind
+    limit = MAX_ARGS.get(kind)
+    if limit is not None and len(args) > limit:
+        raise EngDiagError(
+            f"{el.name}: unexpected `{args[limit]}` (a {KIND_NAMES[kind]} takes "
+            f"{'no extra words' if not limit else 'a value'} after its nodes; hints go after `;`)",
+            el.line,
+        )
+    if kind in ("R", "C", "L", "Z", "Y"):
+        if args:
+            el.value = _value_text(kind, args[0], el.line)
+    elif kind in ("V", "I"):
+        if args and args[0].lower() in SOURCE_TYPES:
+            el.sub = args[0].lower()
+            args = args[1:]
+        else:
+            el.sub = "dc"
+        if args:
+            el.value = _value_text(kind, args[0], el.line)
+            if el.sub == "ac" and el.value:
+                el.value += " ac"
+    elif kind == "D":
+        el.sub = args[0].lower() if args else ""
+    elif kind == "SW":
+        el.sub = (
+            "closed"
+            if ({"nc", "closed"} & el.flags or (args and args[0] in ("nc", "closed")))
+            else "open"
+        )
+    elif kind in ("E", "F", "G", "H"):
+        if args and args[0] == "opamp":
+            el.sub = "opamp"
+            if len(args) < 3:
+                raise EngDiagError(
+                    f"`{el.name} ... opamp` needs the two input nodes: {el.name} out ref opamp "
+                    "in+ in-",
+                    el.line,
+                )
+            el.ctrl = args[1:3]
+            for n in el.ctrl:
+                if not _NODE.match(n):
+                    raise EngDiagError(f"`{n}` is not a valid node name", el.line)
+        elif len(args) >= 3:
+            el.ctrl, el.value = args[:2], args[2]
+        elif args:
+            el.value = args[-1]
+    elif kind == "Q":
+        el.sub = args[0].lower() if args else "npn"
+        if el.sub not in ("npn", "pnp"):
+            raise EngDiagError(f"{el.name}: the transistor type must be npn or pnp", el.line)
+    elif kind == "M":
+        el.sub = args[0].lower() if args else "nmos"
+        if el.sub not in ("nmos", "pmos"):
+            raise EngDiagError(f"{el.name}: the MOSFET type must be nmos or pmos", el.line)
+
+
+def _is_opamp(el: El) -> bool:
+    return el.kind == "E" and el.sub == "opamp"
+
+
+# --- placement --------------------------------------------------------------------------------
+
+
+def _local_pins(el: El, length: float) -> list[Point | None]:
+    if _is_opamp(el):
+        return [(0.0, 0.0), None, (-64.0, -18.0), (-64.0, 18.0)]  # out, ref, in+, in-
+    if el.kind == "Q" or el.kind == "M":
+        return [
+            (46.0, 40.0),
+            (0.0, 0.0),
+            (46.0, -40.0),
+        ]  # collector/drain, base/gate, emitter/source
+    return [(0.0, 0.0), (length, 0.0)]
+
+
+def _frame(el: El, default: Point = (1.0, 0.0)) -> None:
+    d = el.hints.get("dir")
+    if "angle" in el.hints:
+        el.u = math_dir(float(el.hints["angle"]))
+    elif d:
+        el.u = DIRECTIONS[d]
+    else:
+        el.u = default
+    el.flip = -1 if ({"mirror", "invert"} & el.flags) else 1
+    el.length = UNIT * float(el.hints.get("size", 1.0))
+
+
+def _node_nodes(el: El) -> list[str]:
+    return el.nodes + (el.ctrl if _is_opamp(el) else [])
+
+
+def _route(a: Point, b: Point, horizontal_first: bool) -> list[Point]:
+    if abs(a[0] - b[0]) < 0.5 or abs(a[1] - b[1]) < 0.5:
+        return [a, b]
+    via = (b[0], a[1]) if horizontal_first else (a[0], b[1])
+    return [a, via, b]
+
+
+def place(elements: list[El]) -> dict[str, Point]:
+    pos: dict[str, Point] = {}
+    for el in elements:
+        _frame(el)
+        names = _node_nodes(el)
+        if el.kind in TWO_PIN and not _is_opamp(el):
+            _place_two_pin(el, pos)
+            continue
+        loc = _local_pins(el, el.length)
+        anchor = next((i for i, n in enumerate(names) if n in pos and loc[i] is not None), None)
+        if anchor is None:
+            first = next(i for i, p in enumerate(loc) if p is not None)
+            if pos:
+                x_max = max(p[0] for p in pos.values())
+                target: Point = (x_max + 2 * UNIT, 0.0)
+            else:
+                target = (0.0, 0.0)
+            anchor = first
+            el.origin = (0.0, 0.0)
+            el.origin = vsub(target, el.P(*loc[anchor]))  # type: ignore[misc]
+        else:
+            el.origin = (0.0, 0.0)
+            el.origin = vsub(pos[names[anchor]], el.P(*loc[anchor]))  # type: ignore[misc]
+        el.pins = [el.P(*p) if p is not None else None for p in loc]
+        for n, p in zip(names, el.pins, strict=False):
+            if p is None:
+                continue
+            if n not in pos:
+                pos[n] = p
+            elif vlen(vsub(pos[n], p)) > 0.5:
+                el.wires.append(_route(p, pos[n], True))
+    return pos
+
+
+def _place_two_pin(el: El, pos: dict[str, Point]) -> None:
+    a, b = el.nodes
+    if a in pos and b in pos:
+        pa, pb = pos[a], pos[b]
+        d = vsub(pb, pa)
+        if vlen(d) < 0.5:
+            el.origin, el.length, el.pins = pa, 0.0, [pa, pb]
+            return
+        if abs(d[0]) < 0.5 or abs(d[1]) < 0.5:
+            el.origin, el.u, el.length = pa, vunit(d), vlen(d)
+        else:  # not on one axis: the symbol takes the first leg, a wire the rest
+            horizontal = el.hints.get("dir", "right") in ("right", "left")
+            via = _route(pa, pb, horizontal)[1]
+            leg1, leg2 = vlen(vsub(via, pa)), vlen(vsub(pb, via))
+            if leg1 >= min(leg2, 52) or leg1 >= 52:
+                el.origin, el.u, el.length = pa, vunit(vsub(via, pa)), leg1
+                el.wires.append([via, pb])
+            else:
+                el.origin, el.u, el.length = via, vunit(vsub(pb, via)), leg2
+                el.wires.append([pa, via])
+        el.pins = [pa, pb]
+        return
+    if a in pos:
+        el.origin = pos[a]
+        pb = el.P(el.length, 0)
+        pos[b] = pb
+    elif b in pos:
+        el.origin = vsub(pos[b], vmul(el.u, el.length))
+        pos[a] = el.origin
+    else:
+        if pos:
+            x_max = max(p[0] for p in pos.values())
+            el.origin = (x_max + 2 * UNIT, 0.0)
+        pos[a] = el.origin
+        pos[b] = el.P(el.length, 0)
+    el.pins = [pos[a], pos[b]]
+
+
+# --- symbols ----------------------------------------------------------------------------------
+
+_HALF_HEIGHT = {
+    "R": 9,
+    "C": 15,
+    "L": 9,
+    "V": 16,
+    "I": 16,
+    "D": 11,
+    "SW": 14,
+    "Z": 9,
+    "Y": 9,
+    "E": 18,
+    "F": 18,
+    "G": 18,
+    "H": 18,
+    "W": 0,
+    "O": 4,
+    "P": 4,
+}
+
+
+def _leads(sc: Scene, el: El, x0: float, x1: float) -> None:
+    """Wires from each end of the component up to its symbol (which spans x0..x1)."""
+    for a, b in ((0.0, x0), (x1, el.length)):
+        if b - a > 0.5:
+            sc.line(el.P(a), el.P(b), stroke=el.role, width=1.6)
+
+
+def _bump(el: El, x0: float, d: float, n: int = 12) -> list[Point]:
+    return [
+        el.P(x0 + d / 2 - d / 2 * math.cos(math.pi * k / n), d / 2 * math.sin(math.pi * k / n))
+        for k in range(n + 1)
+    ]
+
+
+def draw_two_pin(sc: Scene, el: El, iec: bool) -> None:
+    kind, L, mid = el.kind, el.length, el.length / 2
+    role, dash = el.role, el.dash
+    if kind == "W":
+        sc.line(el.P(0), el.P(L), stroke=role, dash=dash)
+        return
+    if kind in ("O", "P"):
+        for x in (0.0, L):
+            sc.circle(el.P(x), 3.2, stroke=role, fill="bg", width=1.6)
+        if kind == "P" and L > 20:
+            sc.line(el.P(5), el.P(L - 5), stroke="muted", dash="dot", width=1.0)
+        el.body = (L / 2, L / 2)
+        return
+    half = {
+        "R": 18,
+        "C": 4,
+        "L": 18,
+        "V": 16,
+        "I": 16,
+        "D": 11,
+        "SW": 18,
+        "Z": 18,
+        "Y": 18,
+        "E": 18,
+        "F": 18,
+        "G": 18,
+        "H": 18,
+    }.get(kind, 16)
+    half = min(half, max(L / 2 - 3, 2))
+    x0, x1 = mid - half, mid + half
+    el.body = (x0, x1)
+    if kind == "C":
+        _leads(sc, el, mid - 4, mid + 4)
+        for x in (mid - 4, mid + 4):
+            sc.line(el.P(x, -14), el.P(x, 14), stroke=role, width=2.2, dash=dash)
+        return
+    _leads(sc, el, x0, x1)
+    if kind == "R" or kind in ("Z", "Y"):
+        if iec or kind in ("Z", "Y"):
+            sc.poly([el.P(x0, -7), el.P(x1, -7), el.P(x1, 7), el.P(x0, 7)], stroke=role, dash=dash)
+        else:
+            n = 6
+            pts = [el.P(x0)]
+            pts += [el.P(x0 + (k + 0.5) * (x1 - x0) / n, 8 if k % 2 == 0 else -8) for k in range(n)]
+            pts.append(el.P(x1))
+            sc.line(*pts, stroke=role, dash=dash)
+    elif kind == "L":
+        if iec:
+            sc.poly([el.P(x0, -6), el.P(x1, -6), el.P(x1, 6), el.P(x0, 6)], stroke=role, fill=role)
+        else:
+            d = (x1 - x0) / 4
+            pts: list[Point] = []
+            for k in range(4):
+                pts += _bump(el, x0 + k * d, d)
+            sc.line(*pts, stroke=role, dash=dash)
+    elif kind in ("V", "I"):
+        _source(sc, el, mid)
+    elif kind == "D":
+        sc.poly(
+            [el.P(mid - 10, 10), el.P(mid + 10, 0), el.P(mid - 10, -10)], stroke=role, dash=dash
+        )
+        if el.sub == "zener":
+            sc.line(
+                el.P(mid + 14, 14),
+                el.P(mid + 10, 10),
+                el.P(mid + 10, -10),
+                el.P(mid + 6, -14),
+                stroke=role,
+            )
+        else:
+            sc.line(el.P(mid + 10, 11), el.P(mid + 10, -11), stroke=role)
+        if el.sub == "led":
+            for dx in (-6, 2):
+                sc.arrow(el.P(mid + dx, 12), el.P(mid + dx + 9, 22), role=role, width=1.2, head=6)
+    elif kind == "SW":
+        c1, c2 = mid - 14, mid + 14
+        _leads(sc, el, c1, c2)
+        sc.circle(el.P(c1), 2.4, stroke=role, fill=role, width=1.0)
+        sc.circle(el.P(c2), 2.4, stroke=role, fill=role, width=1.0)
+        end = el.P(c2, 0) if el.sub == "closed" else el.P(c2 - 2, 15)
+        sc.line(el.P(c1), end, stroke=role, width=1.8)
+    elif kind in ("E", "F", "G", "H"):
+        sc.poly([el.P(mid - 18, 0), el.P(mid, 18), el.P(mid + 18, 0), el.P(mid, -18)], stroke=role)
+        if kind in ("E", "H"):
+            sc.text(el.P(mid - 7, 0), "+", size=11, fill=role)
+            sc.text(el.P(mid + 7, 0), "−", size=11, fill=role)
+        else:
+            sc.arrow(el.P(mid - 9, 0), el.P(mid + 10, 0), role=role, width=1.4, head=7)
+
+
+def _source(sc: Scene, el: El, mid: float) -> None:
+    role = el.role
+    if el.kind == "V" and el.sub == "battery":
+        sc.line(el.P(mid - 4, -14), el.P(mid - 4, 14), stroke=role, width=2.2)
+        sc.line(el.P(mid + 4, -8), el.P(mid + 4, 8), stroke=role, width=3.4)
+        return
+    sc.circle(el.P(mid), 16, stroke=role, fill="bg", dash=el.dash)
+    if el.kind == "I":
+        sc.arrow(el.P(mid - 9), el.P(mid + 9), role=role, width=1.5, head=7)
+    elif el.sub == "ac":
+        pts = [
+            el.P(mid - 9 + 18 * k / 20, -5.5 * math.sin(2 * math.pi * k / 20)) for k in range(21)
+        ]
+        sc.line(*pts, stroke=role, width=1.4)
+    else:
+        sc.text(el.P(mid - 7.5, 0), "+", size=12, fill=role)
+        sc.text(el.P(mid + 7.5, 0), "−", size=12, fill=role)
+
+
+def draw_multi_pin(sc: Scene, el: El) -> None:
+    role = el.role
+    if _is_opamp(el):
+        sc.poly([el.P(0, 0), el.P(-64, 34), el.P(-64, -34)], stroke=role, fill="bg")
+        sc.text(el.P(-54, 18), "−", size=13, fill=role)
+        sc.text(el.P(-54, -18), "+", size=13, fill=role)
+        return
+    if el.kind == "Q":
+        sc.line(el.P(0, 0), el.P(22, 0), stroke=role)
+        sc.line(el.P(22, -18), el.P(22, 18), stroke=role, width=2.6)
+        sc.line(el.P(22, 9), el.P(46, 33), el.P(46, 40), stroke=role)
+        sc.line(el.P(22, -9), el.P(46, -33), el.P(46, -40), stroke=role)
+        tail, tip = (
+            (el.P(22, -9), el.P(46, -33)) if el.sub == "npn" else (el.P(46, -33), el.P(22, -9))
+        )
+        d = vunit(vsub(tip, tail))
+        mid = lerp(tail, tip, 0.62 if el.sub == "npn" else 0.38)
+        sc.arrow(vsub(mid, vmul(d, 4)), vadd(mid, vmul(d, 6)), role=role, width=1.4, head=8)
+        return
+    sc.line(el.P(0, 0), el.P(12, 0), stroke=role)
+    sc.line(el.P(12, -16), el.P(12, 16), stroke=role, width=2.2)
+    for lo, hi in ((10, 18), (-4, 4), (-18, -10)):
+        sc.line(el.P(21, lo), el.P(21, hi), stroke=role, width=2.4)
+    sc.line(el.P(21, 14), el.P(46, 14), el.P(46, 40), stroke=role)
+    sc.line(el.P(21, -14), el.P(46, -14), el.P(46, -40), stroke=role)
+    sc.line(el.P(21, 0), el.P(46, 0), el.P(46, -14), stroke=role)
+    tail, tip = (el.P(46, 0), el.P(25, 0)) if el.sub == "nmos" else (el.P(25, 0), el.P(46, 0))
+    sc.arrow(tail, tip, role=role, width=1.2, head=6)
+
+
+def draw_ground(sc: Scene, p: Point) -> None:
+    sc.line(p, (p[0], p[1] + 10), stroke="fg")
+    for k, w in enumerate((11, 7, 3)):
+        y = p[1] + 10 + k * 4
+        sc.line((p[0] - w, y), (p[0] + w, y), stroke="fg", width=1.8)
+
+
+# --- labels -----------------------------------------------------------------------------------
+
+
+def _side_vectors(el: El, centre: Point, anchors: list[tuple[El, Point]]) -> tuple[Point, Point]:
+    """Unit vectors for the label side and the voltage side.
+
+    The side with fewer neighbouring pins wins; on a tie the label goes away from the centre.
+    """
+    mid = el.P(el.length / 2)
+    n = el.v
+    away = (mid[0] - centre[0]) * n[0] + (mid[1] - centre[1]) * n[1]
+    if abs(away) < 1e-6:  # on the centre line: prefer above or to the right
+        away = 1.0 if (n[1] < 0 or n[0] > 0) else -1.0
+
+    def crowding(sign: float) -> float:
+        total = 0.0
+        for dist in (24.0, 44.0, 64.0):
+            probe = vadd(mid, vmul(n, sign * dist))
+            for owner, p in anchors:
+                if owner is not el and vlen(vsub(probe, p)) < 34:
+                    total += 1.0
+        return total + (0.0 if (away > 0) == (sign > 0) else 0.5)
+
+    sign = 1.0 if crowding(1.0) <= crowding(-1.0) else -1.0
+    label = vmul(n, sign)
+    return label, vmul(label, -1.0)
+
+
+def draw_labels(sc: Scene, el: El, centre: Point, anchors: list[tuple[El, Point]]) -> None:
+    if el.kind == "W" and not any(k in el.hints for k in ("l", "l_", "v", "v_", "i", "i_")):
+        return
+    label_side, other = _side_vectors(el, centre, anchors)
+    if "l_" in el.hints:
+        label_side, other = other, label_side
+    lines: list[str] = []
+    custom = el.hints.get("l", el.hints.get("l_"))
+    if custom is not None:
+        lines = [_label_text(custom)]
+    elif el.kind != "W":
+        lines = [_name_label(el.name)]
+        if el.value:
+            lines.append(el.value)
+    if el.kind in ("Q", "M") or _is_opamp(el):
+        _multi_labels(sc, el, lines)
+        return
+    mid = el.P(el.length / 2)
+    off = _HALF_HEIGHT.get(el.kind, 10) + 9
+    if el.kind == "O" or el.kind == "P":
+        off = 12
+    if lines:
+        _put_lines(sc, mid, label_side, off, lines, 12.0)
+    volt = el.hints.get("v", el.hints.get("v_"))
+    if volt is not None:
+        side = other if "v_" not in el.hints else label_side
+        _voltage(sc, el, side, _label_text(volt))
+    cur = el.hints.get("i", el.hints.get("i_"))
+    if cur is not None:
+        side = other if "i_" not in el.hints else label_side
+        _current(sc, el, side, _label_text(cur))
+
+
+def _put_lines(
+    sc: Scene, mid: Point, side: Point, off: float, lines: list[str], size: float
+) -> None:
+    step = size * 1.2
+    n = len(lines)
+    if abs(side[1]) > abs(side[0]):  # above or below: lines in reading order
+        top = mid[1] - off - (n - 1) * step if side[1] < 0 else mid[1] + off
+        for k, ln in enumerate(lines):
+            sc.text((mid[0], top + k * step), ln, size=size)
+    else:  # to the left or right: the block is centred on the symbol
+        anchor = "start" if side[0] > 0 else "end"
+        x = mid[0] + side[0] * off
+        for k, ln in enumerate(lines):
+            sc.text((x, mid[1] + (k - (n - 1) / 2) * step), ln, size=size, anchor=anchor)
+
+
+def _voltage(sc: Scene, el: El, side: Point, label: str) -> None:
+    off = 30.0 if el.kind in ("C", "V", "I", "E", "F", "G", "H") else 26.0
+    a = el.P(14)
+    b = el.P(el.length - 14)
+    shift = vmul(side, off)
+    pa, pb = vadd(a, shift), vadd(b, shift)
+    sc.text(pa, "+", size=12)
+    sc.text(pb, "−", size=12)
+    mid = lerp(pa, pb, 0.5)
+    if abs(side[1]) > abs(side[0]):
+        sc.text(mid, label, size=12)
+    else:
+        sc.text(vadd(mid, vmul(side, 4)), label, size=12, anchor="start" if side[0] > 0 else "end")
+
+
+def _current(sc: Scene, el: El, side: Point, label: str) -> None:
+    shift = vmul(side, 14.0)
+    a = vadd(el.P(el.length * 0.1), shift)
+    b = vadd(el.P(el.length * 0.1 + 18), shift)
+    sc.arrow(a, b, role="accent", width=1.4, head=7)
+    tx = vadd(lerp(a, b, 0.5), vmul(side, 9))
+    sc.text(
+        tx,
+        label,
+        size=11,
+        fill="accent",
+        anchor="middle" if abs(side[1]) > abs(side[0]) else "start",
+    )
+
+
+def _multi_labels(sc: Scene, el: El, lines: list[str]) -> None:
+    pts = [p for p in el.pins if p is not None]
+    cx = sum(p[0] for p in pts) / len(pts)
+    top = min(p[1] for p in pts)
+    right = max(p[0] for p in pts)
+    if _is_opamp(el):
+        text_block(sc, (cx, top - 28), lines[:1], size=12)
+        return
+    text_block(sc, (right + 10, sum(p[1] for p in pts) / len(pts)), lines, size=12, anchor="start")
+    del top
+
+
+# --- analysis ---------------------------------------------------------------------------------
+
+
+def _ident(node: str) -> str:
+    return node.split("_")[0]
+
+
+def _numeric(el: El) -> Rat | None:
+    arg = el.args[0] if el.args else ""
+    if el.kind in ("V", "I"):
+        return None
+    if not arg:
+        return None
+    default = {"R": "Ω", "C": "F", "L": "H", "Z": "Ω"}.get(el.kind)
+    expect = {"R": "resistance", "C": "capacitance", "L": "inductance", "Z": "resistance"}.get(
+        el.kind
+    )
+    if default is None or expect is None:
+        return None
+    try:
+        return Rat.const(frac(quantity(arg, expect, default).value))
+    except UnitError:
+        return None
+
+
+def analyse(elements: list[El], diagram: Diagram) -> None:
+    """Put H(s) from the first source to the labelled output in ``results['transfer']``."""
+    notes = diagram.notes
+    source = next((e for e in elements if e.kind in ("V", "I")), None)
+    out = next((e for e in elements if "v" in e.hints and e.kind not in ("V", "I", "W")), None)
+    if source is None:
+        notes.append("solve: the circuit has no source (V or I), so there is no transfer function")
+        return
+    if out is None:
+        notes.append(
+            "solve: label the output with `v=` on the component whose voltage is the output "
+            "(for example `C1 2 0 100n; down, v=v_{out}`)"
+        )
+        return
+    unsupported = [e.name for e in elements if e.kind in ("F", "H", "Q", "M", "D", "TF")]
+    if unsupported:
+        notes.append(f"solve: {', '.join(unsupported)} cannot be analysed (linear parts only)")
+        return
+    nodes: dict[str, int] = {}
+    merged: dict[str, str] = {}
+
+    def node(n: str) -> str:
+        n = _ident(n)
+        while n in merged:
+            n = merged[n]
+        return n
+
+    for e in elements:  # a wire or closed switch makes both nodes one
+        if e.kind == "W" or (e.kind == "SW" and e.sub == "closed"):
+            a, b = node(e.nodes[0]), node(e.nodes[1])
+            if a != b:
+                keep, drop = (a, b) if a == "0" or a < b else (b, a)
+                merged[drop] = keep
+    for e in elements:
+        for n in e.nodes + e.ctrl:
+            n = node(n)
+            if n != "0" and n not in nodes:
+                nodes[n] = len(nodes)
+    branches: list[El] = [
+        e for e in elements if e.kind == "V" or (e.kind == "E" and (e.sub == "opamp" or e.ctrl))
+    ]
+    size = len(nodes) + len(branches)
+    M = [[Rat.const(0) for _ in range(size)] for _ in range(size)]
+    rhs = [Rat.const(0) for _ in range(size)]
+
+    def idx(n: str) -> int | None:
+        n = node(n)
+        return None if n == "0" else nodes[n]
+
+    def stamp(i: int | None, j: int | None, v: Rat) -> None:
+        if i is not None and j is not None:
+            M[i][j] = M[i][j] + v
+
+    s = Rat.s()
+    one = Rat.const(1)
+    for e in elements:
+        a, b = idx(e.nodes[0]), idx(e.nodes[1])
+        if e.kind in ("R", "C", "L", "Z"):
+            val = _numeric(e)
+            if val is None or val.is_zero():
+                notes.append(f"solve: {e.name} needs a numeric value")
+                return
+            y = {"R": one / val, "Z": one / val, "C": s * val, "L": one / (s * val)}[e.kind]
+            for i, j, sg in ((a, a, 1), (b, b, 1), (a, b, -1), (b, a, -1)):
+                stamp(i, j, y if sg > 0 else -y)
+        elif e.kind == "I" and e is source:
+            if a is not None:
+                rhs[a] = rhs[a] - one
+            if b is not None:
+                rhs[b] = rhs[b] + one
+    for k, e in enumerate(branches):
+        row = len(nodes) + k
+        a, b = idx(e.nodes[0]), idx(e.nodes[1])
+        if e.kind == "V":
+            stamp(a, row, one)
+            stamp(b, row, -one)
+            stamp(row, a, one)
+            stamp(row, b, -one)
+            if e is source:
+                rhs[row] = one
+        elif e.sub == "opamp":
+            p, m = idx(e.ctrl[0]), idx(e.ctrl[1])
+            stamp(a, row, one)  # the output current is free
+            stamp(row, p, one)
+            stamp(row, m, -one)
+        else:
+            try:
+                gain = Rat.const(frac(quantity(e.value, "number").value)) if e.value else one
+            except UnitError:
+                notes.append(f"solve: {e.name} needs a numeric gain")
+                return
+            cp, cm = idx(e.ctrl[0]), idx(e.ctrl[1])
+            stamp(a, row, one)
+            stamp(b, row, -one)
+            stamp(row, a, one)
+            stamp(row, b, -one)
+            stamp(row, cp, -gain)
+            stamp(row, cm, gain)
+    try:
+        x = solve_linear(M, rhs)
+    except EngDiagError as exc:
+        notes.append(f"solve: {exc.message}")
+        return
+    ia, ib = idx(out.nodes[0]), idx(out.nodes[1])
+    vout = (x[ia] if ia is not None else Rat.const(0)) - (x[ib] if ib is not None else Rat.const(0))
+    if source.kind == "I":
+        label, unit_in = "Z(s)", f"v({out.name})/i({source.name})"
+    else:
+        label, unit_in = "H(s)", f"v({out.name})/v({source.name})"
+    text = f"{label} = {vout}"
+    diagram.results["transfer"] = {
+        "input": source.name,
+        "output": out.name,
+        "definition": unit_in,
+        "H": str(vout),
+        "poles": [format_root(z) for z in vout.poles()],
+        "zeros": [format_root(z) for z in vout.zeros()],
+        "dc_gain": vout.dc_gain(),
+    }
+    diagram.summary.append(f"{unit_in}: {text}")
+    if vout.poles():
+        diagram.summary.append("poles: " + ", ".join(format_root(z) for z in vout.poles()))
+    diagram.results["lines"] = [text]
+
+
+# --- entry point ------------------------------------------------------------------------------
+
+
+def build(header: Header, body: str) -> Diagram:
+    elements = parse_netlist(body)
+    pos = place(elements)
+    sc = Scene()
+    diagram = Diagram(sc)
+    iec = header.symbols == "iec"
+    xs = [p[0] for p in pos.values()]
+    ys = [p[1] for p in pos.values()]
+    centre = ((min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2)
+    degree: dict[tuple[int, int], int] = {}
+
+    def terminal(p: Point) -> None:
+        key = (round(p[0]), round(p[1]))
+        degree[key] = degree.get(key, 0) + 1
+
+    for el in elements:
+        for wire in el.wires:
+            if len(wire) >= 2:
+                sc.line(*wire, stroke=el.role)
+        if el.kind in TWO_PIN and not _is_opamp(el):
+            if el.length > 0.5:
+                draw_two_pin(sc, el, iec)
+            for p in el.pins:
+                if p is not None and el.kind not in ("O", "P"):
+                    terminal(p)
+        else:
+            draw_multi_pin(sc, el)
+            for p in el.pins:
+                if p is not None:
+                    terminal(p)
+        if el.kind in THREE_PIN or _is_opamp(el):
+            for wire in el.wires:
+                terminal(wire[-1])  # where a stub meets a node placed by another component
+    for (x, y), count in degree.items():
+        if count >= 3:
+            sc.dot((x, y), 3.4)
+    ground = [n for n in pos if _ident(n) == "0"]
+    if ground:
+        gp = _ground_spot(elements, ground, pos)
+        draw_ground(sc, gp)
+    anchors: list[tuple[El, Point]] = []
+    for el in elements:
+        anchors += [(el, p) for p in el.pins if p is not None]
+        if el.kind not in ("W",) and el.length > 0:
+            anchors.append((el, el.P(el.length / 2)))
+    for el in elements:
+        draw_labels(sc, el, centre, anchors)
+    for el in elements:
+        label = KIND_NAMES.get(el.kind, el.kind)
+        value = el.value.replace("$", "") if el.value else ""
+        diagram.summary.append(
+            f"{el.name} ({label}): {' - '.join(el.nodes)}" + (f", {value}" if value else "")
+        )
+    if header.solve or "transfer" in header.show:
+        analyse(elements, diagram)
+        shown = "transfer" in header.show or not header.show
+        lines = diagram.results.pop("lines", [])
+        if lines and shown:
+            xs2 = [it.p[0] for it in sc.items if hasattr(it, "p")] or xs
+            y_end = max(ys) + 70
+            text_block(sc, (centre[0], y_end), [textfmt.plain(t) for t in lines], size=13)
+            del xs2
+    sc.title = header.label or "Circuit schematic"
+    sc.desc = "; ".join(diagram.summary[:12])
+    return diagram
+
+
+def _ground_spot(elements: list[El], ground: list[str], pos: dict[str, Point]) -> Point:
+    if len(ground) >= 2:
+        for e in elements:
+            if e.kind == "W" and {e.nodes[0], e.nodes[1]} <= set(ground):
+                return lerp(pos[e.nodes[0]], pos[e.nodes[1]], 0.5)
+    lowest = max(ground, key=lambda n: (pos[n][1], -pos[n][0]))
+    return pos[lowest]

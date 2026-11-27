@@ -20,8 +20,50 @@ CLI (see `create_mathmark_parser` in `src/mathmark/__init__.py` for the order). 
 | 12 | `code_plugin` | [code](code.md) | ```` ```python {.numberLines hl=2} ````: Prism colours, Copy and Download buttons |
 | 13 | `visual_plugin` (plot) | [plot](plot.md) | ```` ```plot ````: `type: function`, `expression: x^2`, `domain: [-3, 3]`; also `pie`, `bar`, `line`, `surface`, ... |
 | 14 | `visual_plugin` (native) | [visuals](visuals.md) | ```` ```mermaid ````, ```` ```vega-lite ````, ```` ```plotly ````, ```` ```function-plot ````, ```` ```jsxgraph ````, ```` ```tikz ````, ```` ```asy ````, ```` ```model ```` |
+| 15 | `engdiag_plugin` | [engdiag](engdiag.md) | ```` ```eng-circuit ````, ```` ```eng-logic ````, ```` ```eng-timing ````, ```` ```eng-block ````, ```` ```eng-mech ````, ```` ```eng-fbd ````, ```` ```eng-optics ````, ```` ```eng-beam ````, ```` ```eng-plot ````: engineering diagrams that can be solved |
+| 16 | `poetry_plugin` | [poetry](poetry.md) | `::: poem title="..." author="..." cite="[@key]"`: verse lines, stanzas and attribution |
 
 Footnotes come from `mdit_py_plugins.footnote` and are not documented here.
+
+```{toctree}
+:hidden:
+:maxdepth: 1
+
+include
+front-matter
+attrs
+math
+math-hybrid
+bibtex
+citations
+containers
+poetry
+sections
+xref
+fretboard
+chess
+code
+plot
+visuals
+engdiag
+map
+video
+media
+tablature
+```
+
+The [local audio/video extension](media.md) adds `audio` and local `video` fences
+with bundled Video.js, captions, clip looping and asset export. The
+[tablature extension](tablature.md) adds `tab` score-file fences and native
+`alphatex` notation, with alphaTab playback and synchronized local media.
+Run `mathmark serve output` to view exports locally with reliable media seeking.
+
+The [`eng-*` fences](engdiag.md) draw circuits, gate diagrams, waveforms, control and communication block
+diagrams, mass-spring-damper systems, free-body diagrams, beams and frames, response plots and optical
+layouts in pure Python (SVG, or TikZ for LaTeX) and solve what they draw: transfer functions, reactions,
+internal forces, equations of motion, stability margins, image positions.
+Examples: [`32_engineering_diagrams.md`](../../examples/32_engineering_diagrams.md) is the overview, and examples
+33 to 41 teach one dialect each.
 
 The [`map` fence](map.md) adds local Leaflet maps and Google Maps Embed, with
 coordinates, markers, local GeoJSON, provider settings and static/print fallbacks.
@@ -29,7 +71,7 @@ coordinates, markers, local GeoJSON, provider settings and static/print fallback
 The [`video` fence](video.md) embeds a YouTube video (privacy-enhanced iframe, start and end times) with a
 link fallback for print, LaTeX, Typst and plain text. Example: [`12_video.md`](../../examples/12_video.md).
 
-### Fretboard Markdown guide
+## Fretboard Markdown guide
 
 The [fretboard reference](fretboard.md) covers the notation and its integration:
 
@@ -60,6 +102,8 @@ notation and compatible older forms.
   line or Python call, then the front matter (`highlighter:`, `highlight_theme:`, `engines: {plot: ...}`),
   then the default.
 - **Video settings:** `engines: {video: link}` or `--engine video=link` drops the embed and keeps only a link.
+- **Local media and tab settings:** `--engine audio=native` selects browser controls;
+  `--engine tab=static` keeps score posters/source without loading alphaTab.
 - **Map settings:** `engines: {map: leaflet}` or `--engine map=static` selects maps without a block
   override. Google Embed keys come from `MATHMARK_GOOGLE_MAPS_API_KEY` or the Python API, never front matter.
 - **Safety:** includes and CSV files are confined to `base_dir`; raw HTML and unsafe attributes are

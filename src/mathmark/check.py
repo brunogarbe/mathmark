@@ -30,16 +30,28 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
 
+from markdown_it import MarkdownIt
 from markdown_it.token import Token
 
 from mathmark import create_mathmark_parser
+from mathmark.plugins.engdiag import IMPLEMENTED as _ENG_DIALECTS
+from mathmark.plugins.poetry import poetry_plugin
 from mathmark.plugins.visual import FENCE_NAMES
 from mathmark.renderers.formats import MATHJAX_FONTS
 
 __all__ = ["Diagnostic", "check_source", "main"]
 
 #: Fence languages MathMark turns into something other than code.
-_EXTENSION_FENCES = ("fretboard", "chess", "pgn", "math", "asciimath", "am", *FENCE_NAMES)
+_EXTENSION_FENCES = (
+    "fretboard",
+    "chess",
+    "pgn",
+    "math",
+    "asciimath",
+    "am",
+    *FENCE_NAMES,
+    *(f"eng-{d}" for d in _ENG_DIALECTS),
+)
 # Valid code languages that also resemble an extension name in the typo heuristic.
 _CODE_FENCES_NEAR_EXTENSIONS = frozenset({"asm", "csh", "css"})
 _URL_RE = re.compile(r"^(?:[a-z][a-z0-9+.-]*:|//|#)", re.IGNORECASE)
@@ -133,7 +145,10 @@ def check_source(
         line = last_line
 
         # --- block-level problems ---------------------------------------------------------
-        if top.type == "fretboard":
+        if top.type == "poem_open":
+            for message in top.meta.get("errors", []):
+                add("error", "poem", message, line)
+        elif top.type == "fretboard":
             if "fretboard_error" in top.meta:
                 add("error", "fretboard", str(top.meta["fretboard_error"]), line)
             for notice in top.meta.get("fretboard_warnings", []):
@@ -144,6 +159,11 @@ def check_source(
             visual = top.meta["visual"]
             if visual.error:
                 add("error", visual.name, visual.error, line)
+        elif top.type == "eng_diagram" and "engdiag_error" in top.meta:
+            name = top.info.strip().split()[0] if top.info.strip() else "eng-diagram"
+            inside = top.meta.get("engdiag_error_line")
+            # the block's own line numbers count from the line after the fence
+            add("error", name, str(top.meta["engdiag_error"]), (line + inside) if inside else line)
         elif top.type == "include_comment" and top.content.startswith(
             ("Error: ", "Circular reference detected: ")
         ):
@@ -183,7 +203,7 @@ def check_source(
 
         # --- inline problems --------------------------------------------------------------
         text = top.content.lstrip()
-        if text.startswith(":::"):
+        if text.startswith(":::") and not top.meta.get("poem_role"):
             add(
                 "warning",
                 "container",
@@ -258,7 +278,17 @@ def _rename_duplicate_ids(source: str, report: Any) -> str:
     seen: dict[str, int] = {}
     out: list[str] = []
     fence: str | None = None
+    poetry_lines: set[int] = set()
+    if re.search(r":{3,}[ \t]*poem\b", source, re.IGNORECASE):
+        # Verse and literal title/author fields are not paragraph attribute blocks.
+        # Use the real block parser to respect enclosing quotes, lists and code fences.
+        for token in MarkdownIt("commonmark").use(poetry_plugin).parse(source):
+            if token.type == "poem_open" and token.map:
+                poetry_lines.update(range(*token.map))
     for number, text in enumerate(source.split("\n"), 1):
+        if number - 1 in poetry_lines:
+            out.append(text)
+            continue
         opening = _FENCE_RE.match(text)
         in_body = fence is not None
         if opening and not in_body:

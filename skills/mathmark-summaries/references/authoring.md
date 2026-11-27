@@ -1,7 +1,7 @@
 # MathMark authoring contract
 
 This reference travels with the skill. It targets the MathMark implementation
-that provides `parse_fretboard`, polygon backgrounds and harmonic layers.
+that provides `parse_fretboard`, polygon backgrounds, harmonic layers and `::: poem`.
 Use the same MathMark checkout in the generating and consuming projects.
 When upgrading it, compare these examples with that checkout's `docs/plugins/`.
 
@@ -12,7 +12,7 @@ topic-specific examples needed to explain it. Keep extensions inside the source.
 Use the source material's language unless the user requests another language.
 Do not create placeholder citations, file references, diagrams or claims.
 Each summary must contain at least one meaningful extension: a diagram,
-equation or supported statement container. For prose topics, a `remark`
+equation, nonempty poem or supported statement container. For prose topics, a `remark`
 container can express the main takeaway without adding an unrelated diagram.
 
 Front matter is optional:
@@ -124,6 +124,41 @@ layers:
 annotations. These are static diagrams with no generated visibility controls.
 All backgrounds render below the grid and notes.
 
+## Poetry and literary analysis
+
+Use `::: poem` for supplied verse. Preserve its words, source line breaks, blank
+lines between stanzas and leading indentation. Do not reflow a quoted poem into
+prose. Ordinary inline Markdown remains available, while block markers and
+four-space indentation remain verse text. The following is original illustrative
+verse, not a quotation from an external work:
+
+```markdown
+::: poem #poem-evening title="Evening" author="MathMark contributors"
+A lamp keeps watch.
+  The window holds the rain.
+
+We turn the page
+  and leave a little light.
+:::
+```
+
+`title` and `author` are literal text. Cite a verified edition with a header such
+as `cite="[@known-key, ll. 1–4]"`; provide that key in the document's bibliography.
+Page and stanza locators work too. With exactly one cited entry and no explicit
+author, its full author credit is inferred. An explicit `author` wins, which
+also supports anthology citations with a different bibliographic author.
+Never put an unverified key or invented edition in a delivered summary.
+
+`[[#poem-evening]]` displays the title. A poem closes with at least as many colons
+as its opening delimiter. Use longer outer delimiters for nested containers.
+Fenced `poem` code blocks are not a poetry environment. A complete poem in an
+existing local Markdown file can use the normal `!include` command.
+
+HTML preserves layout with hanging continuations for wrapped lines. LaTeX,
+Typst and plain text retain verse structure; Markdown retains the poem block
+and its bibliography. Citation locators survive all five formats. Inspect layout
+separately from parser validation, especially when copying whitespace from a source.
+
 ## Other extensions
 
 Use equations for relevant quantitative relationships:
@@ -168,9 +203,13 @@ summary. `{#id .class}` attaches attributes; `[[#id]]` references a real target.
 ## Verification and rendering
 
 Run `scripts/validate_summary.py` using Python with this MathMark checkout
-installed. `--require fretboard`, `--require math` and `--require chess` may be
+installed. `--require fretboard`, `--require math`, `--require chess` and
+`--require poetry` may be
 repeated to enforce required feature presence. This validates parser acceptance,
-reported parser errors/warnings and feature presence; it does not prove fidelity
+reported parser errors/warnings and feature presence. Poetry requires at least
+one actual verse line; an empty container or a code example does not count.
+The validator rejects malformed poem headers, unclosed poems and missing sources.
+It does not prove fidelity
 to the source, musical correctness or successful TeX/PDF compilation.
 
 Keep the model's original Markdown as the deliverable. Generate a preview with:

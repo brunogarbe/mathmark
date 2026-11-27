@@ -22,7 +22,8 @@ def test_render_all_formats() -> None:
 
     typst_out = render_mathmark(DEMO_DOCUMENT, output_format="typst")
     assert "= Introduction <sec-intro>" in typst_out
-    assert "@doe99 @smith2000" in typst_out
+    assert "#link(<ref-doe99>)[Doe, 1999]" in typst_out
+    assert "#link(<ref-smith2000>)[Smith, 2000]" in typst_out
 
     md_out = render_mathmark(DEMO_DOCUMENT, output_format="markdown")
     assert "# Introduction" in md_out

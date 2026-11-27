@@ -12,7 +12,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("source", type=Path)
     parser.add_argument(
-        "--require", action="append", default=[], choices=("fretboard", "math", "chess")
+        "--require", action="append", default=[], choices=("fretboard", "math", "chess", "poetry")
     )
     args = parser.parse_args()
     try:
@@ -39,6 +39,8 @@ def main() -> int:
             for key in ("fretboard_error", "chess_error"):
                 if key in token.meta:
                     problems.append(str(token.meta[key]))
+            if token.type == "poem_open":
+                problems.extend(f"Poetry: {message}" for message in token.meta.get("errors", []))
             if token.type == "include_comment" and token.content.startswith(
                 ("Error:", "Circular reference detected:")
             ):
@@ -49,6 +51,8 @@ def main() -> int:
                 seen.add("math")
             elif token.type == "chess_board" and "chess_error" not in token.meta:
                 seen.add("chess")
+            elif token.type == "poem_line_open":
+                seen.add("poetry")
             elif token.type.endswith("_open") and token.meta.get("kind") in STATEMENT_KINDS:
                 seen.add("statement")
             if token.type == "xref" and not token.meta.get("resolved", {}).get("exists"):
@@ -64,7 +68,7 @@ def main() -> int:
         )
         if not seen:
             problems.append(
-                "Missing MathMark extension: use a relevant diagram, equation or statement"
+                "Missing MathMark extension: use a relevant diagram, equation, poem or statement"
             )
     except (OSError, ValueError) as exc:
         print(str(exc), file=sys.stderr)

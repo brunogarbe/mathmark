@@ -17,7 +17,10 @@ brackets and are HTML-escaped. Keys may contain letters, digits and `_ : - .`; t
 treated as text. A bracket followed by `(`, `[` or `:` is a link or reference definition, not a citation, and
 `a@b.com` is not matched. Bare `@key` in running text is **not** parsed (unlike Pandoc).
 
-Prefix and suffix are rendered in HTML only; LaTeX, plain, Typst and Markdown output use the keys.
+Prefixes and suffixes are retained in every output format. LaTeX uses optional
+`\cite[locator]{key}` arguments; Typst links to labelled reference entries;
+Markdown retains the original `[@key, locator]` syntax and bibliography declarations.
+The [poetry extension](poetry.md) accepts this grammar in its `cite` attribute.
 
 ## Resolution
 
