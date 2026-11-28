@@ -144,8 +144,13 @@ def _extract_author_year(entry: Any, fallback_key: str) -> str:
     if isinstance(entry, dict):
         fields = entry.get("fields", entry)
         raw_author = fields.get("author", fallback_key).split(" and ")[0].strip()
-        author = (raw_author.split(",")[0].strip() if "," in raw_author
-                  else raw_author.split()[-1] if raw_author else fallback_key)
+        author = (
+            raw_author.split(",")[0].strip()
+            if "," in raw_author
+            else raw_author.split()[-1]
+            if raw_author
+            else fallback_key
+        )
         year = fields.get("year", "")
         return f"{author}, {year}" if year else author
     return f"@{fallback_key}"

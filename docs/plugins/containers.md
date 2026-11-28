@@ -48,3 +48,8 @@ files, which are ignored when outside `base_dir` unless `allow_outside_base=True
 
 HTML as above; LaTeX maps statements to theorem-style environments and figures to `figure`; Markdown
 round-trips the `:::` blocks; Typst and plain text print labelled blocks.
+
+LaTeX and Typst preserve statement titles, figure captions and reference targets. Local figure images
+are copied beside the exported document through `visual_assets`; the Python API exposes these in
+`env`, and the CLI writes them automatically. Remote images and formats the native renderer cannot
+embed retain their alt text as a link. Plain text retains titles, captions and image descriptions.

@@ -12,18 +12,19 @@ CLI (see `create_mathmark_parser` in `src/mathmark/__init__.py` for the order). 
 | 4 | `bibtex_plugin` | [bibtex](bibtex.md) | `::: bibtex ... :::`, `bibliography:` |
 | 5 | `citation_plugin` | [citations](citations.md) | `[@key; @other]` |
 | 6 | `academic_containers_plugin` | [containers](containers.md) | `::: theorem`, `::: figure`, CSV tables |
-| 7 | `fretboard_plugin` | [Fretboard Markdown](fretboard.md) | ```` ```fretboard ````: `chord` + `shape`, ASCII `notes`, repeatable `background`, `layers` |
-| 8 | `chess_plugin` | [chess](chess.md) | ```` ```chess ````, ```` ```pgn ```` |
-| 9 | `advanced_attrs_plugin` | [attrs](attrs.md) | `{#id .class key=val}` |
-| 10 | `section_wrapper_plugin` | [sections](sections.md) | automatic `<section>`, numbering |
-| 11 | `xref_plugin` | [xref](xref.md) | `[[#id]]`, `[[#id\|label]]` |
-| 12 | `code_plugin` | [code](code.md) | ```` ```python {.numberLines hl=2} ````: Prism colours, Copy and Download buttons |
-| 13 | `visual_plugin` (plot) | [plot](plot.md) | ```` ```plot ````: `type: function`, `expression: x^2`, `domain: [-3, 3]`; also `pie`, `bar`, `line`, `surface`, ... |
-| 14 | `visual_plugin` (native) | [visuals](visuals.md) | ```` ```mermaid ````, ```` ```vega-lite ````, ```` ```plotly ````, ```` ```function-plot ````, ```` ```jsxgraph ````, ```` ```tikz ````, ```` ```asy ````, ```` ```model ```` |
-| 15 | `engdiag_plugin` | [engdiag](engdiag.md) | ```` ```eng-circuit ````, ```` ```eng-logic ````, ```` ```eng-timing ````, ```` ```eng-block ````, ```` ```eng-mech ````, ```` ```eng-fbd ````, ```` ```eng-optics ````, ```` ```eng-beam ````, ```` ```eng-plot ````: engineering diagrams that can be solved |
-| 16 | `poetry_plugin` | [poetry](poetry.md) | `::: poem title="..." author="..." cite="[@key]"`: verse lines, stanzas and attribution |
+| 7 | `poetry_plugin` | [poetry](poetry.md) | `::: poem title="..." author="..." cite="[@key]"`: verse lines, stanzas and attribution |
+| 8 | `fretboard_plugin` | [Fretboard Markdown](fretboard.md) | ```` ```fretboard ````: `chord` + `shape`, ASCII `notes`, repeatable `background`, `layers` |
+| 9 | `chess_plugin` | [chess](chess.md) | ```` ```chess ````, ```` ```pgn ```` |
+| 10 | `engdiag_plugin` | [engdiag](engdiag.md) | ```` ```eng-circuit ````, ```` ```eng-logic ````, ```` ```eng-timing ````, ```` ```eng-block ````, ```` ```eng-mech ````, ```` ```eng-fbd ````, ```` ```eng-optics ````, ```` ```eng-beam ````, ```` ```eng-plot ````: engineering diagrams that can be solved |
+| 11 | `visual_plugin` (plot) | [plot](plot.md) | ```` ```plot ````: `type: function`, `expression: x^2`, `domain: [-3, 3]`; also `pie`, `bar`, `line`, `surface`, ... |
+| 12 | `visual_plugin` (native) | [visuals](visuals.md) | ```` ```mermaid ````, ```` ```vega-lite ````, ```` ```plotly ````, ```` ```function-plot ````, ```` ```jsxgraph ````, ```` ```tikz ````, ```` ```asy ````, ```` ```model ```` |
+| 13 | `code_plugin` | [code](code.md) | ```` ```python {.numberLines hl=2} ````: Prism colours, Copy and Download buttons |
+| 14 | `advanced_attrs_plugin` | [attrs](attrs.md) | `{#id .class key=val}` |
+| 15 | `section_wrapper_plugin` | [sections](sections.md) | automatic `<section>`, numbering |
+| 16 | `xref_plugin` | [xref](xref.md) | `[[#id]]`, `[[#id\|label]]` |
 
-Footnotes come from `mdit_py_plugins.footnote` and are not documented here.
+Footnotes come from `mdit_py_plugins.footnote` (registered after the citations) and are not documented here.
+The `map`, `video`, `media` and `tab`/`alphatex` fences are handled by `visual_plugin`; see the pages listed below.
 
 ```{toctree}
 :hidden:

@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+import hashlib
 import html
 import json
 import re
 from collections.abc import Mapping, MutableMapping, Sequence
 from pathlib import Path
 from typing import Any
+from urllib.parse import unquote, urlsplit
 
 from markdown_it.token import Token
 
@@ -21,6 +23,7 @@ from mathmark.plugins.fretboard.render import md_alt
 from mathmark.plugins.poetry.render import render_poem, take_poem
 from mathmark.plugins.sections import slugify
 from mathmark.plugins.visual import latex_packages, render_other
+from mathmark.plugins.visual.index import _figure_tex
 from mathmark.resources import page_tags
 
 _CSS_DIR = Path(__file__).resolve().parent / "css"
@@ -443,6 +446,29 @@ class TokenStreamConverter:
         raise NotImplementedError
 
 
+def _target_id(token: Token) -> str:
+    ident = str(token.attrGet("id") or "")
+    return ident if re.fullmatch(r"[\w.:-]+", ident) else ""
+
+
+def _image_asset(token: Token, env: MutableMapping[str, Any]) -> str | None:
+    """Publish local images alongside generated diagrams for native document output."""
+    src = token.attrGet("src") or ""
+    url = urlsplit(src)
+    if url.scheme or url.netloc:
+        return None
+    base = Path(env.get("base_dir") or Path.cwd()).resolve()
+    source = (base / unquote(url.path)).resolve()
+    if not source.is_relative_to(base) or not source.is_file():
+        return None
+    if source.suffix.lower() not in {".png", ".jpg", ".jpeg", ".svg", ".gif", ".webp", ".pdf"}:
+        return None
+    data = source.read_bytes()
+    name = f"image-{hashlib.sha1(data).hexdigest()[:12]}{source.suffix.lower()}"
+    env.setdefault("visual_assets", {})[name] = data
+    return name
+
+
 class PlainTextRenderer(TokenStreamConverter):
     """Render token stream to clean plain text."""
 
@@ -463,6 +489,8 @@ class PlainTextRenderer(TokenStreamConverter):
             elif child.type == "xref":
                 resolved = child.meta.get("resolved", {})
                 parts.append(resolved.get("display", child.meta.get("target", "")))
+            elif child.type == "image":
+                parts.append(f"[Image: {child.content or child.attrGet('src') or ''}]")
         return "".join(parts)
 
     def render(self, tokens: Sequence[Token], env: MutableMapping[str, Any]) -> str:
@@ -477,11 +505,21 @@ class PlainTextRenderer(TokenStreamConverter):
         quote_starts: list[int] = []
         stream = iter(tokens)
         for tok in stream:
+            kind = tok.type.removesuffix("_open").removesuffix("_close")
             if tok.type == "poem_open":
                 lines.append(render_poem(
                     "plain", take_poem(tok, stream),
                     lambda children: self._render_inline(children, env), str,
                 ))
+                lines.append("")
+            elif kind in STATEMENT_KINDS and tok.nesting == 1:
+                ref = env.get("mathmark_references", {}).get(tok.attrGet("id"), {})
+                label = ref.get("label", kind.capitalize())
+                title = tok.meta.get("title")
+                lines.append(f"{label}: {title}" if title else label)
+            elif tok.type == "container_figure_close":
+                if tok.meta.get("caption"):
+                    lines.append(str(tok.meta["caption"]))
                 lines.append("")
             elif tok.type == "inline" and tok.children:
                 lines.append(self._render_inline(tok.children, env))
@@ -712,7 +750,11 @@ class MarkdownRenderer(TokenStreamConverter):
                 heading_prefix = ""
                 block_tok = None
             elif tok.type in ("math_block", "math_block_eqno"):
-                blocks.append(f"$$\n{tok.content}\n$$")
+                ident = _target_id(tok)
+                label = f" {{#{ident}}}" if ident else ""
+                if not ident and tok.meta.get("number"):
+                    label = f" ({tok.meta['number']})"
+                blocks.append(f"$$\n{tok.content}\n$${label}")
             elif tok.type in ("fence", "code_block"):
                 lang = tok.info.strip() if tok.info else ""
                 blocks.append(f"```{lang}\n{tok.content.rstrip()}\n```")
@@ -732,7 +774,8 @@ class MarkdownRenderer(TokenStreamConverter):
                     fb = tok.meta["fretboard"]
                     fname = tok.meta["fretboard_filename"]
                     alt = md_alt(fb.title or "Fretboard diagram")
-                    blocks.append(f"![{alt}]({fname})")
+                    attrs = self._attr_block(tok.attrs, set())
+                    blocks.append(f"![{alt}]({fname}){attrs}")
 
         bib: dict[str, BibEntry] = env.get("bibliography", {})
         if bib:
@@ -762,8 +805,12 @@ class LaTeXRenderer(TokenStreamConverter):
     def _esc(self, text: str) -> str:
         return text.translate(self._ESCAPE)
 
-    def _render_inline(self, children: Sequence[Token]) -> str:
+    def _render_inline(
+        self, children: Sequence[Token], env: MutableMapping[str, Any] | None = None
+    ) -> str:
         out: list[str] = []
+        if env is None:
+            env = {}
 
         for child in children:
             if child.type == "link_open":
@@ -785,6 +832,14 @@ class LaTeXRenderer(TokenStreamConverter):
                 out.append(r"\textbf{")
             elif child.type == "code_inline":
                 out.append(rf"\texttt{{{self._esc(child.content)}}}")
+            elif child.type == "image":
+                asset = _image_asset(child, env)
+                if asset and Path(asset).suffix in {".png", ".jpg", ".jpeg", ".pdf"}:
+                    out.append(rf"\includegraphics[width=\linewidth]{{{asset}}}")
+                else:
+                    src = self._esc(child.attrGet("src") or "")
+                    alt = self._esc(child.content or "Image")
+                    out.append(rf"\href{{{src}}}{{{alt}}}")
             elif child.type == "poem_space":
                 out.append(rf"\hspace*{{{len(child.content) * 0.5:g}em}}")
             elif child.type == "footnote_ref":
@@ -829,8 +884,20 @@ class LaTeXRenderer(TokenStreamConverter):
             lines.append(r"\usepackage{tikz}")
         if any(t.type == "chess_board" and "chess" in t.meta for t in tokens):
             lines.append(r"\usepackage{chessboard}")
+        if any(c.type == "image" for t in tokens for c in (t.children or [])):
+            lines.append(r"\usepackage{graphicx}")
+        statement_kinds = sorted({t.meta["kind"] for t in tokens if t.type == "statement_title"})
+        if statement_kinds:
+            lines.append(r"\usepackage{amsthm}")
+            for kind in statement_kinds:
+                lines.append(rf"\newtheorem{{mm{kind}}}{{{kind.capitalize()}}}")
+                lines.append(rf"\newtheorem*{{mm{kind}star}}{{{kind.capitalize()}}}")
         lines.extend(latex_packages(tokens))
         lines.append(r"\begin{document}")
+
+        def render_inline(children: Sequence[Token]) -> str:
+            return self._render_inline(children, env)
+
         fm: dict[str, Any] = env.get("front_matter", {})
         if fm.get("title"):
             fm_tokens: dict[str, Any] = env.get("front_matter_tokens", {})
@@ -838,7 +905,7 @@ class LaTeXRenderer(TokenStreamConverter):
             def fm_tex(key: str) -> str:
                 children = fm_tokens.get(key)
                 if children is not None:
-                    return self._render_inline(children)
+                    return render_inline(children)
                 return self._esc(str(fm.get(key, "")))
 
             title_tex = fm_tex("title")
@@ -852,19 +919,47 @@ class LaTeXRenderer(TokenStreamConverter):
         sec_cmds = {1: "section", 2: "subsection", 3: "subsubsection", 4: "paragraph"}
         in_heading: int | None = None
         heading_id: str | None = None
+        statements: list[str] = []
+        figures: list[Token] = []
 
         stream = iter(tokens)
         for tok in stream:
+            kind = tok.type.removesuffix("_open").removesuffix("_close")
             if tok.type == "poem_open":
                 lines.append(render_poem(
-                    "latex", take_poem(tok, stream), self._render_inline, self._esc,
+                    "latex", take_poem(tok, stream), render_inline, self._esc,
                 ))
                 lines.append("")
+            elif kind in STATEMENT_KINDS and tok.nesting == 1:
+                ident = _target_id(tok)
+                name = f"mm{kind}" + ("" if ident else "star")
+                statements.append(name)
+                title = self._esc(str(tok.meta.get("title", "")))
+                title_arg = f"[{{{title}}}]" if title else ""
+                lines.append(rf"\begin{{{name}}}{title_arg}")
+                if ident:
+                    lines.append(rf"\label{{{ident}}}")
+            elif kind in STATEMENT_KINDS and tok.nesting == -1:
+                lines.append(rf"\end{{{statements.pop()}}}")
+            elif tok.type == "container_figure_open":
+                figures.append(tok)
+                lines.extend([r"\begin{figure}[htbp]", r"\centering"])
+            elif tok.type == "container_figure_close":
+                opener = figures.pop()
+                caption = str(opener.meta.get("caption", ""))
+                ident = _target_id(opener)
+                if caption:
+                    lines.append(rf"\caption{{{self._esc(caption)}}}")
+                elif ident:
+                    lines.append(r"\refstepcounter{figure}")
+                if ident:
+                    lines.append(rf"\label{{{ident}}}")
+                lines.append(r"\end{figure}")
             elif tok.type == "heading_open":
                 in_heading = int(tok.tag[1])
                 heading_id = tok.attrGet("id")
             elif tok.type == "inline" and tok.children:
-                rendered = self._render_inline(tok.children)
+                rendered = render_inline(tok.children)
                 if in_heading is not None:
                     cmd = sec_cmds.get(in_heading, "paragraph")
                     label_tex = rf"\label{{{heading_id}}}" if heading_id else ""
@@ -914,12 +1009,8 @@ class LaTeXRenderer(TokenStreamConverter):
                 else:
                     flip = ", inverse" if tok.meta.get("chess_orientation") == "black" else ""
                     caption = tok.meta.get("chess_caption")
-                    lines.append(
-                        "\\begin{center}\n"
-                        f"\\chessboard[setfen={{{tok.meta['chess_fen']}}}{flip}]"
-                        + (f"\\\\[2pt]\n\\textit{{{self._esc(caption)}}}" if caption else "")
-                        + "\n\\end{center}"
-                    )
+                    body = f"\\chessboard[setfen={{{tok.meta['chess_fen']}}}{flip}]"
+                    lines.append(_figure_tex(body, caption or "", _target_id(tok)))
                     if tok.meta.get("chess_moves"):
                         lines.append(self._esc(tok.meta["chess_moves"]) + "\n")
             elif tok.type == "fretboard":
@@ -928,7 +1019,7 @@ class LaTeXRenderer(TokenStreamConverter):
                     lines.append(f"% fretboard error: {message}")
                 else:
                     fb = tok.meta["fretboard"]
-                    lines.append("\\begin{center}\n" + to_tikz(fb) + "\n\\end{center}")
+                    lines.append(_figure_tex(to_tikz(fb), fb.title or "", _target_id(tok)))
 
         bib: dict[str, BibEntry] = env.get("bibliography", {})
         if bib:
@@ -953,7 +1044,7 @@ class TypstRenderer(TokenStreamConverter):
         """Escape characters that Typst markup would interpret as syntax."""
         return text.translate(self._ESCAPE)
 
-    def _render_inline(self, children: Sequence[Token], env: Mapping[str, Any]) -> str:
+    def _render_inline(self, children: Sequence[Token], env: MutableMapping[str, Any]) -> str:
         out: list[str] = []
         bibliography = env.get("bibliography", {})
         for child in children:
@@ -974,6 +1065,13 @@ class TypstRenderer(TokenStreamConverter):
                 out.append("*")
             elif child.type == "code_inline":
                 out.append(f"`{child.content}`")
+            elif child.type == "image":
+                asset = _image_asset(child, env)
+                if asset and not asset.endswith(".pdf"):
+                    out.append(f"#image({json.dumps(asset)}, width: 100%)")
+                else:
+                    src = json.dumps(child.attrGet("src") or "")
+                    out.append(f"#link({src})[{self._esc(child.content or 'Image')}]")
             elif child.type == "poem_space":
                 out.append(f"#h({len(child.content) * 0.5:g}em)")
             elif child.type == "footnote_ref":
@@ -1009,14 +1107,40 @@ class TypstRenderer(TokenStreamConverter):
         lines: list[str] = []
         in_heading: int | None = None
         heading_id: str | None = None
+        containers: list[Token] = []
 
         stream = iter(tokens)
         for tok in stream:
+            kind = tok.type.removesuffix("_open").removesuffix("_close")
             if tok.type == "poem_open":
                 lines.append(render_poem(
                     "typst", take_poem(tok, stream),
                     lambda children: self._render_inline(children, env), self._esc,
                 ))
+                lines.append("")
+            elif (kind in STATEMENT_KINDS and tok.nesting == 1) or (
+                tok.type == "container_figure_open"
+            ):
+                containers.append(tok)
+                lines.append("#figure([")
+            elif (kind in STATEMENT_KINDS and tok.nesting == -1) or (
+                tok.type == "container_figure_close"
+            ):
+                opener = containers.pop()
+                ident = _target_id(opener)
+                tag = f" <{ident}>" if ident else ""
+                if kind in STATEMENT_KINDS:
+                    title = self._esc(str(opener.meta.get("title", "")))
+                    numbering = '"1"' if ident else "none"
+                    lines.append(
+                        f'], kind: "{kind}", supplement: [{kind.capitalize()}], '
+                        f'numbering: {numbering}, '
+                        f'caption: figure.caption(position: top, [{title}])){tag}'
+                    )
+                else:
+                    caption = self._esc(str(opener.meta.get("caption", "")))
+                    cap = f", caption: [{caption}]" if caption else ""
+                    lines.append(f"], kind: image{cap}){tag}")
                 lines.append("")
             elif tok.type == "heading_open":
                 in_heading = int(tok.tag[1])
@@ -1049,7 +1173,17 @@ class TypstRenderer(TokenStreamConverter):
                     lines.append("")
             elif tok.type in ("math_block", "math_block_eqno"):
                 typ_math = tok.meta.get("typst", tok.meta.get("source", tok.content))
-                lines.append(f"$ {typ_math} $")
+                ident = _target_id(tok)
+                number = tok.meta.get("number")
+                if number:
+                    tag = f" <{ident}>" if ident else ""
+                    numbering = json.dumps(f"({number})")
+                    lines.append(
+                        f"#math.equation(block: true, numbering: n => {numbering}, "
+                        f"$ {typ_math} $){tag}"
+                    )
+                else:
+                    lines.append(f"$ {typ_math} $")
                 lines.append("")
             elif tok.type in ("fence", "code_block"):
                 lang = tok.info.strip() if tok.info else ""
@@ -1067,8 +1201,11 @@ class TypstRenderer(TokenStreamConverter):
                 else:
                     cap = tok.meta.get("chess_caption")
                     body = "```\n" + tok.meta["chess_ascii"] + "\n```"
-                    if cap:
-                        lines.append(f"#figure([{body}], caption: [{self._esc(cap)}])")
+                    ident = _target_id(tok)
+                    if cap or ident:
+                        caption = f", caption: [{self._esc(cap)}]" if cap else ""
+                        tag = f" <{ident}>" if ident else ""
+                        lines.append(f"#figure([{body}], kind: image{caption}){tag}")
                     else:
                         lines.append(body)
                     if tok.meta.get("chess_moves"):

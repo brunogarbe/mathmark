@@ -16,6 +16,8 @@ Example: [`examples/01_include.md`](../../examples/01_include.md).
   `.markdown`, `.smark` or `.sm`.
 - Paths are relative to the including file's directory, falling back to `base_dir` and the front-matter
   `resource-path` directories.
+- `resource-path` is read before expansion; its directories remain relative to the document root
+  when included chapters include other files. Explicit `env["resource_paths"]` takes precedence.
 - Directives inside fenced or indented code blocks are left untouched.
 - Included files may include other files; circular includes are detected.
 

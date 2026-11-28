@@ -1180,6 +1180,8 @@ def _figure_tex(body: str, caption: str, ident: str | None) -> str:
     lines = ["\\begin{figure}[htbp]", "\\centering", body]
     if caption:
         lines.append(f"\\caption{{{_tex(caption)}}}")
+    elif ident:
+        lines.append("\\refstepcounter{figure}")
     if ident:
         lines.append(f"\\label{{{ident}}}")
     lines.append("\\end{figure}")

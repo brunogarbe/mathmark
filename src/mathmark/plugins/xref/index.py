@@ -122,8 +122,10 @@ def _xref_core_rule(state: StateCore) -> None:
             }
         elif token.type == "poem_open":
             refs[tok_id] = {
-                "kind": "poem", "id": tok_id,
-                "label": token.meta.get("title") or "Poem", "href": f"#{tok_id}",
+                "kind": "poem",
+                "id": tok_id,
+                "label": token.meta.get("title") or "Poem",
+                "href": f"#{tok_id}",
             }
         elif token.type.endswith("_open") and "kind" in token.meta:
             kind = token.meta["kind"]
@@ -138,10 +140,11 @@ def _xref_core_rule(state: StateCore) -> None:
             }
 
     # Resolve inline xref tokens
-    for token in state.tokens:
-        if token.type != "inline" or not token.children:
-            continue
-        for child in token.children:
+    inline_groups = [t.children for t in state.tokens if t.type == "inline" and t.children]
+    metadata = state.env.get("front_matter_tokens", {})
+    inline_groups.extend(metadata.values())
+    for children in inline_groups:
+        for child in children:
             if child.type != "xref":
                 continue
             target = child.meta["target"]
@@ -168,6 +171,12 @@ def _xref_core_rule(state: StateCore) -> None:
                     "href": f"#{target}",
                     "display": custom_label or target,
                 }
+
+    if metadata:
+        state.env["front_matter_rendered"] = {
+            key: state.md.renderer.renderInline(children, state.md.options, state.env)
+            for key, children in metadata.items()
+        }
 
 
 def _render_xref(

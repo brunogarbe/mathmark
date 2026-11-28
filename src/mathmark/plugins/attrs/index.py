@@ -256,8 +256,9 @@ def process_inline_trailing_attrs(inline_token: Token) -> None:
             continue
         apply_attrs(target, parsed.attrs)
         following.content = following.content[match.end() :]
+        # Keep the source text (markers, code spans) in `content`; drop only the attribute block.
+        inline_token.content = inline_token.content.replace(match.group(0), "", 1)
     strip_final_empty_text_child(children)
-    rebuild_inline_content(inline_token)
 
 
 def process_block_trailing_attrs(tokens: Sequence[Token], inline_index: int) -> None:
@@ -285,7 +286,8 @@ def process_block_trailing_attrs(tokens: Sequence[Token], inline_index: int) -> 
 
     last.content = cleaned
     strip_final_empty_text_child(children)
-    rebuild_inline_content(inline_token)
+    stripped_source, _ = extract_trailing_attr_block(inline_token.content)
+    inline_token.content = stripped_source
     apply_attrs(target, parsed.attrs)
 
 

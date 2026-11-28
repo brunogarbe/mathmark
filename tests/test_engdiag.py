@@ -828,3 +828,17 @@ def test_scene_primitives_serialise_to_svg_and_tikz():
     tikz = to_tikz(sc, theme="print")
     assert "arc[start angle=" in tikz and "circle[radius=" in tikz and "rounded corners" in tikz
     assert "\\alpha" in tikz
+
+
+def test_opamp_inputs_have_leads_and_ground_sits_on_the_wire():
+    from mathmark.plugins.engdiag import circuit
+
+    elements = circuit.parse_netlist(
+        "V1 vin 0 ac 1; down\nR1 vin 1 10k; right\nE1 out 0 opamp 0_9 1; right\n"
+        "W 1 1u; up\nR2 1u 2u 100k; right\nW 2u out; down\nW 0_9 0; down\n"
+    )
+    pos = circuit.place(elements)
+    ground = [n for n in pos if circuit._ident(n) == "0"]
+    x, y = circuit._ground_spot(elements, ground, pos)
+    assert (x, y) == (40.0, 80.0)  # on the bus wire between the two ground nodes
+    assert circuit.OPAMP_BASE < 64  # the triangle starts a lead's length after the input pins

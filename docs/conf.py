@@ -42,7 +42,7 @@ nitpick_ignore = [
         "markdown_it.token.Token",
     )
 ]
-html_theme = "furo"
+html_theme = "shibuya"
 html_title = "MathMark documentation"
 html_static_path = ["_static"]
 html_css_files = ["mathmark-docs.css"]

@@ -7,16 +7,18 @@ import re
 from collections.abc import Sequence
 from pathlib import Path
 
+import yaml
 from markdown_it import MarkdownIt
 from markdown_it.renderer import RendererProtocol
 from markdown_it.rules_block import StateBlock
 from markdown_it.rules_core import StateCore
 from markdown_it.token import Token
 from markdown_it.utils import OptionsDict
+from mdit_py_plugins.front_matter import front_matter_plugin
 
 _INSERT_RE = re.compile(r"^!(?:insert|include)\s+(?P<path>.+?)\s*$")
 _IMAGE_INCLUDE_RE = re.compile(
-    r"^!\[(?P<label>[^\]]*)\]\((?P<target>[^)]+)\)\{(?P<attrs>[^{}]+)\}\s*$"
+    r"^!\[(?P<label>[^\]]*)\]\((?P<target>[^)]+)\)(?:\{(?P<attrs>[^{}]+)\})?\s*$"
 )
 
 
@@ -69,13 +71,30 @@ def _extract_include_target(line: str) -> str | None:
     m_img = _IMAGE_INCLUDE_RE.match(stripped)
     if m_img:
         target = m_img.group("target").strip()
-        attrs_raw = m_img.group("attrs")
+        attrs_raw = m_img.group("attrs") or ""
         if "as=include" in attrs_raw or 'as="include"' in attrs_raw:
             return target
         if target.lower().endswith((".md", ".markdown", ".smark", ".sm")):
             return target
 
     return None
+
+
+def _source_resource_paths(source: str) -> list[str]:
+    """Read include search paths before expansion; the YAML plugin reports YAML errors later."""
+    if not source.startswith("---"):
+        return []
+    tokens = MarkdownIt("commonmark").use(front_matter_plugin).parse(source)
+    if not tokens or tokens[0].type != "front_matter":
+        return []
+    try:
+        data = yaml.safe_load(tokens[0].content)
+    except yaml.YAMLError:
+        return []
+    paths = data.get("resource-path", []) if isinstance(data, dict) else []
+    if isinstance(paths, str):
+        return [paths]
+    return [p for p in paths if isinstance(p, str)] if isinstance(paths, list) else []
 
 
 def _is_within(path: Path, roots: Sequence[Path]) -> bool:
@@ -122,8 +141,8 @@ def _expand_source(
     # Let CommonMark identify literal code, including nested and indented blocks,
     # before expanding directives. Apply this on every recursively included file.
     protected: set[int] = set()
-    for token in MarkdownIt("commonmark").parse(text):
-        if token.type in {"fence", "code_block"} and token.map:
+    for token in MarkdownIt("commonmark").use(front_matter_plugin).parse(text):
+        if token.type in {"fence", "code_block", "front_matter"} and token.map:
             protected.update(range(*token.map))
     for line_number, line in enumerate(text.splitlines(keepends=True)):
         if line_number in protected:
@@ -211,7 +230,12 @@ def include_plugin(
     def _include_core_rule(state: StateCore) -> None:
         env_base = state.env.get("base_dir")
         current_base = Path(env_base).resolve() if env_base else default_base
-        resource_paths: list[str] = state.env.get("resource_paths", [])
+        state.env.setdefault("base_dir", current_base)
+        resource_paths = state.env.get("resource_paths")
+        if resource_paths is None:
+            resource_paths = _source_resource_paths(state.src)
+        # Search paths stay relative to the document root during recursive includes.
+        resource_paths = [str((current_base / p).resolve()) for p in resource_paths]
         visited: set[Path] = set()
         source_file = state.env.get("source_file")
         if source_file:

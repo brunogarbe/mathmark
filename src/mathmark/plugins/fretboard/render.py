@@ -119,6 +119,24 @@ def _backgrounds(fb: Fretboard) -> list[Background]:
     ]
 
 
+# Neutral colours of the drawing. In a dark colour scheme they are swapped through the classes
+# below (see `_DARK_STYLE`); colours chosen by the author are never touched.
+_INK, _STRING, _FRET, _ROOT, _SCALE_ROOT = "#111827", "#374151", "#9ca3af", "#a53c16", "#294b72"
+_STROKE_CLASS = {_INK: "fb-s-ink", _STRING: "fb-s-string", _FRET: "fb-s-fret"}
+_FILL_CLASS = {_INK: "fb-f-ink", _ROOT: "fb-f-root", _SCALE_ROOT: "fb-f-sroot"}
+_DARK_STYLE = (
+    "<style>@media (prefers-color-scheme: dark){"
+    ".fretboard-svg .fb-s-ink{stroke:#e6edf3}.fretboard-svg .fb-s-string{stroke:#8b949e}"
+    ".fretboard-svg .fb-s-fret{stroke:#4b5563}.fretboard-svg .fb-f-ink{fill:#e6edf3}"
+    ".fretboard-svg .fb-f-root{fill:#d9532a}.fretboard-svg .fb-f-sroot{fill:#4f86c6}"
+    ".fretboard-svg .fb-f-label-inv{fill:#0d1117}}</style>"
+)
+
+
+def _cls(color: str, table: dict[str, str]) -> str:
+    return f' class="{table[color]}"' if color in table else ""
+
+
 def _dot_color(dot: Dot, scope: Fretboard | Layer, fb: Fretboard) -> str:
     colors = dict(scope.colors)
     if dot.label in colors:
@@ -127,7 +145,7 @@ def _dot_color(dot: Dot, scope: Fretboard | Layer, fb: Fretboard) -> str:
         return scope.color
     if "notes" in colors:
         return colors["notes"]
-    return "#a53c16" if dot.is_root else ("#294b72" if scope.root or fb.root else "#111827")
+    return _ROOT if dot.is_root else (_SCALE_ROOT if scope.root or fb.root else _INK)
 
 
 def _points(points: list[tuple[float, float]]) -> str:
@@ -198,6 +216,7 @@ def to_svg(fb: Fretboard) -> str:
         f'viewBox="0 0 {layout.width} {layout.height}" width="{layout.width}" '
         f'height="{layout.height}" role="img" '
         f'aria-labelledby="fretboard-{digest}-title fretboard-{digest}-desc">',
+        _DARK_STYLE,
         f'<title id="fretboard-{digest}-title">{html.escape(fb.title or "Fretboard diagram")}'
         "</title>",
         f'<desc id="fretboard-{digest}-desc">{html.escape(describe(fb))}</desc>',
@@ -212,13 +231,17 @@ def to_svg(fb: Fretboard) -> str:
     ) -> None:
         out.append(
             f'<line x1="{a[0]:.1f}" y1="{a[1]:.1f}" x2="{b[0]:.1f}" '
-            f'y2="{b[1]:.1f}" stroke="{color}" stroke-width="{width}"{extra}/>'
+            f'y2="{b[1]:.1f}" stroke="{color}" stroke-width="{width}"'
+            f"{_cls(color, _STROKE_CLASS)}{extra}/>"
         )
 
-    def text(x: float, y: float, label: str, color: str = "#111827", size: int = 11) -> None:
+    def text(
+        x: float, y: float, label: str, color: str = _INK, size: int = 11, cls: str | None = None
+    ) -> None:
+        klass = _cls(color, _FILL_CLASS) if cls is None else (f' class="{cls}"' if cls else "")
         out.append(
             f'<text x="{x:.1f}" y="{y:.1f}" text-anchor="middle" '
-            f'font-family="sans-serif" font-size="{size}" fill="{color}">'
+            f'font-family="sans-serif" font-size="{size}"{klass} fill="{color}">'
             f"{html.escape(label)}</text>"
         )
 
@@ -260,7 +283,7 @@ def to_svg(fb: Fretboard) -> str:
         x, y = layout.at(s, -0.32)
         out.append(
             f'<circle cx="{x:.1f}" cy="{y:.1f}" r="5" fill="none" '
-            'stroke="#111827" stroke-width="1.8"/>'
+            f'stroke="{_INK}" stroke-width="1.8" class="fb-s-ink"/>'
         )
     for s in sorted(fb.mute_strings):
         x, y = layout.at(s, -0.32)
@@ -291,10 +314,22 @@ def to_svg(fb: Fretboard) -> str:
                 continue
             x, y = layout.note((dot.string, dot.fret))
             fill = _dot_color(dot, scope, fb)
-            out.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{DOT_RADIUS}" fill="{fill}"/>')
+            out.append(
+                f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{DOT_RADIUS}" fill="{fill}"'
+                f"{_cls(fill, _FILL_CLASS)}/>"
+            )
             if dot.label:
                 # Pick the label colour with the better contrast against the fill.
-                text(x, y + 4, dot.label, "#111827" if _label_is_dark(fill) else "#ffffff")
+                if _label_is_dark(fill):
+                    text(x, y + 4, dot.label, _INK, cls="")
+                else:
+                    text(
+                        x,
+                        y + 4,
+                        dot.label,
+                        "#ffffff",
+                        cls="fb-f-label-inv" if fill == _INK else "",
+                    )
         if isinstance(scope, Layer):
             out.append("</g>")
     out.append("</svg>")

@@ -116,3 +116,46 @@ def test_nested_statements_roundtrip():
     normalized = render_mathmark(source, output_format="markdown")
     assert normalized.startswith(":::: theorem")
     assert create_mathmark_parser().render(normalized) == output
+
+
+@pytest.mark.parametrize(
+    "info, body",
+    [
+        (
+            'chess {#fig-x caption="Cap"}',
+            "fen: rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+        ),
+        (
+            'chess caption="Cap" {#fig-x}',
+            "fen: rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+        ),
+        ('fretboard {#fig-x caption="Cap"}', "chord: C\nshape: x32010"),
+        ('fretboard caption="Cap" {#fig-x}', "chord: C\nshape: x32010"),
+        ('fretboard title="Cap" {#fig-x}', "chord: C\nshape: x32010"),
+    ],
+)
+def test_fence_caption_and_id_work_inside_and_outside_braces(info, body):
+    output = create_mathmark_parser().render(f"```{info}\n{body}\n```\n\n[[#fig-x]]\n")
+    assert 'id="fig-x"' in output
+    assert "Cap" in output
+    assert "missing-ref" not in output
+
+
+def test_visual_extensions_follow_the_dark_colour_scheme():
+    from pathlib import Path
+
+    import mathmark
+
+    fretboard = create_mathmark_parser().render("```fretboard\nchord: C\nshape: x32010\n```\n")
+    assert "prefers-color-scheme: dark" in fretboard
+    assert 'class="fb-s-string"' in fretboard and 'class="fb-f-ink"' in fretboard
+
+    block = '```eng-block\nr: input\nG: tf "Plant" = 1/(s+1)\ny: output\nr -> G -> y\n```\n'
+    engdiag = create_mathmark_parser().render(block)
+    assert "Canvas))" in engdiag  # the box fill falls back to the page background, not white
+
+    renderers = Path(mathmark.__file__).parent / "renderers"
+    assert "prefers-color-scheme" in (renderers / "css" / "default.css").read_text("utf8")
+    assert "color-scheme: light dark" in (renderers / "css" / "default.css").read_text("utf8")
+    assert "mainGlyphColor" in (renderers / "js" / "mm-media.js").read_text("utf8")
+    assert "prefers-color-scheme: dark" in (renderers / "js" / "mm-visuals.css").read_text("utf8")

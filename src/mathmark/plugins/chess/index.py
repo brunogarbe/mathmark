@@ -355,7 +355,7 @@ def _parse_info(info: str, names: Sequence[str]) -> tuple[str, dict[str, str], s
     stripped = info.strip()
     attr_block: str | None = None
     m = _TRAILING_ATTR_RE.search(stripped)
-    if m and any(t.startswith(("#", ".")) for t in m.group(1).split()):
+    if m:
         attr_block = m.group(1)
         stripped = stripped[: m.start()].strip()
     try:
@@ -369,6 +369,15 @@ def _parse_info(info: str, names: Sequence[str]) -> tuple[str, dict[str, str], s
         if "=" in part:
             key, value = part.split("=", 1)
             options[key.strip()] = value.strip()
+    if attr_block:  # `{#id caption="x"}` takes the same key=value options as the bare form
+        try:
+            braced = shlex.split(attr_block)
+        except ValueError:
+            braced = attr_block.split()
+        for part in braced:
+            if "=" in part and not part.startswith(("#", ".")):
+                key, value = part.split("=", 1)
+                options.setdefault(key.strip(), value.strip())
     return parts[0], options, attr_block
 
 
@@ -421,13 +430,17 @@ def chess_plugin(
                 continue
             token.type = "chess_board"
             token.tag = "figure"
-            if attr_block:
-                for part in attr_block.split():
-                    if part.startswith("#") and len(part) > 1:
-                        token.attrSet("id", part[1:])
-                    elif part.startswith(".") and len(part) > 1:
-                        token.attrJoin("class", part[1:])
             try:
+                if attr_block:
+                    try:
+                        marks = shlex.split(attr_block)
+                    except ValueError as exc:
+                        raise ChessError(f"Invalid fence option quoting: {attr_block!r}") from exc
+                    for part in marks:
+                        if part.startswith("#") and len(part) > 1:
+                            token.attrSet("id", part[1:])
+                        elif part.startswith(".") and len(part) > 1:
+                            token.attrJoin("class", part[1:])
                 diagram = parse_chess(
                     token.content,
                     "pgn" if name == "pgn" else "chess",

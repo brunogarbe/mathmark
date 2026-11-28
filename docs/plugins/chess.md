@@ -29,6 +29,8 @@ orientation: black
 
 Properties go one per line as `name: value` at the top of the block (names are case-insensitive; they can also be
 given in the info string: ```` ```chess size=300 theme=blue {#id .class} ````). Properties in the block win.
+Options also work inside braces without an ID or class, such as
+```` ```chess {caption="Position #1"} ````. `#` and `.` inside quoted captions are literal text.
 
 | Property | Blocks | Meaning |
 | --- | --- | --- |

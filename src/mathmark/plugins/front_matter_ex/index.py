@@ -42,7 +42,13 @@ def _parse_inline_fields(state: StateCore, data: dict[str, Any]) -> None:
         value = data.get(key)
         if not isinstance(value, str) or not value.strip():
             continue
-        sub_env: dict[str, Any] = {}
+        # Share lookup data, not mutable counters or citation tracking. Forward
+        # cross-references are resolved again after the document's targets exist.
+        sub_env: dict[str, Any] = {
+            name: dict(state.env[name])
+            for name in ("front_matter", "bibliography", "references", "mathmark_references")
+            if isinstance(state.env.get(name), dict)
+        }
         parsed = state.md.parseInline(value.strip(), sub_env)
         children = parsed[0].children if parsed and parsed[0].children else []
         tokens[key] = children

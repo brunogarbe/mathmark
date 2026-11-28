@@ -102,7 +102,7 @@ standard six-string tuning. Supply explicit labels for other instruments.
 
 | Property | Meaning / default |
 | --- | --- |
-| `title` | Optional caption; defaults to a symbolic chord name. |
+| `title` | Optional caption; defaults to a symbolic chord name. In the fence line `caption=` is accepted as an alias, and `key=value` options also work inside `{...}`. |
 | `strings` | 6, or inferred from `shape` / legacy numeric `chord`; 1–12. |
 | `frets` | Inclusive absolute range: `5..8` or `5-8`; a single `5` means `5..8`. No fret may exceed 48. |
 | `root` | Pitch class such as `A`, `Bb`, `F#`; optional. |

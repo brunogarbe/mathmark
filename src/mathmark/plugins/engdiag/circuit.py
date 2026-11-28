@@ -572,12 +572,21 @@ def _source(sc: Scene, el: El, mid: float) -> None:
         sc.text(el.P(mid + 7.5, 0), "−", size=12, fill=role)
 
 
+#: Distance from the op-amp output to the base of its triangle (the input pins are 64 away).
+OPAMP_BASE = 46.0
+
+
 def draw_multi_pin(sc: Scene, el: El) -> None:
     role = el.role
     if _is_opamp(el):
-        sc.poly([el.P(0, 0), el.P(-64, 34), el.P(-64, -34)], stroke=role, fill="bg")
-        sc.text(el.P(-54, 18), "−", size=13, fill=role)
-        sc.text(el.P(-54, -18), "+", size=13, fill=role)
+        # The input pins sit on the wiring grid, a lead away from the triangle's base.
+        for y in (-18, 18):
+            sc.line(el.P(-64, y), el.P(-OPAMP_BASE, y), stroke=role)
+        sc.poly(
+            [el.P(0, 0), el.P(-OPAMP_BASE, 30), el.P(-OPAMP_BASE, -30)], stroke=role, fill="bg"
+        )
+        sc.text(el.P(-OPAMP_BASE + 9, 18), "−", size=13, fill=role)
+        sc.text(el.P(-OPAMP_BASE + 9, -18), "+", size=13, fill=role)
         return
     if el.kind == "Q":
         sc.line(el.P(0, 0), el.P(22, 0), stroke=role)
@@ -952,6 +961,8 @@ def _ground_spot(elements: list[El], ground: list[str], pos: dict[str, Point]) -
     if len(ground) >= 2:
         for e in elements:
             if e.kind == "W" and {e.nodes[0], e.nodes[1]} <= set(ground):
+                if e.length > 0.5:  # on the drawn wire, not on the diagonal between its nodes
+                    return lerp(e.P(0), e.P(e.length), 0.5)
                 return lerp(pos[e.nodes[0]], pos[e.nodes[1]], 0.5)
     lowest = max(ground, key=lambda n: (pos[n][1], -pos[n][0]))
     return pos[lowest]

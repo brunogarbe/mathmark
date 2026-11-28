@@ -55,8 +55,10 @@ Quote such values in YAML because `$` and `*` are otherwise easy to misread. Raw
 | LaTeX | `\title{... \\ \large subtitle}` and an `abstract` environment, with math converted to LaTeX. |
 | Plain text | Title as plain text, math as its source. |
 
-The nested parse uses its own `env`, so math in the header does not consume equation numbers or add
-citations. Results are stored in `env["front_matter_rendered"]` (field to HTML) and
+The nested parse uses its own counters and citation tracking, with copies of the document's lookup
+data, so math in the header does not consume equation numbers or add citations. Forward
+cross-references are resolved after the body targets have been collected. Results are stored in
+`env["front_matter_rendered"]` (field to HTML) and
 `env["front_matter_tokens"]` (field to inline tokens). Fields the plugin handles are listed in
 `INLINE_FIELDS`. Author names and affiliations are still plain text.
 

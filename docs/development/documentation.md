@@ -1,6 +1,6 @@
 # Building the documentation
 
-The manual uses Sphinx, MyST Markdown and Furo. Documentation dependencies are
+The manual uses Sphinx, MyST Markdown and Shibuya. Documentation dependencies are
 separate from the package's runtime dependencies:
 
 ```powershell

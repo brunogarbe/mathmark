@@ -30,10 +30,8 @@ def _parse_info_options(info: str, names: Sequence[str]) -> tuple[dict[str, str]
     attr_block: str | None = None
     m_attr = _TRAILING_ATTR_RE.search(stripped)
     if m_attr:
-        candidate = m_attr.group(1)
-        if any(tok.startswith(("#", ".")) for tok in candidate.split()):
-            attr_block = candidate
-            stripped = stripped[: m_attr.start()].strip()
+        attr_block = m_attr.group(1)
+        stripped = stripped[: m_attr.start()].strip()
 
     try:
         parts = shlex.split(stripped)
@@ -43,12 +41,21 @@ def _parse_info_options(info: str, names: Sequence[str]) -> tuple[dict[str, str]
     if not parts or parts[0] not in names:
         return {}, None
 
+    if attr_block:  # `{#id title="x"}` takes the same key=value options as the bare form
+        try:
+            braced = shlex.split(attr_block)
+        except ValueError as exc:
+            raise FretboardError(f"Invalid fence option quoting: {attr_block!r}") from exc
+        parts += [w for w in braced if "=" in w and not w.startswith(("#", "."))]
+
     opts: dict[str, str] = {}
     for part in parts[1:]:
         if "=" not in part:
             raise FretboardError(f"Expected key=value fence option, got {part!r}")
         k, v = part.split("=", 1)
         key = option_key(k.strip())  # `e` and `E` are different strings, other names are folded
+        if key == "caption":
+            key = "title"  # the caption of a diagram is its `title`
         if key in opts:
             raise FretboardError(f"Duplicate fence option: {key!r}")
         opts[key] = v.strip()
@@ -96,7 +103,7 @@ def fretboard_plugin(
             try:
                 opts, attr_block = _parse_info_options(token.info, names)
                 if attr_block:
-                    for part in attr_block.split():
+                    for part in shlex.split(attr_block):
                         if part.startswith("#") and len(part) > 1:
                             token.attrSet("id", part[1:])
                         elif part.startswith(".") and len(part) > 1:

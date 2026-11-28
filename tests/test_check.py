@@ -207,3 +207,17 @@ def test_bundled_examples_have_no_errors(name: str) -> None:
         if d.severity == "error"
     ]
     assert errors == []
+
+
+def test_inline_content_keeps_markup_and_ids_in_code_spans_are_not_duplicates():
+    from mathmark import create_mathmark_parser
+
+    tokens = create_mathmark_parser().parse("Some *emph* and `code` and [l](http://x)\n")
+    assert [t.content for t in tokens if t.type == "inline"] == [
+        "Some *emph* and `code` and [l](http://x)"
+    ]
+    source = (
+        "---\ntitle: t\n---\n\nUse `{#a}` and `{#a}`.\n\n"
+        "| a |\n| - |\n| `::: poem` |\n\n```latex\nx\n```\n"
+    )
+    assert check_source(source) == []

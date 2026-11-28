@@ -49,3 +49,6 @@ poems do not receive figure or theorem numbers.
 HTML links as above; plain text prints the resolved label and Markdown emits a
 local link. LaTeX and Typst use native reference syntax for numbered targets and
 named hyperlinks for poems.
+
+Exported equations and diagrams retain their target IDs. In Markdown, fretboards and engineering
+diagrams become SVG images with `{#id}` attributes, so the generated local links still reach them.

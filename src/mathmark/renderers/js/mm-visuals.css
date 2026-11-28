@@ -50,7 +50,10 @@ figure.mm-media audio-skin { display: block; width: 100%; }
 .mm-media-print img, .mm-score-fallback img { max-width: 100%; height: auto; }
 .mm-media-link, .mm-media-status { font-size: .9rem; }
 .mm-media-status { color: var(--mm-error, #b42318); }
-.mm-score-host { overflow: auto; max-width: 100%; text-align: left; background: white; color: #111; }
+.mm-score-host { overflow: auto; max-width: 100%; text-align: left; background: var(--mm-bg, #fff); color: var(--mm-text, #111); }
+@media (prefers-color-scheme: dark) {
+  .mm-score-host { background: var(--mm-bg, #0d1117); color: var(--mm-text, #e6edf3); }
+}
 .mm-score-fallback pre { overflow: auto; text-align: left; }
 .mm-score-live > .mm-score-fallback { display: none; }
 .mm-score-toolbar { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin-bottom: .6rem; }
@@ -60,6 +63,7 @@ figure.mm-media audio-skin { display: block; width: 100%; }
 .mm-score-host .at-selection div { background: rgba(59,130,246,.2); }
 .mm-score-host .at-highlight * { fill: #2563eb; stroke: #2563eb; }
 @media print {
+  .mm-score-host { background: #fff; color: #111; }
   figure.mm-media audio, figure.mm-media video, figure.mm-media audio-player,
   figure.mm-media video-player, .mm-score-toolbar, .mm-media-status { display: none; }
   .mm-media-print { display: block; }

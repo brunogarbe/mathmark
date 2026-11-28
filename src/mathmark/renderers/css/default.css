@@ -21,6 +21,7 @@
 
 /* == 1. Palette and fonts ============================================================ */
 :root {
+  color-scheme: light dark;       /* system colours (Canvas, form controls) follow the OS */
   --mm-bg: #ffffff;              /* article background */
   --mm-page: #f6f7f9;            /* page background behind the article */
   --mm-text: #1f2328;            /* body text */
@@ -283,7 +284,8 @@ caption { caption-side: bottom; padding: .4rem; font-size: .9em; color: var(--mm
 figure { margin: 1.5rem 0; text-align: center; }
 figure svg, figure img { max-width: 100%; height: auto; }
 figcaption { margin-top: .5rem; font-size: .9em; color: var(--mm-caption-color); }
-figure.fretboard svg, figure.chess > svg.chess-svg { background: #fff; border-radius: 6px; }
+figure.chess > svg.chess-svg { background: #fff; border-radius: 6px; }
+figure.fretboard svg { border-radius: 6px; }  /* the drawing follows the colour scheme itself */
 
 .chess-moves {
   max-width: 28rem;

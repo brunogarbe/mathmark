@@ -90,13 +90,20 @@ def _block(state: StateBlock, start: int, end: int, silent: bool) -> bool:
             in_stanza = True
         indent = len(line) - len(line.lstrip(" "))
         push(
-            "poem_line_open", "div", 1,
+            "poem_line_open",
+            "div",
+            1,
             attrs={"class": "poem-line", "style": f"--poem-indent: {indent}ch"},
             meta={"indent": indent},
         )
         push(
-            "inline", "", 0, content=line[indent:], children=[],
-            map=[number, number + 1], meta={"poem_role": "line"},
+            "inline",
+            "",
+            0,
+            content=line[indent:],
+            children=[],
+            map=[number, number + 1],
+            meta={"poem_role": "line"},
         )
         push("poem_line_close", "div", -1)
     if in_stanza:
@@ -106,8 +113,13 @@ def _block(state: StateBlock, start: int, end: int, silent: bool) -> bool:
         push("poem_author", "span", 0, meta={"poem": opening.meta})
         if citation:
             push(
-                "inline", "", 0, content=citation, children=[],
-                map=[start, start + 1], meta={"poem_role": "citation"},
+                "inline",
+                "",
+                0,
+                content=citation,
+                children=[],
+                map=[start, start + 1],
+                meta={"poem_role": "citation"},
             )
         push("poem_attribution_close", "p", -1)
     push("poem_close", "div", -1, markup=marker)
@@ -131,8 +143,11 @@ def _authors(state: StateCore) -> None:
             for person in fields.get("author", "").split(" and "):
                 parts = [part.strip() for part in person.split(",")]
                 # BibTeX: Last, First; or Last, Jr, First.
-                people.append(" ".join(parts[-1:] + parts[:1] + parts[1:-1]) if len(parts) > 1
-                              else person.strip())
+                people.append(
+                    " ".join(parts[-1:] + parts[:1] + parts[1:-1])
+                    if len(parts) > 1
+                    else person.strip()
+                )
             author = ", ".join(person for person in people if person)
         token.content = author
 

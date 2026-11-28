@@ -423,12 +423,16 @@ defined in an earlier `eng-block` (`of:`) is not available; repeat the transfer 
 ```python
 from mathmark.plugins.engdiag import draw, parse_engdiag, quantity, to_svg, to_tikz
 
-d = parse_engdiag("```eng-circuit\nV1 1 0 dc 5; down\nR1 1 2 1k; right\nW 2 0; down")
+d = parse_engdiag("```eng-circuit\nV1 1 0 dc 5; down\nR1 1 2 1k; right\nW 2 0; down\n```")
 d.svg          # inline SVG (themeable); d.svg_file is a stand-alone file with fixed colours
 d.tikz         # the tikzpicture
 d.diagram.summary, d.diagram.results, d.diagram.notes
 quantity("4.7uF", "capacitance").value   # 4.7e-06
 ```
+
+`parse_engdiag` accepts backtick or tilde fences. The legacy `eng-circuit\n...` form
+and `parse_engdiag(body, dialect="circuit")` also work. Exported SVG filenames hash the
+rendered drawing, so blocks with different fence options cannot overwrite each other's assets.
 
 `engdiag_plugin(md, output_dir=..., strict=False, inline_svg=True)` registers the fences on a `MarkdownIt`
 instance (`strict=True` raises `EngDiagError` instead of drawing an error box). Tokens are `eng_diagram`;

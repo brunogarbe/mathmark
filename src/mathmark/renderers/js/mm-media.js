@@ -185,7 +185,31 @@
           settings.core.scriptFile = "data:application/javascript;base64," + config.score.worker;
         }
       }
+      // The score is drawn with a fixed ink colour, so follow the colour scheme by hand:
+      // light glyphs on the page background in a dark scheme, alphaTab's own colours otherwise.
+      var darkQuery = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
+      var printQuery = window.matchMedia ? window.matchMedia("print") : null;
+      var inkFor = function () {
+        var dark = darkQuery && darkQuery.matches && !(printQuery && printQuery.matches);
+        var ink = dark ? {main: "#e6edf3", secondary: "#9198a1", line: "#6e7681"}
+          : {main: "#000000", secondary: "#a6a6a6", line: "#a5a5a5"};
+        var res = settings.display.resources;
+        var color = function (value) { return at.model.Color.fromJson(value); };
+        res.mainGlyphColor = color(ink.main);
+        res.scoreInfoColor = color(ink.main);
+        res.secondaryGlyphColor = color(ink.secondary);
+        res.barNumberColor = color(ink.secondary);
+        res.staffLineColor = color(ink.line);
+        res.barSeparatorColor = color(ink.main);
+      };
+      inkFor();
       var api = new at.AlphaTabApi(host, settings);
+      var repaint = function () { inkFor(); api.updateSettings(); api.render(); };
+      [darkQuery, printQuery].forEach(function (query) {
+        if (!query || !query.addEventListener) return;
+        query.addEventListener("change", repaint);
+        cleanups.push(function () { query.removeEventListener("change", repaint); });
+      });
       if (localFile && spec.playback === "synth") {
         // playerReady waits for both MIDI and the SoundFont, so load bytes on synth readiness.
         var loadSoundFont = function () { api.loadSoundFont(bytes(config.score.soundFont)); };

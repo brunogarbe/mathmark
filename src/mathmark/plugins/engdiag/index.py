@@ -116,16 +116,24 @@ def draw(
         )
     )
     tikz = to_tikz(scene, theme=file_theme)
-    digest = hashlib.sha1((dialect + content).encode()).hexdigest()[:10]
+    # Hash the actual exported drawing, including fence overrides and SVG IDs.
+    digest = hashlib.sha1(svg_file.encode()).hexdigest()[:10]
     stem = re.sub(r"[^A-Za-z0-9_-]", "-", header.id) if header.id else f"engdiag-{dialect}"
     return EngDiagram(dialect, header, diagram, svg, svg_file, tikz, f"{stem}-{digest}.svg", uid)
 
 
 def parse_engdiag(source: str, dialect: str | None = None) -> EngDiagram:
-    """Draw *source*; with *dialect* ``None`` it must be a complete ``eng-circuit``-style fence."""
+    """Draw a body with *dialect*, or a fence (also accepting the legacy name/body form)."""
     if dialect is None:
-        first, _, rest = source.partition("\n")
-        parsed = parse_info(first.strip().strip("`~").strip())
+        first, _, rest = source.lstrip("\r\n").partition("\n")
+        if re.match(r"^ {0,3}(`{3,}|~{3,})", first):
+            tokens = MarkdownIt("commonmark").parse(source)
+            if len(tokens) != 1 or tokens[0].type != "fence":
+                raise EngDiagError("provide one engineering diagram fence")
+            info, rest = tokens[0].info, tokens[0].content
+        else:
+            info = first.strip()
+        parsed = parse_info(info)
         if parsed is None:
             raise EngDiagError("start with the fence name, for example `eng-circuit`")
         dialect, options = parsed[0], parsed[1]
@@ -260,7 +268,8 @@ def render_other(fmt: str, tok: Token, env: MutableMapping[str, Any]) -> str:
     if fmt == "markdown":
         _assets(env)[d.filename] = d.svg_file
         alt = (textfmt.plain(label) or TITLES[d.dialect]).replace("[", "(").replace("]", ")")
-        return f"![{alt}]({d.filename})"
+        tag = f"{{#{ident}}}" if ident and re.fullmatch(r"[\w.:-]+", ident) else ""
+        return f"![{alt}]({d.filename}){tag}"
     if fmt == "latex":
         body = d.tikz
         if not label and not ident:
@@ -268,6 +277,8 @@ def render_other(fmt: str, tok: Token, env: MutableMapping[str, Any]) -> str:
         lines = ["\\begin{figure}[htbp]", "\\centering", body]
         if label:
             lines.append(f"\\caption{{{_tex_caption(label)}}}")
+        elif ident:
+            lines.append("\\refstepcounter{figure}")
         if ident and re.fullmatch(r"[\w.:-]+", ident):
             lines.append(f"\\label{{{ident}}}")
         lines.append("\\end{figure}")

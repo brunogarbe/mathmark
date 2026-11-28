@@ -53,7 +53,7 @@ _EXTENSION_FENCES = (
     *(f"eng-{d}" for d in _ENG_DIALECTS),
 )
 # Valid code languages that also resemble an extension name in the typo heuristic.
-_CODE_FENCES_NEAR_EXTENSIONS = frozenset({"asm", "csh", "css"})
+_CODE_FENCES_NEAR_EXTENSIONS = frozenset({"asm", "csh", "css", "latex", "tex"})
 _URL_RE = re.compile(r"^(?:[a-z][a-z0-9+.-]*:|//|#)", re.IGNORECASE)
 
 
@@ -271,6 +271,7 @@ def _include_line(source: str, message: str, fallback: int | None) -> int | None
 
 _ATTR_ID_RE = re.compile(r"\{[^{}\n]*?#([A-Za-z_][\w:.-]*)[^{}\n]*\}")
 _FENCE_RE = re.compile(r"^\s{0,3}(`{3,}|~{3,})(.*)$")
+_CODE_SPAN_RE = re.compile(r"(?<!`)(?P<ticks>`+)(?!`)(.+?)(?<!`)(?P=ticks)(?!`)")
 
 
 def _rename_duplicate_ids(source: str, report: Any) -> str:
@@ -299,7 +300,15 @@ def _rename_duplicate_ids(source: str, report: Any) -> str:
             fence = None
         if not in_body:  # ids on a fence's opening line count, its body does not
 
-            def rename(match: re.Match[str], number: int = number) -> str:
+            spans = [m.span() for m in _CODE_SPAN_RE.finditer(text)] if not opening else []
+
+            def rename(
+                match: re.Match[str],
+                number: int = number,
+                spans: list[tuple[int, int]] = spans,
+            ) -> str:
+                if any(a <= match.start() < b for a, b in spans):
+                    return match.group(0)  # an id shown inside a code span is documentation
                 name = match.group(1)
                 if name not in seen:
                     seen[name] = number

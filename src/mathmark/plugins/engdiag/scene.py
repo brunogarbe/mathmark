@@ -410,7 +410,7 @@ class _Paint:
         if role == "fg":
             return "currentColor"
         if role == "bg":
-            return "Canvas"
+            return "var(--eng-bg, var(--mm-bg, Canvas))"
         if role == "faint":
             return "var(--eng-faint, color-mix(in srgb, currentColor 14%, transparent))"
         return f"var(--eng-{role}, {self.pal[role]})"
