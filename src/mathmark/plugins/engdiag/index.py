@@ -84,15 +84,30 @@ class EngDiagram:
 
 
 def draw(
-    dialect: str, content: str, options: dict[str, str] | None = None, uid: str = "eng"
+    dialect: str,
+    content: str,
+    options: dict[str, str] | None = None,
+    uid: str = "eng",
+    base_dir: str | Path | None = None,
 ) -> EngDiagram:
-    """Parse and draw one block; raise :class:`~mathmark.plugins.engdiag.EngDiagError` on error."""
+    """Parse and draw one block; raise :class:`~mathmark.plugins.engdiag.EngDiagError` on error.
+
+    *base_dir* is the folder a ``spice:`` netlist file of an ``eng-circuit`` block is read from
+    (nothing outside it is ever read); it defaults to the current folder.
+    """
     check_dialect(dialect)
     module = DIALECTS[dialect]
     raw, body, offset = split_header(content)
     header = build_header(raw, options or {}, keys=module.KEYS, shows=module.SHOWS)
+    if dialect != "circuit":
+        for key in ("spice", "subckt"):
+            if key in header.extra:
+                raise EngDiagError(f"`{key}` is a header key of eng-circuit only")
     try:
-        diagram = module.build(header, body)
+        if dialect == "circuit":
+            diagram = module.build(header, body, base_dir)
+        else:
+            diagram = module.build(header, body)
     except EngDiagError as exc:
         raise EngDiagError(exc.message, exc.line + offset if exc.line else None) from None
     except DiagramTooLarge as exc:
@@ -122,8 +137,13 @@ def draw(
     return EngDiagram(dialect, header, diagram, svg, svg_file, tikz, f"{stem}-{digest}.svg", uid)
 
 
-def parse_engdiag(source: str, dialect: str | None = None) -> EngDiagram:
-    """Draw a body with *dialect*, or a fence (also accepting the legacy name/body form)."""
+def parse_engdiag(
+    source: str, dialect: str | None = None, base_dir: str | Path | None = None
+) -> EngDiagram:
+    """Draw a body with *dialect*, or a fence (also accepting the legacy name/body form).
+
+    *base_dir* is where a ``spice:`` netlist file is looked for (see :func:`draw`).
+    """
     if dialect is None:
         first, _, rest = source.lstrip("\r\n").partition("\n")
         if re.match(r"^ {0,3}(`{3,}|~{3,})", first):
@@ -137,8 +157,8 @@ def parse_engdiag(source: str, dialect: str | None = None) -> EngDiagram:
         if parsed is None:
             raise EngDiagError("start with the fence name, for example `eng-circuit`")
         dialect, options = parsed[0], parsed[1]
-        return draw(dialect, rest, options)
-    return draw(dialect, source)
+        return draw(dialect, rest, options, base_dir=base_dir)
+    return draw(dialect, source, base_dir=base_dir)
 
 
 def _assets(env: MutableMapping[str, Any]) -> dict[str, str]:
@@ -181,7 +201,7 @@ def engdiag_plugin(
                         token.attrJoin("class", mark[1:])
                 count = env["engdiag_count"] = env.get("engdiag_count", 0) + 1
                 uid = f"eng{count}{hashlib.sha1(token.content.encode()).hexdigest()[:5]}"
-                drawn = draw(dialect, token.content, options, uid)
+                drawn = draw(dialect, token.content, options, uid, env.get("base_dir"))
             except EngDiagError as exc:
                 if strict:
                     raise

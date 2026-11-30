@@ -40,7 +40,7 @@ Each feature in MathMark is implemented as an isolated, stateless `markdown-it-p
     [maps](docs/plugins/map.md), [video](docs/plugins/video.md) and [model notes](docs/plugins/visuals.md#model).
 14. **`engdiag_plugin`** (`mathmark.plugins.engdiag`): [engineering diagrams](docs/plugins/engdiag.md) in
     `eng-<dialect>` fences with a shared header and units-checked quantities: `eng-circuit` (lcapy-style
-    netlists), `eng-logic`, `eng-timing` (WaveDrom WaveJSON), `eng-block` (control, DSP and communication
+    netlists, and SPICE files drawn with an automatic layout), `eng-logic`, `eng-timing` (WaveDrom WaveJSON), `eng-block` (control, DSP and communication
     blocks), `eng-mech` (lumped mass-spring-damper and rotational systems), `eng-fbd` (free-body and kinetic
     diagrams), `eng-optics` (paraxial, sequential and laser-bench layouts), `eng-beam` (beams, frames and
     trusses with shear, moment and deflection diagrams) and `eng-plot` (Bode, step, root-locus, Nyquist,

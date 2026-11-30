@@ -21,9 +21,23 @@ line_numbers = false        # true numbers the lines of every code block (a bloc
 [visual]                    # plots, 3D models, maps, video, audio, music scores
 css = "visual.css"
 
-[chess]
+[chess]                     # a block's own properties (`size: 300`, `layout: side`, ...) win
 css = "chess.css"
-board = "brown"            # board colours: brown, blue, green, purple, ic
+board = "blue"              # board colours: brown, blue, green, purple, ic
+size = 360                  # board width in pixels, 150 to 600
+coordinates = true          # file and rank labels on the board
+movelist = true             # show the moves of a game
+layout = "bottom"           # where the moves go: "bottom" (under the board) or "side" (to its right)
+moves_width = 220           # width of the move column in the "side" layout, in pixels
+viewer = true               # boards with moves become interactive (steps, autoplay) in HTML pages
+# the next options only affect the interactive viewer
+piece_style = "merida"      # merida, wikipedia, alpha, uscf, case, condal, maya, leipzig, beyer
+notation = "short"          # "short" (Nf3) or "long" (Ng1-f3)
+notation_layout = "auto"    # "inline" (moves run on), "list" (one pair per row) or "auto" (a list
+                            # in the "side" layout, running text under the board)
+figurine = "none"           # piece symbols in the moves: none, alpha, merida, berlin, noto, cachess
+show_result = false         # show the result (1-0, ...) after the last move
+autoplay = 700              # milliseconds between moves when playing, 100 to 5000
 
 [fretboard]
 css = "fretboard.css"

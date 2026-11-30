@@ -35,7 +35,11 @@ prism = "github"            # colours of code. github follows the page (light an
 css = "visual.css"
 [chess]
 css = "chess.css"
-board = "brown"             # board colours: brown, blue, green, purple, ic
+board = "blue"              # board colours: brown, blue, green, purple, ic
+size = 360                  # board width in pixels
+layout = "bottom"           # the moves under the board ("bottom") or beside it ("side")
+# ... and coordinates, movelist, moves_width, viewer, piece_style, notation, notation_layout,
+# figurine, show_result, autoplay: see plugins/chess.md
 [fretboard]
 css = "fretboard.css"
 [engdiag]
@@ -52,7 +56,7 @@ css = "poetry.css"
 | `[base] mathjax_font` | The MathJax 4 font for equations (`default` is MathJax's own). The front-matter key `mathjax_font` still overrides it for one document. |
 | `[code] css`, `[code] prism`, `[code] line_numbers` | Layout of the code block bar; the Prism colour scheme (front matter `highlight_theme:` and `--highlight-theme` override it); `true` numbers the lines of every code block (a block's `numbers=` and the front-matter key `code_line_numbers` override it). |
 | `[visual]`, `[fretboard]`, `[engdiag]`, `[poetry]`: `css` | The layout sheet of that extension. |
-| `[chess] css`, `[chess] board` | Layout of chess boards; the default board colours (a `theme:` property in a chess block overrides it). |
+| `[chess] css`, `board`, `size`, `coordinates`, `movelist`, `layout`, `moves_width`, `viewer`, `piece_style`, `notation`, `notation_layout`, `figurine`, `show_result`, `autoplay` | Layout of chess boards and their defaults: colours, size, labels, whether the moves go under (`bottom`) or beside (`side`) the board, and the options of the interactive viewer. A property in a chess block overrides each one. All of them are in [chess](plugins/chess.md#presentation-options-of-the-theme). |
 
 **The sheet of an extension is loaded only on pages that use the extension**, after the sheets of the page
 and before your `--css` files. A page with no code blocks does not get `code.css`.

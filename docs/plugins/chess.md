@@ -41,12 +41,13 @@ Options also work inside braces without an ID or class, such as
 | `lastMove` | chess | Shade two squares as the last move (`e2 e4`); automatic when `moves` is used. |
 | `initialMove` | both | Ply to show: `0` = start, `-1` = last (**default `-1`**). Also where the interactive viewer opens. |
 | `orientation` | both | `white` (default) or `black`. |
-| `size` | both | Board size in pixels, 150-600 (default 280). |
+| `size` | both | Board size in pixels, 150-600 (default 360, from the theme). |
 | `movable`, `drawable`, `variant: Chess960` | chess | Accepted for compatibility and ignored. |
 | `theme` | both | `brown` (default), `blue`, `green`, `purple`, `ic`. *Extension.* The default comes from `board` in the `[chess]` section of the [theme file](../themes.md#a-theme-file); the layout sheet is its `css` (`chess.css`). |
 | `coordinates` | both | Show file/rank labels (default `true`). *Extension.* |
 | `caption` | both | Caption text; PGN games default to `White – Black, Event, Site, Date (Result)`. *Extension.* |
-| `movelist` | both | Show the static move list under the board (default `true`). *Extension.* |
+| `movelist` | both | Show the move list (default `true`). *Extension.* |
+| `layout` | both | Where the moves go: `bottom` (under the board, default) or `side` (to its right, in a column that scrolls when the game is longer than the board). *Extension.* |
 | `viewer` | both | `false` keeps the block a static SVG with no JavaScript (default `true`). *Extension.* |
 
 PGN blocks take standard tags and movetext, and a `[FEN "..."]` tag sets the start position. Comments, variations and
@@ -54,9 +55,49 @@ NAGs are kept for the interactive viewer; the static SVG and move list show only
 or ambiguous moves and bad properties render a `chess-error` message (or raise `ChessError` with
 `chess_plugin(md, strict=True)`). Only the main line is checked for legality; the viewer reads variations itself.
 
-Plugin options: `chess_plugin(md, names=("chess", "pgn"), board_theme=None, size=280, coordinates=True,
-move_list_default=True, main_player_name=None, strict=False, viewer=True)`. `main_player_name` views games from
-Black's side when the `Black` tag matches. `viewer=False` turns the interactive viewer off for the whole document.
+Plugin options: `chess_plugin(md, names=("chess", "pgn"), board_theme=None, size=None, coordinates=None,
+move_list_default=None, main_player_name=None, strict=False, viewer=None, layout=None)`. `main_player_name` views
+games from Black's side when the `Black` tag matches. `viewer=False` turns the interactive viewer off for the whole
+document. An option left as `None` comes from the theme (next section); one you pass wins over the theme.
+
+## Presentation: options of the theme
+
+A board is a small card: the caption on top, the board, and the moves under it or beside it. The file and rank labels
+sit inside the edge squares, in the colour of the other square. The defaults for every board of a document live in
+the `[chess]` section of its [theme file](../themes.md#a-theme-file), so a theme can give all boards one look. A
+property in a block (`size: 300`, `layout: side`, `theme: green`, ...) always wins over the theme.
+
+```toml
+[chess]
+css = "chess.css"
+board = "blue"              # board colours: brown, blue, green, purple, ic
+size = 360                  # board width in pixels, 150 to 600
+coordinates = true          # file and rank labels on the board
+movelist = true             # show the moves of a game
+layout = "bottom"           # "bottom" (moves under the board) or "side" (to its right)
+moves_width = 220           # width of the move column in the "side" layout, in pixels
+viewer = true               # boards with moves become interactive in HTML pages
+# the next options only affect the interactive viewer
+piece_style = "merida"      # merida, wikipedia, alpha, uscf, case, condal, maya, leipzig, beyer
+notation = "short"          # "short" (Nf3) or "long" (Ng1-f3)
+notation_layout = "auto"    # "inline", "list" (one pair per row) or "auto" (list at the side)
+figurine = "none"           # piece symbols in the moves: none, alpha, merida, berlin, noto, cachess
+show_result = false         # show the result (1-0, ...) after the last move
+autoplay = 700              # milliseconds between moves when playing, 100 to 5000
+```
+
+| Option | Static board | Interactive viewer | Block property |
+| --- | --- | --- | --- |
+| `board` | yes | yes | `theme` |
+| `size`, `coordinates`, `movelist`, `layout`, `viewer` | yes | yes | `size`, `coordinates`, `movelist`, `layout`, `viewer` |
+| `moves_width` | yes | yes | |
+| `piece_style`, `notation`, `notation_layout`, `figurine`, `show_result`, `autoplay` | | yes | |
+
+The static board (also the fallback when scripts are off) uses the same card and layout, with one row per turn
+(number, White, Black); the current move is highlighted. On screens narrower than 600 px the `side` layout puts the
+moves under the board. Mistakes in the theme file are reported with the file and the key
+(`my.toml: [chess] layout 'left' is not one of bottom, side`). Any option can be changed from your own theme file;
+see [themes](../themes.md#create-a-new-theme).
 The Python API exposes `parse_chess`, `parse_pgn`, `Position` (FEN, legal moves, SAN), `render_svg` and
 `render_ascii`.
 
@@ -83,12 +124,13 @@ initialMove: 3
 - **How it is wired.** Each figure carries the game as `data-pgn` (plus `data-ply`, `data-theme`, `data-orientation`
   and `data-size`). A small script, `chess-viewer.js`, runs after `pgn-viewer.js`, creates a board for every
   `figure.chess[data-pgn]` and hides the static SVG and move list only once it has started. If the script is
-  blocked or fails, the static board stays visible.
+  blocked or fails, the static board stays visible. The figure also carries `data-layout`, `data-coordinates`,
+  `data-movelist` and a `data-options` JSON object with the viewer options of the theme.
 - **`chess` blocks.** The PGN is built from `fen` and `moves`. `arrows` and `squares` become `[%cal]` and `[%csl]`
   comments on the position shown (`initialMove`), so they appear when the viewer is on that ply.
 - **Blocks with no moves** (a single position) stay static; there is nothing to step through.
 - **Themes.** `brown`, `blue` and `green` map to the viewer's themes of the same name, `purple` to `zeit` and `ic`
-  to `falken`. The piece style is fixed (`merida`).
+  to `falken`. The piece style is `piece_style` in the theme (default `merida`).
 - **Files.** With the default inline CSS the two scripts (about 1 MB) are embedded in the page, only when it has a
   viewer board. With linked CSS (`-o file.html`, `--link-css`) the page links `js/pgn-viewer.js` and
   `js/chess-viewer.js`, and the CLI copies them, with the licence files, to a `js/` folder beside the output next to
@@ -98,9 +140,11 @@ initialMove: 3
   naming the library, and distributing such a page means distributing the library under the GPL. See
   [THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md). To publish with no third-party code, set `viewer: false`
   per block or `viewer=False` on the plugin.
-- **`default.css`.** The white background rule now applies only to the static board (`figure.chess > svg.chess-svg`),
-  because the viewer draws its own SVG layers inside the figure. Custom stylesheets that style `figure.chess svg`
-  will also hit those layers, so use `svg.chess-svg`.
+- **`chess.css`.** The layout sheet of the extension (listed in the `[chess]` section of every theme) styles the
+  card, the static board and the viewer's board, buttons and move list with the page colours, so it follows light
+  and dark mode (the viewer's own stylesheet sets black text). Its board rules apply only to the static board
+  (`figure.chess > svg.chess-svg`), because the viewer draws its own SVG layers inside the figure. Custom
+  stylesheets that style `figure.chess svg` will also hit those layers, so use `svg.chess-svg`.
 
 | Output | Rendering |
 | --- | --- |

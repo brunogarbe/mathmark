@@ -497,35 +497,3 @@ ref a {
     display: none;
   }
 }
-
-/* Chess plugin: board figure, caption, move list. */
-.chess {
-  margin: 1.5em auto;
-  text-align: center;
-  break-inside: avoid;
-}
-.chess .chess-svg {
-  display: block;
-  margin: 0 auto;
-}
-.chess figcaption {
-  margin-top: 0.4em;
-  font-size: 0.9em;
-  font-style: italic;
-}
-.chess-moves {
-  margin-top: 0.5em;
-  font-size: 0.9em;
-  text-align: left;
-}
-.chess-move-number {
-  opacity: 0.65;
-}
-.chess-current {
-  font-weight: bold;
-  text-decoration: underline;
-}
-.chess-error {
-  color: #b00020;
-  white-space: pre-wrap;
-}

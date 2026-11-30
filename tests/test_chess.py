@@ -268,7 +268,8 @@ def test_check_is_highlighted_and_orientation_flips():
 
 def test_html_figure_structure():
     html = render_mathmark("```chess\nmoves: e4 e5\n```\n", standalone=False)
-    assert '<figure class="chess chess-chess"' in html
+    assert '<figure class="chess chess-chess chess-with-moves"' in html
+    assert 'data-layout="bottom"' in html and "--chess-size:" in html
     assert 'data-fen="rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq e6 0 2"' in html
     assert '<span class="chess-move chess-current">e5</span>' in html
     assert "<svg" in html
@@ -411,3 +412,111 @@ def test_large_pgn_is_handled():
     moves = " ".join(["Nf3 Nf6 Ng1 Ng8"] * 25)
     diagram = parse_chess(f"moves: {moves}")
     assert diagram.fen.split()[0] == START_FEN.split()[0]
+
+
+# --- layout, theme options and the card markup -------------------------------------------------
+
+GAME = "```pgn\n1. e4 e5 2. Nf3 Nc6 3. Bb5 a6\n```\n"
+
+
+def _theme(tmp_path, body: str) -> str:
+    path = tmp_path / "t.toml"
+    path.write_text('extends = "default"\n[chess]\n' + body, encoding="utf-8")
+    return str(path)
+
+
+def test_moves_go_under_the_board_by_default_and_beside_it_on_request():
+    bottom = render_mathmark(GAME, standalone=False)
+    assert 'data-layout="bottom"' in bottom
+    side = render_mathmark("```pgn\nlayout: side\n1. e4 e5 2. Nf3\n```\n", standalone=False)
+    assert 'data-layout="side"' in side and "chess-with-moves" in side
+    info = render_mathmark("```pgn layout=side\n1. e4 e5\n```\n", standalone=False)
+    assert 'data-layout="side"' in info
+    bad = render_mathmark("```chess\nlayout: left\nmoves: e4\n```\n", standalone=False)
+    assert "chess-error" in bad and "layout must be one of bottom, side" in bad
+
+
+def test_the_move_list_is_one_row_per_turn_and_a_black_start_keeps_its_column():
+    html = render_mathmark(GAME, standalone=False)
+    assert html.count('class="chess-turn"') == 3
+    assert '<span class="chess-move-number">1.</span> <span class="chess-move">e4</span>' in html
+    start = "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1"
+    black_first = render_mathmark(f"```chess\nfen: {start}\nmoves: e5\n```\n", standalone=False)
+    assert "chess-gap" in black_first and "1...</span>" in black_first
+    assert "chess-gap" not in html
+
+
+def test_coordinates_are_drawn_inside_the_board_in_the_other_square_colour():
+    svg = render_svg(Position.from_fen(START_FEN), theme="brown")
+    assert 'viewBox="0 0 360 360"' in svg  # no margin around the squares any more
+    assert svg.count('class="coord"') == 16
+    assert 'fill="#f0d9b5" class="coord">a</text>' in svg  # a1 is dark, so its file label is light
+    assert 'class="coord"' not in render_svg(Position.from_fen(START_FEN), coordinates=False)
+
+
+def test_theme_chess_options_set_the_defaults_and_a_block_wins(tmp_path):
+    theme = _theme(tmp_path, 'size = 300\nlayout = "side"\ncoordinates = false\nmovelist = false\n')
+    html = render_mathmark(GAME, standalone=False, theme=theme)
+    assert 'data-layout="side"' in html and "--chess-size:300px" in html
+    assert 'class="coord"' not in html and 'class="chess-moves"' not in html
+    block = render_mathmark(
+        "```pgn\nsize: 200\nlayout: bottom\ncoordinates: true\nmovelist: true\n1. e4 e5\n```\n",
+        standalone=False, theme=theme,
+    )  # fmt: skip
+    assert 'data-layout="bottom"' in block and "--chess-size:200px" in block
+    assert 'class="coord"' in block and 'class="chess-moves"' in block
+    # an explicit Python option wins over the theme
+    from markdown_it import MarkdownIt
+
+    md = MarkdownIt().use(chess_plugin, layout="bottom", size=250)
+    out = md.render(GAME, {"mm_settings": {"theme": theme}})
+    assert 'data-layout="bottom"' in out and "--chess-size:250px" in out
+
+
+def test_viewer_options_of_the_theme_reach_the_figure(tmp_path):
+    theme = _theme(
+        tmp_path,
+        'piece_style = "alpha"\nnotation = "long"\nnotation_layout = "list"\nfigurine = "noto"\n'
+        "show_result = true\nautoplay = 1500\nmoves_width = 260\n",
+    )
+    html = render_mathmark(GAME, standalone=False, theme=theme)
+    for fragment in (  # data-options is a JSON object, HTML-escaped
+        "&quot;piece_style&quot;:&quot;alpha&quot;", "&quot;notation&quot;:&quot;long&quot;",
+        "&quot;notation_layout&quot;:&quot;list&quot;", "&quot;figurine&quot;:&quot;noto&quot;",
+        "&quot;show_result&quot;:true", "&quot;autoplay&quot;:1500", "&quot;moves_width&quot;:260",
+    ):  # fmt: skip
+        assert fragment in html, fragment
+    assert "--chess-side:260px" in html
+    assert 'data-coordinates="true"' in html and 'data-movelist="true"' in html
+
+
+@pytest.mark.parametrize(
+    ("body", "message"),
+    [
+        ('layout = "left"', "layout 'left' is not one of bottom, side"),
+        ("size = 50", "size must be a whole number from 150 to 600"),
+        ('size = "big"', "size must be a whole number"),
+        ('coordinates = "yes"', "coordinates must be true or false"),
+        ('notation = "verbose"', "notation 'verbose' is not one of short, long"),
+        ("autoplay = 10", "autoplay must be a whole number from 100 to 5000"),
+        ('figurine = "gothic"', "figurine 'gothic' is not one of"),
+        ('piece_style = "neon"', "piece_style 'neon' is not one of"),
+        ("colour = 1", "has no key 'colour'"),
+    ],
+)
+def test_bad_theme_chess_options_name_the_key(tmp_path, body, message):
+    from mathmark import themes
+
+    path = tmp_path / "bad.toml"
+    path.write_text('extends = "default"\n[chess]\n' + body + "\n", encoding="utf-8")
+    with pytest.raises(themes.ThemeError, match="bad.toml") as info:
+        themes.load_theme_file(path)
+    assert message in str(info.value)
+
+
+def test_unknown_board_in_the_theme_is_reported_not_fatal(tmp_path):
+    theme = _theme(tmp_path, 'board = "neon"')
+    env: dict = {}
+    html = render_mathmark(GAME, standalone=False, env=env, theme=theme)
+    assert "chess-error" not in html  # falls back to the standard colours
+    assert any(code == "chess-board" for code, _msg, _line in env.get("mm_warnings", []))

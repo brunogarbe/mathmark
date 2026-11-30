@@ -1,0 +1,10 @@
+Inverting amplifier with an ideal op-amp
+* The op-amp is a voltage-controlled voltage source with a huge gain.
+* E1 out ref in+ in- gain
+Vin in 0 AC 1
+R1 in inn 10k
+Rf inn out 100k
+E1 out 0 0 inn 1e6
+RL out 0 10k
+.ac dec 20 10 1meg
+.end

@@ -72,6 +72,8 @@ _INFO_OPTIONS = (
     "units",
     "solve",
     "show",
+    "spice",
+    "subckt",
 )
 
 

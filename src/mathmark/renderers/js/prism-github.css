@@ -1,0 +1,86 @@
+/* MathMark's own Prism colour scheme "github" (not part of Prism): a light and a dark palette in
+   the style of GitHub's code colours, matched to the "default" theme.
+
+   It follows the page: the block takes the page's code background and text colour (--mm-code-bg,
+   --mm-text), so it is light on a light page and dark on a dark one. The token colours are the
+   variables below, switched by the OS colour scheme (and kept light in print), so a theme or
+   `--css` file can recolour any of them:   :root { --mm-tok-keyword: #d33682; }
+   On a page that does not define the --mm-* variables (pubcss, demo, none) the block keeps the
+   palette's own background and text colour, so text is never light on light. */
+
+:where(:root) {
+  --mm-tok-bg: #f6f8fa;       --mm-tok-fg: #1f2328;
+  --mm-tok-comment: #6e7781;  --mm-tok-punct: #57606a;
+  --mm-tok-keyword: #cf222e;  --mm-tok-string: #0a3069;
+  --mm-tok-number: #0550ae;   --mm-tok-function: #8250df;
+  --mm-tok-tag: #116329;      --mm-tok-class: #953800;
+  --mm-tok-variable: #953800; --mm-tok-regex: #0a3069;
+  --mm-tok-inserted: #116329; --mm-tok-inserted-bg: #dafbe1;
+  --mm-tok-deleted: #82071e;  --mm-tok-deleted-bg: #ffebe9;
+  --mm-tok-select: #b6d6fb;
+}
+@media (prefers-color-scheme: dark) {
+  :where(:root) {
+    --mm-tok-bg: #161b22;       --mm-tok-fg: #e6edf3;
+    --mm-tok-comment: #8b949e;  --mm-tok-punct: #9198a1;
+    --mm-tok-keyword: #ff7b72;  --mm-tok-string: #a5d6ff;
+    --mm-tok-number: #79c0ff;   --mm-tok-function: #d2a8ff;
+    --mm-tok-tag: #7ee787;      --mm-tok-class: #ffa657;
+    --mm-tok-variable: #ffa657; --mm-tok-regex: #a5d6ff;
+    --mm-tok-inserted: #7ee787; --mm-tok-inserted-bg: #0f2d1a;
+    --mm-tok-deleted: #ffa198;  --mm-tok-deleted-bg: #3d1418;
+    --mm-tok-select: #264f78;
+  }
+}
+@media print {
+  :where(:root) {   /* ink on paper: the light palette */
+    --mm-tok-comment: #6e7781;  --mm-tok-punct: #57606a;
+    --mm-tok-keyword: #cf222e;  --mm-tok-string: #0a3069;
+    --mm-tok-number: #0550ae;   --mm-tok-function: #8250df;
+    --mm-tok-tag: #116329;      --mm-tok-class: #953800;
+    --mm-tok-variable: #953800; --mm-tok-regex: #0a3069;
+    --mm-tok-inserted: #116329; --mm-tok-inserted-bg: #dafbe1;
+    --mm-tok-deleted: #82071e;  --mm-tok-deleted-bg: #ffebe9;
+  }
+}
+
+code[class*=language-], pre[class*=language-] {
+  color: var(--mm-text, var(--mm-tok-fg));
+  background: none;
+  text-shadow: none;
+  text-align: left;
+  white-space: pre;
+  word-spacing: normal;
+  word-break: normal;
+  word-wrap: normal;
+  line-height: 1.5;
+  tab-size: 4;
+  hyphens: none;
+}
+pre[class*=language-] { padding: 1em; margin: .5em 0; overflow: auto; }
+:not(pre) > code[class*=language-], pre[class*=language-] {
+  background: var(--mm-code-bg, var(--mm-tok-bg));
+}
+:not(pre) > code[class*=language-] { padding: .1em; border-radius: .3em; white-space: normal; }
+code[class*=language-]::selection, code[class*=language-] ::selection,
+pre[class*=language-]::selection, pre[class*=language-] ::selection {
+  text-shadow: none;
+  background: var(--mm-tok-select);
+}
+
+.token.comment, .token.prolog, .token.doctype, .token.cdata { color: var(--mm-tok-comment); }
+.token.punctuation { color: var(--mm-tok-punct); }
+.token.namespace { opacity: .7; }
+.token.keyword, .token.atrule, .token.boolean, .token.operator, .token.important { color: var(--mm-tok-keyword); }
+.token.string, .token.char, .token.attr-value { color: var(--mm-tok-string); }
+.token.regex, .token.url { color: var(--mm-tok-regex); }
+.token.number, .token.constant, .token.symbol, .token.property, .token.attr-name,
+.token.builtin, .token.selector { color: var(--mm-tok-number); }
+.token.function, .token.function-variable { color: var(--mm-tok-function); }
+.token.tag { color: var(--mm-tok-tag); }
+.token.class-name, .token.variable, .token.entity { color: var(--mm-tok-class); }
+.token.inserted { color: var(--mm-tok-inserted); background: var(--mm-tok-inserted-bg); }
+.token.deleted { color: var(--mm-tok-deleted); background: var(--mm-tok-deleted-bg); }
+.token.important, .token.bold { font-weight: 700; }
+.token.italic { font-style: italic; }
+.token.entity { cursor: help; }

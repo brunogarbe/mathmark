@@ -1,0 +1,16 @@
+Common-emitter amplifier stage
+* bias network and supply
+Vcc vcc 0 DC 12
+R1 vcc b 47k
+R2 b 0 10k
+Rc vcc c 4.7k
+Re e 0 1k
+* signal in and out
+Vin in 0 SIN(0 10m 1k)
+Cin in b 10u
+Cc c out 10u
+RL out 0 100k
+Q1 c b e BC547
+.model BC547 NPN(BF=200 IS=1e-14)
+.tran 10u 5m
+.end

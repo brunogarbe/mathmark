@@ -61,9 +61,8 @@ def render_svg(
     """
     light, dark = BOARD_THEMES.get(theme, BOARD_THEMES[DEFAULT_THEME])
     flipped = orientation == "black"
-    pad = 16 if coordinates else 0
-    total = 8 * _SQUARE + pad
-    x0, y0 = float(pad), 0.0
+    total = 8 * _SQUARE
+    x0, y0 = 0.0, 0.0
     parts: list[str] = []
 
     for index in range(64):
@@ -91,18 +90,25 @@ def render_svg(
         overlay(index, _ARROW_COLOR, 0.5)
 
     if coordinates:
+        # Labels sit inside the edge squares, in the colour of the other square, as on lichess:
+        # ranks in the top-left corner of the left column, files in the bottom-right corner of
+        # the bottom row.
+        bottom_rank = 7 if flipped else 0  # 0-based rank of the bottom row
+        left_file = 7 if flipped else 0  # 0-based file of the left column
         for i in range(8):
             file = 7 - i if flipped else i
             rank = i if flipped else 7 - i
+            # a square is dark when file + rank is even (a1 is dark); the label takes the other one
+            file_ink = light if (file + bottom_rank) % 2 == 0 else dark
+            rank_ink = light if (left_file + rank) % 2 == 0 else dark
             parts.append(
-                f'<text x="{x0 + i * _SQUARE + _SQUARE / 2:g}" y="{8 * _SQUARE + 12}" '
-                f'text-anchor="middle" font-size="11" font-family="sans-serif" '
-                f'fill="currentColor" fill-opacity="0.75">{"abcdefgh"[file]}</text>'
+                f'<text x="{(i + 1) * _SQUARE - 3:g}" y="{8 * _SQUARE - 4}" text-anchor="end" '
+                f'font-size="10.5" font-weight="700" font-family="sans-serif" '
+                f'fill="{file_ink}" class="coord">{"abcdefgh"[file]}</text>'
             )
             parts.append(
-                f'<text x="{pad / 2:g}" y="{i * _SQUARE + _SQUARE / 2 + 4:g}" '
-                f'text-anchor="middle" font-size="11" font-family="sans-serif" '
-                f'fill="currentColor" fill-opacity="0.75">{rank + 1}</text>'
+                f'<text x="3" y="{i * _SQUARE + 12:g}" font-size="10.5" font-weight="700" '
+                f'font-family="sans-serif" fill="{rank_ink}" class="coord">{rank + 1}</text>'
             )
 
     font_size = _SQUARE * 0.82

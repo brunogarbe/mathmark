@@ -331,12 +331,14 @@ def test_default_theme_file_is_the_standard_the_others_fall_back_to() -> None:
     default = themes.THEMES["default"]
     assert default.css == ("default.css",)
     assert set(default.extension_css) == set(themes.EXTENSIONS)
-    assert (default.mathjax_font, default.prism, default.chess_board) == (
-        "mathjax-newcm", "github", "brown",
-    )  # fmt: skip
+    assert (default.mathjax_font, default.prism) == ("mathjax-newcm", "github")
+    # the default theme sets every chess option, so any theme can fall back to it
+    assert {"board", *themes.CHESS_OPTIONS} == set(default.chess)
+    assert default.chess["layout"] in ("bottom", "side")
     # a theme that extends nothing and leaves a section out gets the standard one
     assert themes.THEMES["pubcss"].extension_css["visual"] == ("visual.css",)
-    assert themes.THEMES["pubcss"].extension_css["chess"] == ()  # switched off: pub.css has its own
+    assert themes.THEMES["pubcss"].chess == default.chess
+    assert themes.THEMES["none"].extension_css["chess"] == ()  # switched off
 
 
 def test_extends_adds_css_and_replaces_other_values(tmp_path) -> None:
@@ -345,12 +347,15 @@ def test_extends_adds_css_and_replaces_other_values(tmp_path) -> None:
     path = _theme_file(
         tmp_path, "mine",
         'extends = "tufte"\n[base]\ncss = "mine.css"\nmathjax_font = "stix2"\n'
-        '[code]\nprism = "okaidia"\n[chess]\nboard = "blue"\ncss = "more-chess.css"\n',
+        '[code]\nprism = "okaidia"\n'
+        '[chess]\nboard = "green"\nlayout = "side"\ncss = "more-chess.css"\n',
     )  # fmt: skip
     theme = themes.load_theme_file(path)
     assert theme.css == ("default.css", "tufte.css", "mine.css")
     assert theme.mathjax_font == "mathjax-stix2"
-    assert (theme.prism, theme.chess_board) == ("okaidia", "blue")
+    assert (theme.prism, theme.chess_board) == ("okaidia", "green")
+    assert theme.chess["layout"] == "side"
+    assert theme.chess["size"] == themes.THEMES["tufte"].chess["size"]  # inherited
     assert theme.extension_css["chess"] == ("chess.css", "more-chess.css")
     assert theme.extension_css["code"] == ("code.css",)  # inherited
 
@@ -387,9 +392,13 @@ def test_extension_sheets_load_only_on_pages_that_use_them() -> None:
     assert "figure.chess > svg.chess-svg" in chess and ".mm-code-bar" not in chess
     fret = render_mathmark("```fretboard\nchord: Am\nshape: x02210\n```\n")
     assert "figure.fretboard svg" in fret and "figure.chess" not in fret
-    # a switched-off extension adds nothing
-    pub = render_mathmark("```chess\nmoves: e4 e5\n```\n", theme="pubcss")
-    assert "figure.chess > svg.chess-svg" not in pub and ".chess-svg {" in pub  # pub.css's own
+    # every page theme shares the chess layout; `none` switches it off
+    assert "figure.chess > svg.chess-svg" in render_mathmark(
+        "```chess\nmoves: e4 e5\n```\n", theme="pubcss"
+    )
+    assert "figure.chess > svg.chess-svg" not in render_mathmark(
+        "```chess\nmoves: e4 e5\n```\n", theme="none"
+    )
 
 
 def test_linked_pages_link_the_extension_sheets_and_the_cli_copies_them(tmp_path) -> None:
@@ -405,12 +414,16 @@ def test_linked_pages_link_the_extension_sheets_and_the_cli_copies_them(tmp_path
 
 
 def test_the_theme_sets_the_default_chess_board_and_code_colours(tmp_path) -> None:
+    from mathmark import themes
+    from mathmark.plugins.chess import BOARD_THEMES
+
     board = "```chess\nmoves: e4\n```\n"
-    assert "#b58863" in render_mathmark(board)  # the default theme: brown
-    toml = 'extends = "default"\n[chess]\nboard = "blue"\n[code]\nprism = "okaidia"\n'
-    path = _theme_file(tmp_path, "blues", toml)
+    default_dark = BOARD_THEMES[themes.THEMES["default"].chess_board][1]
+    assert default_dark in render_mathmark(board)  # the default theme's board
+    toml = 'extends = "default"\n[chess]\nboard = "purple"\n[code]\nprism = "okaidia"\n'
+    path = _theme_file(tmp_path, "purples", toml)
     page = render_mathmark(board + "\n```python\nx = 1\n```\n", theme=str(path))
-    assert "#8ca2ad" in page and "#b58863" not in page
+    assert BOARD_THEMES["purple"][1] in page and default_dark not in page
     assert "#272822" in page  # okaidia
     # the front matter and an explicit highlight_theme still win over the theme
     again = render_mathmark(
@@ -418,7 +431,8 @@ def test_the_theme_sets_the_default_chess_board_and_code_colours(tmp_path) -> No
     )
     assert "#272822" not in again
     # a board written in the document wins too
-    assert "#b58863" in render_mathmark("```chess\ntheme: brown\nmoves: e4\n```\n", theme=str(path))
+    brown = render_mathmark("```chess\ntheme: brown\nmoves: e4\n```\n", theme=str(path))
+    assert BOARD_THEMES["brown"][1] in brown
 
 
 def test_theme_files_are_accepted_from_the_caller_but_never_from_front_matter(tmp_path) -> None:

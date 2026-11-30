@@ -1,17 +1,152 @@
-/* MathMark extension "chess": board figure, move list and the error box. Layered on default.css.
-   Colours: --mm-chess-moves-color, --mm-chess-move-number-color (roles of default.css). */
+/* MathMark extension "chess": a card with the caption, the board and the moves, for the static
+   board and for the interactive viewer (PGN Viewer, class .pgnvjs). Layered on default.css, and
+   safe on any theme: every colour falls back to a neutral value.
 
-figure.chess > svg.chess-svg { background: #fff; border-radius: 6px; }
+   Layout (`layout` in the theme's [chess] section, or `layout:` in a block; data-layout):
+     bottom   caption, board, moves under it        side   caption on top, board | moves
+   Sizes arrive as custom properties on the figure: --chess-size (board width) and
+   --chess-side (width of the move column in the side layout).
+   Colours: --mm-chess-moves-color, --mm-chess-move-number-color (roles of default.css), the
+   page palette (--mm-bg, --mm-border, --mm-accent, ...).
 
-.chess-moves {
-  max-width: 28rem;
-  margin: .5rem auto 0;
-  font-size: .9em;
+   CONTENTS: card - board - caption - static moves - interactive viewer - errors - print */
+
+
+/* -- card ------------------------------------------------------------------------------- */
+figure.chess {
+  --chess-size: 360px;
+  --chess-side: 220px;
+  display: grid;
+  grid-template-columns: minmax(0, var(--chess-size));
+  grid-template-areas: "caption" "board" "moves";
+  gap: .7rem;
+  width: fit-content;
+  max-width: 100%;
+  margin: 1.75rem auto;
+  padding: .85rem;
+  background: var(--mm-note-bg, #f6f8fa);
+  border: 1px solid var(--mm-border, #d8dee4);
+  border-radius: 12px;
   text-align: left;
+}
+figure.chess[data-layout="side"].chess-with-moves {
+  grid-template-columns: minmax(0, var(--chess-size)) minmax(9rem, var(--chess-side));
+  grid-template-areas: "caption caption" "board moves";
+  column-gap: 1rem;
+}
+
+/* -- board -------------------------------------------------------------------------------- */
+figure.chess > svg.chess-svg {
+  grid-area: board;
+  display: block;
+  width: 100%;
+  height: auto;
+  background: #fff;
+  border-radius: 6px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .18);
+}
+
+/* -- caption: the title of the card ------------------------------------------------------- */
+figure.chess > figcaption {
+  grid-area: caption;
+  margin: 0;
+  font-size: .95rem;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--mm-text, inherit);
+}
+
+/* -- static moves: one row per turn (number, White, Black) ---------------------------------- */
+.chess-moves {
+  grid-area: moves;
+  display: flex;
+  flex-wrap: wrap;
+  gap: .15rem 1rem;
+  align-content: flex-start;
+  min-width: 0;
+  font-size: .92rem;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
   color: var(--mm-chess-moves-color, inherit);
 }
-.chess-move-number { color: var(--mm-chess-move-number-color, inherit); }
+.chess-turn { display: inline-flex; align-items: baseline; gap: .3rem; white-space: nowrap; }
+.chess-move-number { color: var(--mm-chess-move-number-color, inherit); opacity: .75; }
+.chess-move { padding: 0 .35rem; border-radius: 4px; font-weight: 600; color: var(--mm-text, inherit); }
+.chess-current {
+  background: color-mix(in srgb, var(--mm-accent, #1f6feb) 22%, transparent);
+  font-weight: 700;
+}
 
+/* the move column beside the board: a grid, scrolling when the game is longer than the board */
+figure.chess[data-layout="side"] > .chess-moves {
+  display: block;
+  align-self: stretch;
+  max-height: var(--chess-size);
+  overflow-y: auto;
+  padding-right: .25rem;
+}
+figure.chess[data-layout="side"] .chess-turn {
+  display: grid;
+  grid-template-columns: 2.6em 1fr 1fr;
+  gap: 0;
+  padding: .1rem 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--mm-border, #d8dee4) 60%, transparent);
+}
+figure.chess[data-layout="side"] .chess-move-number { text-align: right; padding-right: .5rem; }
+
+/* -- interactive viewer (PGN Viewer) ----------------------------------------------------- */
+figure.chess > .chess-viewer { grid-area: board / board / moves / moves; margin: 0; min-width: 0; }
+figure.chess[data-layout="side"] > .chess-viewer { grid-column: 1 / -1; }
+figure.chess .pgnvjs { font-family: inherit; }
+figure.chess .pgnvjs .moves {
+  color: var(--mm-text, #1f2328);
+  font-size: .92rem;
+  font-weight: 600;
+  line-height: 1.55;
+  padding: .45rem .1rem 0;
+}
+figure.chess[data-layout="side"] .pgnvjs .moves { padding: 0 .25rem; }
+figure.chess .pgnvjs .moves move-number { color: var(--mm-chess-move-number-color, inherit); font-weight: 500; opacity: .8; }
+figure.chess .pgnvjs .moves move san { padding: 0 .3rem; border-radius: 4px; }
+figure.chess .pgnvjs .moves move san:hover { background: color-mix(in srgb, var(--mm-accent, #1f6feb) 16%, transparent); }
+figure.chess .pgnvjs .moves move san.yellow {
+  color: var(--mm-text, #1f2328);
+  background: color-mix(in srgb, var(--mm-accent, #1f6feb) 24%, transparent);
+}
+figure.chess .pgnvjs .moves a { text-decoration: none; color: inherit; }
+/* list notation: one row per turn, number | White | Black (the viewer's own 15/35/35 leaves
+   room for a fourth item, which breaks the rows) */
+figure.chess .pgnvjs .moves.list > move-number {
+  flex: 0 0 17%;
+  justify-content: flex-end;
+  padding-right: .5rem;
+  color: var(--mm-chess-move-number-color, inherit);
+  background: transparent;
+  border-right: 0;
+}
+figure.chess .pgnvjs .moves.list > move,
+figure.chess .pgnvjs .moves.list .move.filler { flex: 0 0 41.5%; }
+figure.chess .pgnvjs .moves .comment, figure.chess .pgnvjs .moves .variation { font-weight: 400; }
+figure.chess .pgnvjs div.buttons { gap: .1rem; padding: .35rem 0 0; }
+figure.chess .pgnvjs div.buttons > .pgnvbutton {
+  margin: 0 .12rem;
+  padding: .35rem .65rem;
+  color: var(--mm-text, #1f2328);
+  background: var(--mm-bg, #fff);
+  border: 1px solid var(--mm-border, #d8dee4);
+  border-radius: 8px;
+  font-size: 1rem;
+  line-height: 1;
+}
+figure.chess .pgnvjs div.buttons > .pgnvbutton:hover { border-color: var(--mm-accent, #1f6feb); }
+figure.chess .pgnvjs div.buttons > .pgnvbutton.selected {
+  color: var(--mm-bg, #fff);
+  background: var(--mm-accent, #1f6feb);
+  border-color: var(--mm-accent, #1f6feb);
+}
+figure.chess.chess-no-moves .pgnvjs .moves { display: none; }
+
+/* -- errors ------------------------------------------------------------------------------- */
 .chess-error {
   padding: .75rem 1rem;
   color: var(--mm-error, #cf222e);
@@ -19,4 +154,18 @@ figure.chess > svg.chess-svg { background: #fff; border-radius: 6px; }
   border: 1px solid var(--mm-error, #cf222e);
   border-radius: 6px;
   white-space: pre-wrap;
+}
+
+@media (max-width: 600px) {   /* too narrow for two columns: the moves go under the board */
+  figure.chess[data-layout="side"].chess-with-moves {
+    grid-template-columns: minmax(0, var(--chess-size));
+    grid-template-areas: "caption" "board" "moves";
+  }
+  figure.chess[data-layout="side"] > .chess-moves { display: flex; max-height: none; overflow: visible; }
+  figure.chess[data-layout="side"] .chess-turn { display: inline-flex; gap: .3rem; padding: 0; border: 0; }
+  figure.chess[data-layout="side"] .chess-move-number { text-align: left; padding-right: 0; }
+}
+@media print {
+  figure.chess { break-inside: avoid; border-color: #bbb; background: transparent; }
+  figure.chess > svg.chess-svg { box-shadow: none; border: 1px solid #bbb; }
 }

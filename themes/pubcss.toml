@@ -1,5 +1,5 @@
 # MathMark theme "pubcss": print-oriented ACM-style article. It does not extend the default theme:
-# pub.css is a complete sheet (and already styles chess boards), screen.css adds the screen layout.
+# pub.css is a complete sheet, screen.css adds the screen layout.
 
 title = "pubcss"
 description = "print-oriented ACM-style article"
@@ -7,6 +7,3 @@ description = "print-oriented ACM-style article"
 [base]
 css = ["pub.css", "screen.css"]
 mathjax_font = "termes"     # Times-like serif
-
-[chess]
-css = []                    # pub.css has its own

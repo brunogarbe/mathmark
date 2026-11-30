@@ -19,6 +19,7 @@ from __future__ import annotations
 import math
 import re
 from dataclasses import dataclass, field
+from pathlib import Path
 
 from . import textfmt
 from .envelope import EngDiagError, Header
@@ -40,7 +41,9 @@ from .scene import (
 )
 from .units import UnitError, quantity
 
-KEYS: tuple[str, ...] = ()
+#: Header keys of the dialect: a SPICE netlist to draw instead of the body (``spice``, ``netlist``,
+#: ``subckt``), and which source and node ``solve`` should use (``input``, ``output``).
+KEYS: tuple[str, ...] = ("spice", "netlist", "subckt", "input", "output")
 SHOWS = ("diagram", "transfer")
 
 UNIT = 80.0  # drawn length of a component of size 1
@@ -356,37 +359,44 @@ def _route(a: Point, b: Point, horizontal_first: bool) -> list[Point]:
 
 
 def place(elements: list[El]) -> dict[str, Point]:
+    """Place every component in order; the result maps each node (spot) to its position."""
     pos: dict[str, Point] = {}
     for el in elements:
-        _frame(el)
-        names = _node_nodes(el)
-        if el.kind in TWO_PIN and not _is_opamp(el):
-            _place_two_pin(el, pos)
-            continue
-        loc = _local_pins(el, el.length)
-        anchor = next((i for i, n in enumerate(names) if n in pos and loc[i] is not None), None)
-        if anchor is None:
-            first = next(i for i, p in enumerate(loc) if p is not None)
-            if pos:
-                x_max = max(p[0] for p in pos.values())
-                target: Point = (x_max + 2 * UNIT, 0.0)
-            else:
-                target = (0.0, 0.0)
-            anchor = first
-            el.origin = (0.0, 0.0)
-            el.origin = vsub(target, el.P(*loc[anchor]))  # type: ignore[misc]
-        else:
-            el.origin = (0.0, 0.0)
-            el.origin = vsub(pos[names[anchor]], el.P(*loc[anchor]))  # type: ignore[misc]
-        el.pins = [el.P(*p) if p is not None else None for p in loc]
-        for n, p in zip(names, el.pins, strict=False):
-            if p is None:
-                continue
-            if n not in pos:
-                pos[n] = p
-            elif vlen(vsub(pos[n], p)) > 0.5:
-                el.wires.append(_route(p, pos[n], True))
+        place_one(el, pos)
     return pos
+
+
+def place_one(el: El, pos: dict[str, Point]) -> None:
+    """Place one component against the nodes already in *pos*, adding the nodes it creates."""
+    el.wires = []
+    _frame(el)
+    names = _node_nodes(el)
+    if el.kind in TWO_PIN and not _is_opamp(el):
+        _place_two_pin(el, pos)
+        return
+    loc = _local_pins(el, el.length)
+    anchor = next((i for i, n in enumerate(names) if n in pos and loc[i] is not None), None)
+    if anchor is None:
+        first = next(i for i, p in enumerate(loc) if p is not None)
+        if pos:
+            x_max = max(p[0] for p in pos.values())
+            target: Point = (x_max + 2 * UNIT, 0.0)
+        else:
+            target = (0.0, 0.0)
+        anchor = first
+        el.origin = (0.0, 0.0)
+        el.origin = vsub(target, el.P(*loc[anchor]))  # type: ignore[misc]
+    else:
+        el.origin = (0.0, 0.0)
+        el.origin = vsub(pos[names[anchor]], el.P(*loc[anchor]))  # type: ignore[misc]
+    el.pins = [el.P(*p) if p is not None else None for p in loc]
+    for n, p in zip(names, el.pins, strict=False):
+        if p is None:
+            continue
+        if n not in pos:
+            pos[n] = p
+        elif vlen(vsub(pos[n], p)) > 0.5:
+            el.wires.append(_route(p, pos[n], True))
 
 
 def _place_two_pin(el: El, pos: dict[str, Point]) -> None:
@@ -762,21 +772,40 @@ def _numeric(el: El) -> Rat | None:
         return None
 
 
-def analyse(elements: list[El], diagram: Diagram) -> None:
-    """Put H(s) from the first source to the labelled output in ``results['transfer']``."""
+def analyse(elements: list[El], diagram: Diagram, header: Header | None = None) -> None:
+    """Put H(s) from the first source to the labelled output in ``results['transfer']``.
+
+    The header keys ``input`` (a source name) and ``output`` (a node) choose them instead.
+    """
     notes = diagram.notes
-    source = next((e for e in elements if e.kind in ("V", "I")), None)
+    extra = header.extra if header is not None else {}
+    want_in, want_out = str(extra.get("input", "")).strip(), str(extra.get("output", "")).strip()
+    sources = [e for e in elements if e.kind in ("V", "I")]
+    source = next((e for e in sources if not want_in or e.name.lower() == want_in.lower()), None)
     out = next((e for e in elements if "v" in e.hints and e.kind not in ("V", "I", "W")), None)
+    if want_out:  # the voltage of a node against ground
+        known = {_ident(n) for e in elements for n in e.nodes + e.ctrl}
+        node = next((n for n in known if n == want_out or n.lower() == want_out.lower()), None)
+        if node is None:
+            names = ", ".join(sorted(known))
+            notes.append(f"solve: there is no node `{want_out}` (nodes: {names})")
+            return
+        out = El(f"{node}", "Z", [node, "0"], [], {}, set(), 0)
     if source is None:
-        notes.append("solve: the circuit has no source (V or I), so there is no transfer function")
+        notes.append(
+            f"solve: there is no source named `{want_in}`"
+            if want_in and sources
+            else "solve: the circuit has no source (V or I), so there is no transfer function"
+        )
         return
     if out is None:
         notes.append(
             "solve: label the output with `v=` on the component whose voltage is the output "
-            "(for example `C1 2 0 100n; down, v=v_{out}`)"
+            "(for example `C1 2 0 100n; down, v=v_{out}`), or name a node with the header key "
+            "`output`"
         )
         return
-    unsupported = [e.name for e in elements if e.kind in ("F", "H", "Q", "M", "D", "TF")]
+    unsupported = [e.name for e in elements if e.kind in ("F", "H", "G", "Q", "M", "D", "TF")]
     if unsupported:
         notes.append(f"solve: {', '.join(unsupported)} cannot be analysed (linear parts only)")
         return
@@ -890,11 +919,31 @@ def analyse(elements: list[El], diagram: Diagram) -> None:
 # --- entry point ------------------------------------------------------------------------------
 
 
-def build(header: Header, body: str) -> Diagram:
-    elements = parse_netlist(body)
+def build(header: Header, body: str, base_dir: str | Path | None = None) -> Diagram:
+    """Draw a netlist: lcapy style in the body, or SPICE (``spice:`` file, ``netlist: spice``)."""
+    title = ""
+    notes: list[str] = []
+    imported = bool(header.extra.get("spice")) or (
+        str(header.extra.get("netlist", "")).strip().lower() == "spice"
+    )
+    if imported:
+        from . import spice  # imported here: spice builds on this module
+
+        elements, title, notes = spice.load(header, body, base_dir)
+    else:
+        if header.extra.get("subckt"):
+            raise EngDiagError("`subckt` is only used with a SPICE netlist (`spice:`)")
+        if str(header.extra.get("netlist", "lcapy")).strip().lower() != "lcapy":
+            raise EngDiagError("`netlist` must be lcapy or spice")
+        elements = parse_netlist(body)
     pos = place(elements)
     sc = Scene()
     diagram = Diagram(sc)
+    diagram.notes.extend(notes)
+    if imported:
+        from .autolayout import overlap_notes
+
+        diagram.notes.extend(overlap_notes(elements))
     iec = header.symbols == "iec"
     xs = [p[0] for p in pos.values()]
     ys = [p[1] for p in pos.values()]
@@ -938,13 +987,14 @@ def build(header: Header, body: str) -> Diagram:
     for el in elements:
         draw_labels(sc, el, centre, anchors)
     for el in elements:
+        if "auto" in el.flags:  # a wire the SPICE layout added; it is not part of the circuit
+            continue
         label = KIND_NAMES.get(el.kind, el.kind)
         value = el.value.replace("$", "") if el.value else ""
-        diagram.summary.append(
-            f"{el.name} ({label}): {' - '.join(el.nodes)}" + (f", {value}" if value else "")
-        )
+        nodes = " - ".join(_ident(n) for n in el.nodes)
+        diagram.summary.append(f"{el.name} ({label}): {nodes}" + (f", {value}" if value else ""))
     if header.solve or "transfer" in header.show:
-        analyse(elements, diagram)
+        analyse(elements, diagram, header)
         shown = "transfer" in header.show or not header.show
         lines = diagram.results.pop("lines", [])
         if lines and shown:
@@ -952,17 +1002,21 @@ def build(header: Header, body: str) -> Diagram:
             y_end = max(ys) + 70
             text_block(sc, (centre[0], y_end), [textfmt.plain(t) for t in lines], size=13)
             del xs2
-    sc.title = header.label or "Circuit schematic"
+    sc.title = header.label or title or "Circuit schematic"
     sc.desc = "; ".join(diagram.summary[:12])
     return diagram
 
 
 def _ground_spot(elements: list[El], ground: list[str], pos: dict[str, Point]) -> Point:
     if len(ground) >= 2:
+        spots: list[Point] = []
         for e in elements:
             if e.kind == "W" and {e.nodes[0], e.nodes[1]} <= set(ground):
                 if e.length > 0.5:  # on the drawn wire, not on the diagonal between its nodes
-                    return lerp(e.P(0), e.P(e.length), 0.5)
-                return lerp(pos[e.nodes[0]], pos[e.nodes[1]], 0.5)
+                    spots.append(lerp(e.P(0), e.P(e.length), 0.5))
+                else:
+                    spots.append(lerp(pos[e.nodes[0]], pos[e.nodes[1]], 0.5))
+        if spots:  # the lowest wire (the first one when several are level)
+            return max(spots, key=lambda p: p[1] + 0.0) if len(spots) > 1 else spots[0]
     lowest = max(ground, key=lambda n: (pos[n][1], -pos[n][0]))
     return pos[lowest]

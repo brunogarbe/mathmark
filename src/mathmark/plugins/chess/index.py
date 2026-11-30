@@ -20,6 +20,7 @@ the board is rendered at parse time to a static SVG, so the output works in ever
 from __future__ import annotations
 
 import html
+import json
 import re
 import shlex
 from collections.abc import MutableMapping, Sequence
@@ -62,8 +63,10 @@ PROPERTIES = frozenset(
         "caption",
         "movelist",
         "viewer",
+        "layout",
     }
 )
+LAYOUTS = ("bottom", "side")
 _TRUE = {"true", "yes", "1", "on"}
 _FALSE = {"false", "no", "0", "off"}
 _PROP_RE = re.compile(r"^\s*([A-Za-z]+)\s*:\s*(.*?)\s*$")
@@ -94,6 +97,8 @@ class ChessDiagram:
     show_moves: bool = True
     pgn: str = ""  # full PGN for the interactive viewer (comments and variations kept)
     viewer: bool = False
+    layout: str = "bottom"  # the moves under the board, or beside it
+    options: dict[str, Any] = field(default_factory=dict)  # extra settings of the viewer
 
 
 def _bool(value: str, name: str) -> bool:
@@ -220,6 +225,8 @@ def parse_chess(
     show_moves: bool = True,
     main_player: str | None = None,
     viewer: bool = True,
+    layout: str = "bottom",
+    viewer_options: dict[str, Any] | None = None,
 ) -> ChessDiagram:
     """Parse a `chess` or `pgn` block body into a `ChessDiagram` (raises `ChessError`).
 
@@ -250,6 +257,9 @@ def parse_chess(
     chosen_size = max(150, min(600, chosen_size))
     coords = _bool(props["coordinates"], "coordinates") if "coordinates" in props else coordinates
     with_moves = _bool(props["movelist"], "movelist") if "movelist" in props else show_moves
+    chosen_layout = props.get("layout", layout).lower()
+    if chosen_layout not in LAYOUTS:
+        raise ChessError(f"layout must be one of {', '.join(LAYOUTS)}, got {props['layout']!r}")
     variant = props.get("variant", "").lower()
     if variant not in ("", "chess960", "standard"):
         raise ChessError(f"Unsupported variant {props['variant']!r}")
@@ -348,6 +358,8 @@ def parse_chess(
         show_moves=with_moves,
         pgn=pgn,
         viewer=bool(pgn),
+        layout=chosen_layout,
+        options=dict(viewer_options or {}),
     )
 
 
@@ -398,12 +410,13 @@ def chess_plugin(
     *,
     names: Sequence[str] = ("chess", "pgn"),
     board_theme: str | None = None,
-    size: int = 280,
-    coordinates: bool = True,
-    move_list_default: bool = True,
+    size: int | None = None,
+    coordinates: bool | None = None,
+    move_list_default: bool | None = None,
     main_player_name: str | None = None,
     strict: bool = False,
-    viewer: bool = True,
+    viewer: bool | None = None,
+    layout: str | None = None,
 ) -> None:
     """Register the chess plugin on a `MarkdownIt` instance.
 
@@ -417,9 +430,11 @@ def chess_plugin(
     size:
         Default board size in pixels (clamped to 150-600).
     coordinates:
-        Draw file and rank labels around the board.
+        Draw file and rank labels on the board.
     move_list_default:
-        Show the move list under boards that have moves (``movelist: false`` hides it per block).
+        Show the move list of boards that have moves (``movelist: false`` hides it per block).
+    layout:
+        Where the moves go: ``bottom`` (under the board) or ``side`` (to its right).
     main_player_name:
         View games from Black's side when the ``Black`` tag equals this name.
     strict:
@@ -427,15 +442,34 @@ def chess_plugin(
     viewer:
         Attach the game as PGN (``data-pgn``) so the HTML page can show the interactive
         pgn-viewer instead of the static board; ``viewer: false`` turns it off per block.
+
+    Every option left out (``None``) comes from the ``[chess]`` section of the document's theme
+    file: ``size``, ``coordinates``, ``movelist``, ``layout``, ``viewer`` and the viewer options
+    ``piece_style``, ``notation``, ``notation_layout``, ``figurine``, ``show_result``,
+    ``autoplay`` and ``moves_width``. A value given here wins over the theme.
     """
     if board_theme is not None and board_theme not in BOARD_THEMES:
         raise ValueError(
             f"Unknown board theme {board_theme!r}; choose from {', '.join(BOARD_THEMES)}"
         )
+    if layout is not None and layout not in LAYOUTS:
+        raise ValueError(f"Unknown layout {layout!r}; choose from {', '.join(LAYOUTS)}")
     fence_names = tuple(names)
 
     def _promote(state: StateCore) -> None:
+        cfg = themes.active(state.env).chess
         default_board = board_theme or _theme_board(state.env)
+
+        def pick(given: Any, key: str) -> Any:
+            return cfg[key] if given is None else given
+
+        viewer_options = {
+            key: cfg[key]
+            for key in (
+                "piece_style", "notation", "notation_layout", "figurine", "show_result",
+                "autoplay", "moves_width",
+            )
+        }  # fmt: skip
         for token in state.tokens:
             if token.type != "fence":
                 continue
@@ -460,11 +494,13 @@ def chess_plugin(
                     "pgn" if name == "pgn" else "chess",
                     options=options,
                     theme=default_board,
-                    size=size,
-                    coordinates=coordinates,
-                    show_moves=move_list_default,
+                    size=pick(size, "size"),
+                    coordinates=pick(coordinates, "coordinates"),
+                    show_moves=pick(move_list_default, "movelist"),
                     main_player=main_player_name,
-                    viewer=viewer,
+                    viewer=pick(viewer, "viewer"),
+                    layout=pick(layout, "layout"),
+                    viewer_options=viewer_options,
                 )
             except ChessError as exc:
                 if strict:
@@ -498,23 +534,36 @@ def chess_plugin(
         tok.attrJoin("class", "chess")
         tok.attrJoin("class", f"chess-{diagram.kind}")
         tok.attrSet("data-fen", diagram.fen)
+        tok.attrSet("data-layout", diagram.layout)
+        has_moves = bool(diagram.moves and diagram.show_moves)
+        if has_moves:
+            tok.attrJoin("class", "chess-with-moves")
+        if "style" not in tok.attrs:  # sizes the board and the move column in CSS
+            moves_width = diagram.options.get("moves_width", 220)
+            tok.attrSet("style", f"--chess-size:{diagram.size}px;--chess-side:{moves_width}px")
         if diagram.viewer:
             tok.attrSet("data-pgn", diagram.pgn)
             tok.attrSet("data-ply", str(diagram.ply))
             tok.attrSet("data-theme", diagram.theme)
             tok.attrSet("data-orientation", diagram.orientation)
             tok.attrSet("data-size", str(diagram.size))
+            tok.attrSet("data-coordinates", "true" if diagram.coordinates else "false")
+            tok.attrSet("data-movelist", "true" if diagram.show_moves else "false")
+            tok.attrSet("data-options", json.dumps(diagram.options, separators=(",", ":")))
         out = [f"<figure{self.renderAttrs(tok)}>", diagram.svg]
         if diagram.caption:
             out.append(f"<figcaption>{html.escape(diagram.caption)}</figcaption>")
-        if diagram.moves and diagram.show_moves:
-            items = []
+        if has_moves:
+            turns: list[list[str]] = []
             for label, san, ply in diagram.moves:
-                if label:
-                    items.append(f'<span class="chess-move-number">{label}</span>')
+                if label or not turns:
+                    turns.append([f'<span class="chess-move-number">{label}</span>'])
+                    if label.endswith("..."):  # a game that starts with Black's move
+                        turns[-1].append('<span class="chess-move chess-gap"></span>')
                 current = " chess-current" if ply == diagram.ply else ""
-                items.append(f'<span class="chess-move{current}">{html.escape(san)}</span>')
-            out.append(f'<div class="chess-moves">{" ".join(items)}</div>')
+                turns[-1].append(f'<span class="chess-move{current}">{html.escape(san)}</span>')
+            rows = "".join(f'<span class="chess-turn">{" ".join(t)}</span>' for t in turns)
+            out.append(f'<div class="chess-moves">{rows}</div>')
         out.append("</figure>\n")
         return "\n".join(out)
 

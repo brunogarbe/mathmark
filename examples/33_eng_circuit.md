@@ -170,6 +170,98 @@ C1 3 0_2 100n; down, v=v_{out}
 W 0 0_2; right
 ```
 
+# SPICE netlists
+
+A SPICE file says what is connected, not where it goes, so MathMark lays it out for you: the first signal
+source stands at the left, parts in series run along the top, parts to ground hang down onto one ground bus,
+and a part that closes a loop (feedback around an op-amp, a part across another) is bridged over the top.
+Name the file with `spice:` in the header (or `{spice=file.cir}` on the fence line); it is read from the folder
+of the document, and nothing outside that folder is ever read.
+
+````markdown
+```eng-circuit {#fig-spice-rc caption="The RC filter, read from a SPICE file"}
+spice: spice/rc_lowpass.cir
+solve: true
+output: out
+---
+```
+````
+
+```eng-circuit {#fig-spice-rc caption="The RC filter, read from a SPICE file"}
+spice: spice/rc_lowpass.cir
+solve: true
+output: out
+---
+```
+
+The file is `examples/spice/rc_lowpass.cir`: a title line, a source, two parts and a `.ac` card. `output: out` names the
+node whose voltage is the output (`input:` names the source, the first one by default), so `solve` prints the same
+$H(s)=1000/(s+1000)$ as the lcapy version above. SPICE suffixes are read the SPICE way (`meg` is mega, a lone
+`m` is milli), and the title becomes the figure title.
+
+A SPICE block can also sit in the document: say `netlist: spice` and write the netlist below the `---`.
+An `E` source with a gain of $10^4$ or more is an ideal op-amp, so the inverting amplifier needs no special
+syntax; the transistor takes its type from the `.model` card.
+
+````markdown
+```eng-circuit {#fig-spice-inv caption="Inverting amplifier in SPICE"}
+netlist: spice
+solve: true
+output: out
+---
+* inverting amplifier
+Vin in 0 AC 1
+R1 in inn 10k
+Rf inn out 100k
+E1 out 0 0 inn 1e6
+RL out 0 10k
+```
+````
+
+```eng-circuit {#fig-spice-inv caption="Inverting amplifier in SPICE"}
+netlist: spice
+solve: true
+output: out
+---
+* inverting amplifier
+Vin in 0 AC 1
+R1 in inn 10k
+Rf inn out 100k
+E1 out 0 0 inn 1e6
+RL out 0 10k
+```
+
+[[#fig-spice-inv]] has $v_{out}/v_{in}=-10$ again. A bigger file works the same way: [[#fig-spice-ce]] is
+`examples/spice/common_emitter.cir`, with its supply, bias divider, coupling capacitors and load.
+
+````markdown
+```eng-circuit {#fig-spice-ce spice=spice/common_emitter.cir caption="Common-emitter stage, from a SPICE file"}
+```
+````
+
+```eng-circuit {#fig-spice-ce spice=spice/common_emitter.cir caption="Common-emitter stage, from a SPICE file"}
+```
+
+A file with several `.subckt` definitions draws the one you name with `subckt:`:
+
+````markdown
+```eng-circuit {#fig-spice-hp spice=spice/filters.cir caption="The high-pass subcircuit"}
+subckt: highpass
+---
+```
+````
+
+```eng-circuit {#fig-spice-hp spice=spice/filters.cir caption="The high-pass subcircuit"}
+subckt: highpass
+---
+```
+
+When the layout puts a part where you would not, add a hint after `;` on that line, exactly as in the lcapy
+dialect (`R1 in a 1k ; right=2`, `D1 a b 1N4148 ; up`). Such a part keeps its direction and the layout works
+around it. If two parts still land on top of each other, `mathmark check` says which ones, and the hint to move
+one of them is the way out. Ladders, amplifiers, filters and rectifiers come out well; a diamond bridge is
+connected correctly but is not drawn as a diamond.
+
 # Hints at a glance
 
 | Hint | Effect |

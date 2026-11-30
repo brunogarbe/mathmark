@@ -7,7 +7,7 @@ makes sense, **solved**: transfer functions, equations of motion, reactions, ima
 
 | Fence | Draws | Solves (`solve: true`) |
 | --- | --- | --- |
-| [`eng-circuit`](#eng-circuit) | analog and power schematics from an lcapy-style netlist | exact transfer function `H(s)` |
+| [`eng-circuit`](#eng-circuit) | analog and power schematics from an lcapy-style netlist or a SPICE file | exact transfer function `H(s)` |
 | [`eng-logic`](#eng-logic) | gate diagrams from Boolean expressions | truth table |
 | [`eng-timing`](#eng-timing) | waveforms and register bit fields (WaveDrom's WaveJSON) | |
 | [`eng-block`](#eng-block) | control, DSP and communication block diagrams | closed-loop `T(s)`, step and Bode plots |
@@ -70,7 +70,8 @@ key: value        <- optional YAML header
 ````
 
 The fence line takes `{#id .class}` and the options `caption`, `title`, `width`, `height`, `theme`, `symbols`,
-`units`, `solve` and `show` (`key=value`, quoted when they have spaces); they override the header.
+`units`, `solve`, `show` and, for `eng-circuit`, `spice` and `subckt` (`key=value`, quoted when they have spaces); they
+override the header.
 
 | Header key | Values | Meaning |
 | --- | --- | --- |
@@ -158,7 +159,74 @@ across the component, drawn with `+` and `−`), `i=` / `i_=` (current arrow), `
 **`solve: true`** analyses the circuit by modified nodal analysis in exact rational arithmetic: `show:
 [diagram, transfer]` prints `H(s) = 1000/(s + 1000)` for the example above (also in `results["transfer"]` with
 poles, zeros and DC gain). The input is the first source; the output is the voltage across the first component
-with a `v=` label. Needs numeric values; diodes and transistors are not linear and are skipped with a note.
+with a `v=` label. Needs numeric values; diodes and transistors are not linear and are skipped with a note. The
+header keys `input: V2` (a source name) and `output: out` (a node, measured against ground) choose them
+explicitly; they work for both netlist styles.
+
+### SPICE netlists
+
+`eng-circuit` also reads **SPICE netlists** (`.cir`, `.sp`, `.net`): a file, or a block written in SPICE. A
+netlist has no drawing information, so MathMark lays the circuit out itself and then draws, labels and solves it
+like any other `eng-circuit`.
+
+````markdown
+```eng-circuit {#fig-rc spice=spice/rc_lowpass.cir caption="RC low-pass"}
+solve: true
+output: out
+---
+```
+
+```eng-circuit
+netlist: spice
+---
+* inverting amplifier
+Vin in 0 AC 1
+R1 in inn 10k
+Rf inn out 100k
+E1 out 0 0 inn 1e6
+```
+````
+
+| Header key | Fence option | Meaning |
+| --- | --- | --- |
+| `spice` | `spice=file.cir` | the netlist file, read from the folder of the document (`base_dir`); nothing outside it is read, and a file larger than 200 kB is refused. The block then has no lines below the `---` |
+| `netlist` | | `spice` says the lines below `---` are SPICE (`lcapy` is the default); implied by `spice` |
+| `subckt` | `subckt=name` | draw one `.subckt` of the file (else the lines outside any subcircuit; a file that only defines subcircuits draws the first, with a note) |
+| `input`, `output` | | the source and the node for `solve`; the first source and a `v=` label by default |
+
+**Read.** The first line is the title (it becomes the figure title) unless it is already a component; `*`
+comment lines, `;` and `$` comments and `+` continuation lines work; `.model` gives the type of diodes
+(`BV=` or a `zener` name is a Zener, `led` in the name an LED), `Q` (NPN/PNP) and `M` (NMOS/PMOS); `.param` names
+may be used as `{name}` in values; other cards (`.tran`, `.ac`, `.options`, `.include`, ...) are ignored.
+Numbers follow SPICE: `meg` is mega and a lone `m` or `M` is milli (`1M` is 1 milli, `1Meg` is 1 mega).
+
+| SPICE | Drawn as |
+| --- | --- |
+| `R` `C` `L` | resistor, capacitor, inductor with their value |
+| `V` `I` | `DC v`, `AC mag` or `SIN(...)` (sine source, amplitude shown), `PULSE`/`PWL`/`EXP` (a source labelled with the kind) |
+| `D` | diode (LED, Zener) with its model name |
+| `Q` `M` | transistor; `Q c b e model`, `M d g s body model` (the body node is not drawn) |
+| `E` `G` `F` `H` | controlled sources; an `E` with a gain of 10⁴ or more is an **ideal op-amp** (`E out ref in+ in- gain`) |
+| `S` | switch (open) |
+| `X` | an op-amp: `X in+ in- out model`, `X in+ in- V+ V- out model`, or a `.subckt` whose ports are named like `inp inn out` |
+
+`J`, `B`, `K`, `T`, other subcircuits and `POLY` or `VALUE=` sources are not drawn; each is listed in the notes
+(which `mathmark check` reports) and the rest of the circuit is drawn.
+
+**Layout.** The first signal source (`AC`, `SIN`, `PULSE`; else the first source) stands at the left. From there the
+netlist is walked: a part that reaches a new node runs **in series** along the top rail (up from a transistor's
+collector, down from its emitter); a part to ground hangs **down**, and every ground end joins one bus along the
+bottom; a part between two nodes that are both drawn is **bridged over the top** (feedback around an op-amp, a
+part across another); a supply source hangs from the end of the rail. A base or gate is on the left, collector or
+drain up, emitter or source down (the other way round for PNP and PMOS); op-amp inputs are on the left, the output
+on the right. The result is deterministic. Ladders, filters, divider and bias networks, rectifiers, common-emitter
+and common-source stages and inverting or non-inverting op-amp amplifiers come out as in a textbook.
+
+**Hints.** Text after `;` on a component line may hold the usual hints, and a part that has them keeps its
+direction (`R1 in out 10k ; right=2`, `D1 a b 1N4148 ; up`, `C1 out 0 1u ; l=C_{out}`); a `;` comment that is not a
+hint is ignored. A mesh that is not a ladder, such as a diode bridge, is connected correctly but is not drawn as
+a diamond, and when two parts end up on top of each other a note names them (`mathmark check` reports it as a
+warning) so you know which one to move.
 
 ## eng-logic
 

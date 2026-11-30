@@ -773,7 +773,7 @@ def test_garbage_never_raises_anything_but_engdiagerror(dialect, garbage):
 
 def _drawn(path: Path) -> list:
     md = create_mathmark_parser()
-    tokens = md.parse(path.read_text(encoding="utf-8"), {})
+    tokens = md.parse(path.read_text(encoding="utf-8"), {"base_dir": path.parent})
     return [t for t in tokens if t.type == "eng_diagram"]
 
 

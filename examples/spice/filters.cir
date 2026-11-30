@@ -1,0 +1,10 @@
+Two first-order filters in one file
+.subckt lowpass in out
+R1 in out 1k
+C1 out 0 100n
+.ends
+.subckt highpass in out
+C1 in out 100n
+R1 out 0 1k
+.ends
+.end
