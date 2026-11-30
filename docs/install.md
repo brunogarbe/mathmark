@@ -89,6 +89,10 @@ Notes for redistribution: the wheel carries `mathmark/THIRD_PARTY_NOTICES.md` an
 bundled engine. The chess viewer is GPL-3.0-or-later and `occt-import-js` is LGPL-2.1; read the notices
 before shipping the package in another product.
 
+Keep `THIRD_PARTY_NOTICES.md` and the `themes/` folder in version control: they are required build inputs.
+The source archive includes them; the wheel installs the TOML and CSS files under `mathmark/themes_data/`.
+Verify a release from a clean checkout so local, untracked files cannot hide missing package inputs.
+
 ## Not included
 
 A single-file `mathmark.exe` with Python bundled (PyInstaller) and a wizard-style `Setup.exe` (Inno Setup) are

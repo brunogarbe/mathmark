@@ -35,6 +35,30 @@ The balance after $n$ years is $A = P(1+r)^n$.
 | `engines` | engine per block kind, e.g. `{plot: vega-lite, map: static, video: link}` |
 | `highlighter`, `highlight_theme` | `prism` (default) or `none`; Prism colours |
 
+## Themes and HTML previews
+
+Use a theme name in front matter, for example `theme: tufte`. The caller's `--theme` / `theme=`
+overrides that name. The chosen theme sets page styles, the MathJax font and extension defaults
+such as chess board size, colours and viewer settings. Properties inside a chess block override
+its theme defaults; the block's `theme:` means board colours, not the page theme.
+
+For a custom theme, export a starting point and pass the TOML path when rendering:
+
+```text
+mathmark --theme tufte --export-theme style
+mathmark summary.md --theme style/tufte.toml -o style/preview.html
+```
+
+Relative theme paths resolve beside the input document. Edit the exported `style/css/` sheets;
+rendering a preview beside the theme reuses them in place. In TOML, `extends = "default"` adds
+CSS after the parent's sheets and replaces other values. Theme file paths are not accepted in
+front matter. Its `css:` entries are linked URLs/paths; trusted caller `--css` files can be read
+and copied or embedded.
+
+CLI HTML output links a `css/` folder beside the page by default. Keep it, `js/` and any media
+assets with the page. `--embed-css` embeds styles and small scripts; large engine packs and
+local media can still require accompanying files.
+
 ## Headings, ids, attributes
 
 Headings are numbered automatically (the theme shows the number in the left margin) and get an id from their text. Give a stable id with

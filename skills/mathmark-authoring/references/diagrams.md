@@ -304,3 +304,41 @@ In `eng-plot` the plots are computed from the system, so quote only transfer fun
 
 `mathmark check` names the line of a block that cannot be drawn (an unknown key, a wrong unit, a node that was
 never defined) and warns when a solver could not run (for example because a value is symbolic).
+
+### SPICE circuit sources
+
+Use `spice: circuits/filter.cir` only for a supplied netlist under the document's folder; it takes
+the place of the body below `---`. Use `netlist: spice` when writing the netlist inline. `.include`
+and `.lib` are not followed. Choose the source with `input: V1` and the output node with `output:`
+when a transfer function is needed. Keep source values; mark an added teaching example as illustrative.
+
+SPICE node names ignore case but preserve punctuation: `mid_1` and `mid-1` are distinct. Use the
+original name in `output:`. The lcapy-style `0_2` drawing-alias convention does not apply to SPICE
+names. Ground aliases include `0`, `gnd`, `gnd!` and `ground`; other names ending in `!` remain
+distinct. A lone `m` or `M` means milli; use `meg` for mega.
+
+<!-- check -->
+````markdown
+---
+title: Illustrative resistor divider
+---
+
+```eng-circuit {#fig-divider caption="Illustrative three-resistor divider"}
+netlist: spice
+solve: true
+input: V1
+output: mid-1
+---
+V1 in 0 AC 1
+R1 in mid_1 1k
+R2 mid_1 mid-1 1k
+R3 mid-1 0 1k
+```
+
+The three equal resistors in [[#fig-divider]] give $v_{out}/v_{in} = 1/3$.
+````
+
+Automatic placement may need `; right`, `; up` or a length hint such as `; right=2` to avoid
+overlaps. Numeric values are required for solving; unsupported devices or analyses produce
+notes, not proof that the requested result was computed. Inspect those notes and the rendered
+schematic before reporting a transfer function.

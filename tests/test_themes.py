@@ -299,6 +299,23 @@ def test_cli_copies_font_stylesheets_to_the_output_directory(tmp_path):
     assert "STIX Two Text" in (out.parent / "css" / "mathjax-stix2.css").read_text(encoding="utf-8")
 
 
+def test_cli_renders_beside_an_exported_theme_without_replacing_its_sheets(tmp_path, capsys):
+    style = tmp_path / "style"
+    assert main(["--theme", "tufte", "--export-theme", str(style)]) == 0
+    capsys.readouterr()
+    sheet = style / "css" / "tufte.css"
+    edited = sheet.read_text(encoding="utf-8") + "\nh1{color:teal}\n"
+    sheet.write_text(edited, encoding="utf-8")
+    src = tmp_path / "doc.md"
+    src.write_text("```python\nx = 1\n```\n```chess\nmoves: e4\n```\n", encoding="utf-8")
+    out = style / "out.html"
+    assert main([str(src), "--theme", str(style / "tufte.toml"), "-o", str(out)]) == 0
+    page = out.read_text(encoding="utf-8")
+    for name in ("default.css", "tufte.css", "code.css", "chess.css"):
+        assert f'href="css/{name}"' in page
+    assert sheet.read_text(encoding="utf-8") == edited
+
+
 # ============================================================================
 # Theme files (themes/*.toml)
 # ============================================================================

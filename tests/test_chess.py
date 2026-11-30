@@ -473,6 +473,25 @@ def test_theme_chess_options_set_the_defaults_and_a_block_wins(tmp_path):
     assert 'data-layout="bottom"' in out and "--chess-size:250px" in out
 
 
+@pytest.mark.parametrize("standalone", [False, True])
+def test_front_matter_theme_sets_chess_defaults(tmp_path, monkeypatch, standalone):
+    from mathmark import themes
+
+    path = _theme(
+        tmp_path,
+        'board = "purple"\nsize = 200\nviewer = false\nlayout = "side"\ncoordinates = false\n',
+    )
+    monkeypatch.setitem(themes.THEMES, "front-chess", themes.load_theme_file(path))
+    source = "---\ntitle: A game\ntheme: front-chess\n---\n" + GAME
+    page = render_mathmark(source, standalone=standalone)
+    assert "--chess-size:200px" in page and 'data-layout="side"' in page
+    assert 'class="coord"' not in page and "data-pgn=" not in page
+    assert "#7d4a8d" in page  # the purple board's dark squares
+    explicit = render_mathmark(source, standalone=standalone, theme="default")
+    assert "--chess-size:360px" in explicit and 'data-layout="bottom"' in explicit
+    assert 'class="coord"' in explicit and "data-pgn=" in explicit
+
+
 def test_viewer_options_of_the_theme_reach_the_figure(tmp_path):
     theme = _theme(
         tmp_path,

@@ -457,7 +457,8 @@ def export_page_css(
         if (index == 0 and skip_first) or not source.is_file():
             continue
         target = dest / source.name
-        shutil.copyfile(source, target)
+        if not target.exists() or not source.samefile(target):
+            shutil.copyfile(source, target)
         written.append(target)
     return written
 

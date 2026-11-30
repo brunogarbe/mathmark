@@ -200,6 +200,28 @@ comment lines, `;` and `$` comments and `+` continuation lines work; `.model` gi
 may be used as `{name}` in values; other cards (`.tran`, `.ac`, `.options`, `.include`, ...) are ignored.
 Numbers follow SPICE: `meg` is mega and a lone `m` or `M` is milli (`1M` is 1 milli, `1Meg` is 1 mega).
 
+**Node names.** SPICE names are case-insensitive: `MID_1` and `mid_1` name the same node.
+Punctuation is preserved, so `mid_1`, `mid-1`, `mid.1` and `mid:1` are distinct nodes. In particular,
+an underscore in a SPICE name does not create a drawing alias as it does in the lcapy-style dialect.
+`0`, `gnd`, `gnd!` and `ground` are ground aliases. Other names such as `vcc` and `vcc!` remain distinct.
+Use the original node name in `output:`; summaries and diagnostics also use those names.
+
+This illustrative divider has three equal resistors, so `v(mid-1)/v(V1) = 1/3`:
+
+````markdown
+```eng-circuit {#fig-divider caption="Illustrative three-resistor divider"}
+netlist: spice
+solve: true
+input: V1
+output: mid-1
+---
+V1 in 0 AC 1
+R1 in mid_1 1k
+R2 mid_1 mid-1 1k
+R3 mid-1 0 1k
+```
+````
+
 | SPICE | Drawn as |
 | --- | --- |
 | `R` `C` `L` | resistor, capacitor, inductor with their value |
@@ -508,7 +530,8 @@ instance (`strict=True` raises `EngDiagError` instead of drawing an error box). 
 
 ## Limits and safety
 
-* Everything is parsed, never executed: no `eval`, no TeX, no shell, no files read or written by a block.
+* Everything is parsed, never executed: no `eval`, no TeX and no shell. A `spice:` block can read a supplied
+  netlist inside the document folder; `.include` and `.lib` cards are not followed. Blocks do not write files.
   Colours must be a role or `#rrggbb`; every label is escaped. The size limits above apply.
 * Analysis needs **numeric** values (a symbolic `R1` draws but cannot be solved). The circuit solver is linear;
   `eng-mech` natural frequencies need numeric `m`, `J` and `k`.

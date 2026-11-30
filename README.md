@@ -277,9 +277,10 @@ system prompt or `AGENTS.md`. Marked standalone examples in the references, incl
 poetry and citation examples, are checked by the test suite.
 
 The [MathMark summaries skill](skills/mathmark-summaries/SKILL.md) adds source-fidelity
-guidance and a validator for required extensions. Use `--require poetry` for notes
-containing a poem, alongside the existing `fretboard`, `math` and `chess` requirements.
-An empty poem or a code listing of poem syntax does not satisfy that check. See
+guidance and a validator for required extensions: `fretboard`, `math`, `chess`, `poetry` and `engdiag`.
+Use `--require engdiag` for engineering diagrams, including inline or supplied-file SPICE circuits;
+drawing errors and solver notes fail validation. Empty poems and code listings of extension syntax
+do not satisfy feature requirements. See
 [the AI authoring guide](docs/ai-authoring.md) for portable use and validation.
 
 ## HTML themes
@@ -364,6 +365,9 @@ uv run mathmark doc.md --theme my/mytheme.toml -o out.html     # a theme file of
   resolve against `base_dir` . Only pass trusted paths.
 - Front matter may set `theme: demo`, `css: [a.css, https://...]` (always *linked*, never read from disk, so
   untrusted documents cannot pull in local files; a front matter `theme:` is a name, never a file) and `pubcss_path: my/base.css` (replaces the theme's first sheet).
+- The caller's `--theme` / `theme=` overrides the front-matter theme. The selected theme also supplies chess
+  defaults; a chess block's `theme: green` changes only board colours. Exported theme sheets can be reused
+  in place when rendering a preview beside the theme.
 - Precedence: theme sheets, then front-matter `css`, then `--css` / `css=`, so later rules win.
 
 ### Custom CSS example

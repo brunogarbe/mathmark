@@ -61,6 +61,10 @@ def test_release_zip(tmp_path, monkeypatch):
     assert module.main() == 0
     with zipfile.ZipFile(release / "mathmark-9.9.9-installer.zip") as bundle:
         names = set(bundle.namelist())
+        assert (
+            bundle.read("mathmark-9.9.9/THIRD_PARTY_NOTICES.md")
+            == (ROOT / "THIRD_PARTY_NOTICES.md").read_bytes()
+        )
     assert {f"mathmark-9.9.9/{n}" for n in SCRIPTS} <= names
     assert "mathmark-9.9.9/mathmark-9.9.9-py3-none-any.whl" in names
     assert "mathmark-9.9.9/INSTALL.md" in names

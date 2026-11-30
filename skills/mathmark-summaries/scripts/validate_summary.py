@@ -12,7 +12,10 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("source", type=Path)
     parser.add_argument(
-        "--require", action="append", default=[], choices=("fretboard", "math", "chess", "poetry")
+        "--require",
+        action="append",
+        default=[],
+        choices=("fretboard", "math", "chess", "poetry", "engdiag"),
     )
     args = parser.parse_args()
     try:
@@ -36,7 +39,7 @@ def main() -> int:
         while pending:
             token = pending.pop()
             pending.extend(token.children or [])
-            for key in ("fretboard_error", "chess_error"):
+            for key in ("fretboard_error", "chess_error", "engdiag_error"):
                 if key in token.meta:
                     problems.append(str(token.meta[key]))
             if token.type == "poem_open":
@@ -51,6 +54,11 @@ def main() -> int:
                 seen.add("math")
             elif token.type == "chess_board" and "chess_error" not in token.meta:
                 seen.add("chess")
+            elif token.type == "eng_diagram" and "engdiag" in token.meta:
+                seen.add("engdiag")
+                problems.extend(
+                    f"Engineering diagram: {note}" for note in token.meta["engdiag"].diagram.notes
+                )
             elif token.type == "poem_line_open":
                 seen.add("poetry")
             elif token.type.endswith("_open") and token.meta.get("kind") in STATEMENT_KINDS:

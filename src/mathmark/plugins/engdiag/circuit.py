@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import math
 import re
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -772,12 +773,19 @@ def _numeric(el: El) -> Rat | None:
         return None
 
 
-def analyse(elements: list[El], diagram: Diagram, header: Header | None = None) -> None:
+def analyse(
+    elements: list[El],
+    diagram: Diagram,
+    header: Header | None = None,
+    *,
+    node_labels: Mapping[str, str] | None = None,
+) -> None:
     """Put H(s) from the first source to the labelled output in ``results['transfer']``.
 
     The header keys ``input`` (a source name) and ``output`` (a node) choose them instead.
     """
     notes = diagram.notes
+    labels = node_labels or {}
     extra = header.extra if header is not None else {}
     want_in, want_out = str(extra.get("input", "")).strip(), str(extra.get("output", "")).strip()
     sources = [e for e in elements if e.kind in ("V", "I")]
@@ -785,12 +793,12 @@ def analyse(elements: list[El], diagram: Diagram, header: Header | None = None) 
     out = next((e for e in elements if "v" in e.hints and e.kind not in ("V", "I", "W")), None)
     if want_out:  # the voltage of a node against ground
         known = {_ident(n) for e in elements for n in e.nodes + e.ctrl}
-        node = next((n for n in known if n == want_out or n.lower() == want_out.lower()), None)
+        node = next((n for n in known if labels.get(n, n).lower() == want_out.lower()), None)
         if node is None:
-            names = ", ".join(sorted(known))
+            names = ", ".join(sorted(labels.get(n, n) for n in known))
             notes.append(f"solve: there is no node `{want_out}` (nodes: {names})")
             return
-        out = El(f"{node}", "Z", [node, "0"], [], {}, set(), 0)
+        out = El(labels.get(node, node), "Z", [node, "0"], [], {}, set(), 0)
     if source is None:
         notes.append(
             f"solve: there is no source named `{want_in}`"
@@ -923,6 +931,7 @@ def build(header: Header, body: str, base_dir: str | Path | None = None) -> Diag
     """Draw a netlist: lcapy style in the body, or SPICE (``spice:`` file, ``netlist: spice``)."""
     title = ""
     notes: list[str] = []
+    node_labels: dict[str, str] = {}
     imported = bool(header.extra.get("spice")) or (
         str(header.extra.get("netlist", "")).strip().lower() == "spice"
     )
@@ -930,6 +939,9 @@ def build(header: Header, body: str, base_dir: str | Path | None = None) -> Diag
         from . import spice  # imported here: spice builds on this module
 
         elements, title, notes = spice.load(header, body, base_dir)
+        node_labels = {
+            _ident(n): spice.node_name(_ident(n)) for e in elements for n in e.nodes + e.ctrl
+        }
     else:
         if header.extra.get("subckt"):
             raise EngDiagError("`subckt` is only used with a SPICE netlist (`spice:`)")
@@ -991,10 +1003,10 @@ def build(header: Header, body: str, base_dir: str | Path | None = None) -> Diag
             continue
         label = KIND_NAMES.get(el.kind, el.kind)
         value = el.value.replace("$", "") if el.value else ""
-        nodes = " - ".join(_ident(n) for n in el.nodes)
+        nodes = " - ".join(node_labels.get(_ident(n), _ident(n)) for n in el.nodes)
         diagram.summary.append(f"{el.name} ({label}): {nodes}" + (f", {value}" if value else ""))
     if header.solve or "transfer" in header.show:
-        analyse(elements, diagram, header)
+        analyse(elements, diagram, header, node_labels=node_labels)
         shown = "transfer" in header.show or not header.show
         lines = diagram.results.pop("lines", [])
         if lines and shown:

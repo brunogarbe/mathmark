@@ -57,7 +57,7 @@ first spike, not as fact.
 
 | Fact in the repo | Consequence for the proposal |
 | --- | --- |
-| Extension fences are promoted by a **core rule** (`chess_plugin` registers `_promote` after `block`, [`plugins/chess/index.py:415-457`](../../src/mathmark/plugins/chess/index.py)); fretboard does the same and "adds no block rule". | New extensions follow this pattern: no new block rules, a core rule that rewrites `fence` tokens. |
+| Extension fences are promoted by a **core rule** (`chess_plugin` registers `_promote` after `yaml_front_matter_parse` (after `block` without front matter), [`plugins/chess/index.py:415-457`](../../src/mathmark/plugins/chess/index.py)); fretboard does the same and "adds no block rule". | New extensions follow this pattern: no new block rules, a core rule that rewrites `fence` tokens. |
 | The five renderers in [`renderers/formats.py`](../../src/mathmark/renderers/formats.py) hard-code each token type (`fretboard`, `chess_board`) in every `if/elif` chain. | Adding N engines × 5 formats there does not scale. Needs one dispatch point (section 9.1). |
 | [`check.py:40`](../../src/mathmark/check.py) has a hard-coded `_EXTENSION_FENCES` tuple for "did you mean" typo hints. | The list must come from the registry. |
 | Chess is **static first, JavaScript second**: SVG in the page, `data-pgn`, `chess-viewer.js`; `_viewer_script_tags` adds the scripts only when the page needs them; `export_viewer_js` copies them for linked output. | Reuse this exact pattern for every engine. |

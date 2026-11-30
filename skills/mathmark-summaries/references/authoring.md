@@ -196,19 +196,68 @@ metadata. Ordinary source links are sufficient when BibTeX data is unavailable.
 
 Use `chess` fences with known FEN/played moves, or `pgn` fences for supplied
 games. Do not derive an unknown board position from a vague description.
+`layout: side` puts moves beside the board; `viewer: false` keeps it static.
+The selected page theme supplies the other defaults, including board size and colours.
 
 `!include path.md` needs a real local file; avoid it for a self-contained
 summary. `{#id .class}` attaches attributes; `[[#id]]` references a real target.
+
+## Circuits and engineering systems
+
+Use `eng-circuit` for supplied circuit models; other `eng-*` dialects cover logic,
+timing, block diagrams, mechanics, free-body diagrams, optics, beams and response plots.
+Do not infer missing component values or loads. The following is an illustrative
+three-resistor divider, not a claim about an unspecified source circuit:
+
+````markdown
+```eng-circuit {#fig-divider caption="Illustrative three-resistor divider"}
+netlist: spice
+solve: true
+input: V1
+output: mid-1
+---
+V1 in 0 AC 1
+R1 in mid_1 1k
+R2 mid_1 mid-1 1k
+R3 mid-1 0 1k
+```
+````
+
+It gives $v_{out}/v_{in} = 1/3$. SPICE node names ignore case but preserve punctuation:
+`mid_1` and `mid-1` stay distinct. Use the original name in `output:`. Ground aliases
+include `0`, `gnd`, `gnd!` and `ground`; other names ending in `!` remain distinct.
+SPICE `m` and `M` mean milli; `meg` means mega. In the lcapy-style dialect, an
+underscore instead denotes another drawn spot of a node; keep the dialects separate.
+
+For a supplied file, put `spice: circuits/filter.cir` in the header and leave the
+body below `---` empty. Files must exist under the document folder; `.include`
+and `.lib` cards are not followed. Numeric values are required for solving.
+Report solver limitations rather than presenting an unevaluated model as a result.
+
+## Presentation
+
+Front matter may select a named theme such as `theme: tufte`. A caller's `--theme`
+or `theme=` overrides it; a custom TOML path is accepted only from the caller.
+The theme also sets chess defaults. Inside a chess block, `theme: green` changes
+only board colours; its other presentation properties override theme defaults.
+
+Export a custom starting point with `mathmark --theme tufte --export-theme style`,
+then render with `mathmark summary.md --theme style/tufte.toml -o style/preview.html`.
+Paths resolve beside the input document. Stylesheets already in `style/css/` are
+reused in place. Keep `css/`, `js/` and media assets with linked HTML previews.
+`--embed-css` embeds styles, but large engines and local media may still need files.
 
 ## Verification and rendering
 
 Run `scripts/validate_summary.py` using Python with this MathMark checkout
 installed. `--require fretboard`, `--require math`, `--require chess` and
-`--require poetry` may be
+`--require poetry` and `--require engdiag` may be
 repeated to enforce required feature presence. This validates parser acceptance,
 reported parser errors/warnings and feature presence. Poetry requires at least
 one actual verse line; an empty container or a code example does not count.
 The validator rejects malformed poem headers, unclosed poems and missing sources.
+Engineering diagram errors and solver notes also fail validation; a code listing
+of an engineering fence does not satisfy `--require engdiag`.
 It does not prove fidelity
 to the source, musical correctness or successful TeX/PDF compilation.
 

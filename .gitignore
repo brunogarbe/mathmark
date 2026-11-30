@@ -26,7 +26,7 @@ docs/notes/*.pdf
 alpha
 old
 # personal PDF library of papers and white papers the models came from
-references
+/references/
 
 # ---- what running the examples leaves behind --------------------------
 # Every example rewrites its own figures, so none of them are committed.

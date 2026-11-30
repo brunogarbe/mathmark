@@ -7,7 +7,7 @@ import pytest
 from mathmark import render_mathmark
 from mathmark.plugins.engdiag import EngDiagError, parse_engdiag
 from mathmark.plugins.engdiag.circuit import _ident
-from mathmark.plugins.engdiag.spice import node_id, spice_number
+from mathmark.plugins.engdiag.spice import node_id, node_name, spice_number
 
 FENCE = "`" * 3
 
@@ -45,8 +45,49 @@ def test_spice_suffixes_follow_spice_not_si(token, expected):
 
 def test_nodes_are_made_safe_and_ground_has_aliases():
     assert [node_id(n) for n in ("0", "GND", "gnd!", "Ground")] == ["0"] * 4
-    assert node_id("N001") == "n001" and node_id("a_b") == "a-b" and node_id("in+") == "in+"
+    assert node_id("N001") == "n001" and node_id("in+") == "in+"
     assert _ident("0_3") == "0"
+
+
+@pytest.mark.parametrize(
+    ("first", "second"),
+    [
+        ("mid_1", "mid-1"),
+        ("mid.1", "mid:1"),
+        ("mid!", "mid"),
+        ("mid_1", "spice-6d69645f31"),
+    ],
+)
+def test_distinct_spice_nodes_remain_distinct_when_drawing_and_solving(first, second):
+    assert node_id(first) != node_id(second)
+    assert node_name(node_id(first)) == first
+    assert node_name(node_id(second)) == second
+    d = draw(
+        f"V1 in 0 AC 1\nR1 in {first} 1k\nR2 {first} {second} 1k\nR3 {second} 0 1k",
+        f'netlist: spice\nsolve: true\noutput: "{second.upper()}"',
+    )
+    transfer = d.diagram.results["transfer"]
+    assert transfer["H"] == "1/3"
+    assert transfer["output"] == second
+    assert f"R2 (resistor): {first} - {second}," in parts(d)["R2"]
+    assert d.diagram.notes == []
+
+
+def test_controlled_source_keeps_distinct_spice_control_nodes():
+    d = draw(
+        "V1 in 0 AC 1\nR1 in mid_1 1k\nR2 mid_1 mid-1 1k\nR3 mid-1 0 1k\n"
+        "E1 out 0 mid_1 mid-1 2\nRL out 0 1k",
+        "netlist: spice\nsolve: true\noutput: out",
+    )
+    assert d.diagram.results["transfer"]["H"] == "2/3"
+
+
+def test_missing_spice_output_lists_original_node_names():
+    d = draw(
+        "V1 in 0 AC 1\nR1 in mid_1 1k\nR2 mid_1 0 1k",
+        "netlist: spice\nsolve: true\noutput: missing",
+    )
+    assert "mid_1" in d.diagram.notes[0] and "spice-" not in d.diagram.notes[0]
 
 
 # --- reading the cards -------------------------------------------------------------------------

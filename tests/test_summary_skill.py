@@ -19,6 +19,21 @@ SCRIPT = (
         ("```fretboard\nchord: Am\nshape: x02210\n```\n", ["fretboard"], 0),
         ("$x^2$\n", ["math"], 0),
         ("```chess\nmoves: e4 e5\n```\n", ["chess"], 0),
+        (
+            "```eng-circuit\nnetlist: spice\nsolve: true\noutput: mid-1\n---\n"
+            "V1 in 0 AC 1\nR1 in mid_1 1k\nR2 mid_1 mid-1 1k\nR3 mid-1 0 1k\n```\n",
+            ["engdiag"],
+            0,
+        ),
+        ("$x$\n```eng-circuit\nR1\n```\n", ["math"], 1),
+        ("```eng-circuit\nspice: missing.cir\n---\n```\n", ["engdiag"], 1),
+        (
+            "```eng-circuit\nnetlist: spice\nsolve: true\noutput: out\n---\n"
+            "V1 in 0 AC 1\nR1 in out {unknown}\nR2 out 0 1k\n```\n",
+            ["engdiag"],
+            1,
+        ),
+        ("```text\neng-circuit\nR1 in 0 1k\n```\n", ["engdiag"], 1),
         ("::: remark\nThe main takeaway.\n:::\n", [], 0),
         ('::: poem author="MathMark contributors"\nAn original line.\n:::\n', ["poetry"], 0),
         ("::: poem\nAn original line.\n:::\n", [], 0),

@@ -142,7 +142,8 @@ def parse_engdiag(
 ) -> EngDiagram:
     """Draw a body with *dialect*, or a fence (also accepting the legacy name/body form).
 
-    *base_dir* is where a ``spice:`` netlist file is looked for (see :func:`draw`).
+    *base_dir* is where a ``spice:`` netlist file is looked for
+    (see :func:`mathmark.plugins.engdiag.draw`).
     """
     if dialect is None:
         first, _, rest = source.lstrip("\r\n").partition("\n")

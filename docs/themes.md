@@ -15,7 +15,7 @@ themes/
 
 ## A theme file
 
-This is the whole of `themes/default.toml` (comments shortened):
+These are the main settings of `themes/default.toml` (some options and comments omitted):
 
 ```toml
 title = "default"
@@ -74,8 +74,9 @@ mathjax_font = "pagella"
 ```
 
 A theme that extends nothing (`pubcss`, `demo`, `none`) gets the standard layout of each extension it does
-not mention, because plots, the code bar and the like need their sheets to work. Write `css = []` in a
-section to switch it off (`pubcss` does this for `[chess]`, since `pub.css` already styles boards).
+not mention, because plots, the code bar and the like need their sheets to work. In such a theme, write
+`css = []` in a section to switch it off (`none` does this for every extension). With `extends`, CSS lists
+are additive: an empty list adds no sheets and retains the parent's sheets.
 
 Mistakes are reported with the file and the key, for example `my.toml: [code] prism 'neon' is not one of ...`.
 
@@ -143,6 +144,7 @@ folder, edit the copy and use it by path:
 ```powershell
 uv run mathmark --theme tufte --export-theme mystyle     # mystyle/tufte.toml, default.toml and css/*.css
 uv run mathmark doc.md --theme mystyle/tufte.toml -o out.html
+uv run mathmark doc.md --theme mystyle/tufte.toml -o mystyle/preview.html
 ```
 
 The folder has the layout of `themes/`: edit `mystyle/css/tufte.css`, or the TOML file to pick other sheets,
@@ -151,6 +153,12 @@ first, then among the bundled themes, so you can delete the copies you did not c
 path is read **next to the input document**, like `--css`. A theme *file* is only accepted on the command
 line or in Python (`render_mathmark(..., theme="mystyle/tufte.toml")`), never in a document's front matter,
 because a document must not make MathMark read files.
+
+The preview can live beside the exported theme: stylesheets already in its `css/` folder are reused in
+place, preserving your edits. Keep that folder with the HTML when distributing the preview.
+
+The caller's `--theme` / `theme=` overrides the front-matter `theme:` name; otherwise `default` is used.
+The selected theme also supplies chess board and viewer defaults, which individual chess blocks can override.
 
 **3. Replace one theme's base sheet** from the front matter: `pubcss_path: my/base.css` swaps the first sheet
 of the chosen theme.
@@ -274,6 +282,12 @@ html = render_mathmark(source, theme="brand", base_dir="path/to/css")
 Sheets after the first argument are read from `base_dir`. Without `extends` the theme gets only the standard
 extension layout. Names are letters, digits, `-` and `_`. The theme is available for that Python process
 only.
+
+`register_theme` returns the loaded theme model:
+
+```{eval-rst}
+.. autoclass:: mathmark.themes.Theme
+```
 
 ### As a bundled theme (part of MathMark)
 

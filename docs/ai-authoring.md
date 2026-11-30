@@ -83,6 +83,7 @@ Include a meaningful extension; use a remark/definition/example for prose topics
 Choose extensions that explain the subject: fretboard fences for taught guitar
 positions, math notation for equations, chess/PGN for supplied chess data, and
 plot, map or video fences when the source supplies the data, coordinates or address.
+Use eng-* fences for supplied engineering models; preserve SPICE node names and values.
 For quoted poetry, use ::: poem with source line/stanza breaks and author attribution.
 Preserve source-supported facts and distinguish added illustrative examples.
 Save the original source with extension fences; previews are supplementary.
@@ -192,16 +193,17 @@ paths assume the skill has been copied into the destination project's
 ```text
 python .agents/skills/mathmark-summaries/scripts/validate_summary.py resumo.md --require fretboard
 python .agents/skills/mathmark-summaries/scripts/validate_summary.py poem-notes.md --require poetry
+python .agents/skills/mathmark-summaries/scripts/validate_summary.py circuit-notes.md --require engdiag
 mathmark resumo.md -f html -o resumo.html
 ```
 
-`--require math`, `--require chess` and `--require poetry` are also supported; requirements may be
+`--require math`, `--require chess`, `--require poetry` and `--require engdiag` are also supported; requirements may be
 repeated. Even without a specific requirement, the validator requires a diagram,
 equation, nonempty poem or supported statement container, so plain Markdown alone does not
 satisfy this summary workflow. The check exits with 0 on acceptance, 1 on validation
 or source-read errors, and 2 when MathMark is unavailable or arguments are invalid.
 
-The validator reports parser warnings, invalid fretboard/chess blocks, invalid
+The validator reports parser warnings, invalid fretboard/chess/engineering blocks, engineering solver notes, invalid
 front matter, malformed or unclosed poems, failed includes, missing citations and
 unresolved cross-references.
 It does not validate rendered page layout or compile TeX/PDF.
@@ -210,3 +212,12 @@ Save the AI's original text directly as `.md`. **Do not use `-f markdown` as a
 source-saving step**: valid fretboards become SVG image links in that export.
 HTML previews embed the diagrams by default. For separate SVG asset export,
 see [the fretboard API guide](plugins/fretboard.md#saving-svg-assets).
+
+For circuit notes, use `eng-circuit` with `netlist: spice` for an inline model, or `spice:` for a
+supplied file under the document folder. Node punctuation is meaningful: `mid_1` and `mid-1` are
+different nodes. See the [engineering reference](plugins/engdiag.md#spice-netlists).
+
+Preserve a requested page theme with a front-matter name such as `theme: tufte`. Caller `--theme`
+options take precedence, and a custom TOML path is accepted only from the caller. The page theme
+also supplies chess defaults; `theme: green` inside a chess block selects only board colours.
+Keep `css/`, `js/` and media assets with linked previews; see [themes](themes.md#change-a-style).

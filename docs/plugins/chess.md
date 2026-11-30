@@ -43,7 +43,7 @@ Options also work inside braces without an ID or class, such as
 | `orientation` | both | `white` (default) or `black`. |
 | `size` | both | Board size in pixels, 150-600 (default 360, from the theme). |
 | `movable`, `drawable`, `variant: Chess960` | chess | Accepted for compatibility and ignored. |
-| `theme` | both | `brown` (default), `blue`, `green`, `purple`, `ic`. *Extension.* The default comes from `board` in the `[chess]` section of the [theme file](../themes.md#a-theme-file); the layout sheet is its `css` (`chess.css`). |
+| `theme` | both | `brown`, `blue`, `green`, `purple`, `ic`. *Extension.* The default comes from `board` in the `[chess]` section of the [theme file](../themes.md#a-theme-file) (`blue` in the bundled default theme); the layout sheet is its `css` (`chess.css`). |
 | `coordinates` | both | Show file/rank labels (default `true`). *Extension.* |
 | `caption` | both | Caption text; PGN games default to `White – Black, Event, Site, Date (Result)`. *Extension.* |
 | `movelist` | both | Show the move list (default `true`). *Extension.* |
@@ -66,6 +66,15 @@ A board is a small card: the caption on top, the board, and the moves under it o
 sit inside the edge squares, in the colour of the other square. The defaults for every board of a document live in
 the `[chess]` section of its [theme file](../themes.md#a-theme-file), so a theme can give all boards one look. A
 property in a block (`size: 300`, `layout: side`, `theme: green`, ...) always wins over the theme.
+
+The page theme is selected by `--theme` / `render_mathmark(..., theme=...)`, then by the document's
+front-matter `theme:`, then by `default`. Front-matter selection also supplies chess defaults such as
+`board`, `size`, `layout` and `viewer`. A front-matter `theme: tufte` selects the page theme; a
+`theme: green` property inside a chess block selects only that board's colours. A theme file path is
+accepted from the caller, not from front matter. Explicit `chess_plugin` options override the selected
+theme's defaults; block properties take precedence over both. The plugin's core rule runs right after
+`yaml_front_matter_plugin` (or after `block` when that plugin is not installed), so the front-matter theme is
+known when the boards are built; a document with no `chess` or `pgn` fence is not touched.
 
 ```toml
 [chess]

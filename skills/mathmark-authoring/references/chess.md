@@ -34,10 +34,12 @@ move number. A wrong FEN is an error; copy the FEN of a known position or build 
 ````markdown
 ---
 title: Italian Game
+theme: tufte
 ---
 
 ```chess
 caption: Italian Game, 3. Bc4
+layout: side
 moves: e4 e5 Nf3 Nc6 Bc4
 ```
 ````
@@ -76,9 +78,22 @@ title: A Short Game
 | `orientation` | `white` (default) or `black` |
 | `caption` | caption text; PGN games get one from the tags |
 | `size` | board size in pixels, 150 to 600 |
-| `theme` | `brown`, `blue`, `green`, `purple`, `ic` |
+| `theme` | board colours: `brown`, `blue`, `green`, `purple`, `ic`; the default theme uses `blue` |
+| `coordinates` | `false` hides the file/rank labels inside the edge squares |
+| `layout` | `bottom` puts moves under the board; `side` puts them in a column beside it |
 | `movelist` | `false` hides the move list |
 | `viewer` | `false` keeps a block a static SVG (default: interactive in HTML when it has moves) |
 
 The board shows the final position unless `initialMove:` is given (`0` is the start). Use one fence
 per diagram and do not invent games or positions: use known games, or `moves:` you have checked.
+
+The page theme supplies the board's default size (360 px), colours, layout, coordinates, move list
+and viewer setting. Select it with a front-matter name such as `theme: tufte`; a caller's
+`--theme` / `theme=` takes precedence. This differs from `theme: green` inside a chess block,
+which changes only that board's colours. Block properties override the theme and explicit plugin
+defaults. A custom TOML path belongs in the CLI/Python call, never in front matter.
+
+Shared presentation settings belong in the theme's `[chess]` table. Use `board` for colours;
+`size`, `layout`, `coordinates`, `movelist` and `viewer` set block defaults. Theme-only options
+include `moves_width` and the interactive viewer's `piece_style`, `notation`, `notation_layout`,
+`figurine`, `show_result` and `autoplay`. Do not invent block properties for those options.

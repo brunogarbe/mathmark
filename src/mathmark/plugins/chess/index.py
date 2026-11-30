@@ -443,6 +443,8 @@ def chess_plugin(
         Attach the game as PGN (``data-pgn``) so the HTML page can show the interactive
         pgn-viewer instead of the static board; ``viewer: false`` turns it off per block.
 
+    Notes
+    -----
     Every option left out (``None``) comes from the ``[chess]`` section of the document's theme
     file: ``size``, ``coordinates``, ``movelist``, ``layout``, ``viewer`` and the viewer options
     ``piece_style``, ``notation``, ``notation_layout``, ``figurine``, ``show_result``,
@@ -457,6 +459,13 @@ def chess_plugin(
     fence_names = tuple(names)
 
     def _promote(state: StateCore) -> None:
+        fences = [
+            (token, *_parse_info(token.info, fence_names))
+            for token in state.tokens
+            if token.type == "fence"
+        ]
+        if not any(name for _token, name, _options, _attrs in fences):
+            return
         cfg = themes.active(state.env).chess
         default_board = board_theme or _theme_board(state.env)
 
@@ -470,10 +479,7 @@ def chess_plugin(
                 "autoplay", "moves_width",
             )
         }  # fmt: skip
-        for token in state.tokens:
-            if token.type != "fence":
-                continue
-            name, options, attr_block = _parse_info(token.info, fence_names)
+        for token, name, options, attr_block in fences:
             if not name:
                 continue
             token.type = "chess_board"
@@ -517,7 +523,12 @@ def chess_plugin(
                 (f"{label} " if label else "") + san for label, san, _ in diagram.moves
             )
 
-    md.core.ruler.after("block", "chess", _promote)
+    after = (
+        "yaml_front_matter_parse"
+        if "yaml_front_matter_parse" in md.core.ruler.get_all_rules()
+        else "block"
+    )
+    md.core.ruler.after(after, "chess", _promote)
 
     def _render_html(
         self: Any,

@@ -72,6 +72,14 @@ authoring guide with `just skill-guide` and run the skill tests:
 uv run pytest tests/test_skill.py tests/test_summary_skill.py
 ```
 
+For circuit summaries, the portable validator supports `--require engdiag`; it checks for a parsed
+engineering diagram and reports drawing errors and solver notes. A code listing of a fence does not count.
+Keep every linked skill reference in version control, and regenerate the portable guide after editing one.
+
+API docstrings use NumPy-style sections. Put prose after parameter descriptions under a `Notes` heading,
+and use fully qualified Sphinx references when the target is documented under a public alias. Rebuild with
+`-n -W` to catch malformed docstrings and missing API targets.
+
 The poetry reference is [here](../plugins/poetry.md); its complete demonstration is
 [`examples/42_poetry.md`](../../examples/42_poetry.md). It is included automatically
 in the gallery. MyST parses documentation examples as literal code; the gallery

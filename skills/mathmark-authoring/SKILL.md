@@ -32,6 +32,8 @@ code blocks. Poems use `::: poem` so line breaks, stanzas and indentation surviv
    check establishes parser acceptance and reference resolution, not factual correctness or layout.
 6. Render when layout or interaction matters: `mathmark summary.md -o summary.html`.
    Inspect poem indentation and wrapping, and try media playback in the exported HTML.
+   Preserve a requested page theme; see `references/structure.md` for named themes,
+   custom TOML files and the CSS/assets that travel with an HTML preview.
 
 If you cannot run commands, follow the checklist at the end instead.
 
@@ -54,6 +56,7 @@ If you cannot run commands, follow the checklist at the end instead.
 | definitions, theorems, lemmas, proofs, examples | `::: theorem` style containers | `references/structure.md` |
 | figures, tables, "see Figure 2", "as in Equation 3" | figure containers, tables, `[[#id]]` | `references/structure.md` |
 | a long text split into parts | headings, `!include` | `references/structure.md` |
+| page styling, MathJax fonts or reusable extension defaults | a named theme or caller-supplied TOML file | `references/structure.md` |
 
 ## Rules
 
@@ -76,7 +79,7 @@ If you cannot run commands, follow the checklist at the end instead.
    `\input`, raw HTML. Do not use them.
 8. **Code blocks always name their language** (```` ```python ````); never put an extension name
    (`plot`, `mermaid`, `math`, ...) on ordinary code. Plot data must come from the source or the user;
-   files named in `file:`, `src:` or `url:` must exist next to the document.
+   local files named in `file:`, `src:`, `url:` or `spice:` must exist under the document's folder.
 9. **Output only the Markdown document** (no surrounding code fence, no commentary) unless the user
    asks for more.
 10. **Use real media and locations**: a YouTube `video` needs a verified address (never guess an id).
@@ -112,3 +115,6 @@ skeleton for guitar lessons, math notes, chess game reviews and paper summaries.
   interval is specified, `end` exceeds `start`. A synchronized score's `media` names a real player id.
 - Every `plot` block has a `type` (or an `expression`), formulas use parentheses on functions
   (`sin(x)`), pies have positive values, and every referenced data or model file exists.
+- A SPICE circuit uses `netlist: spice` for an inline netlist or `spice:` for a supplied file.
+  Preserve its node names; use the original name in `output:` and distinguish milli `m` / `M`
+  from mega `meg`. See the diagrams reference for solver limits.

@@ -22,6 +22,9 @@ Select extensions by subject and explanatory purpose:
   relationships. Use supported statement containers only when appropriate.
 - Chess positions or played sequences: use `chess` or `pgn` fences with supported
   source data.
+- Circuits and engineering systems: use the appropriate `eng-*` fence when the source
+  supplies the model. `eng-circuit` accepts inline SPICE or a supplied netlist file;
+  preserve node names and distinguish source facts from illustrative examples.
 - Poetry or literary analysis: use `::: poem` for source-supplied verse, preserving
   wording, stanza breaks and indentation. Credit the author and cite a known edition;
   do not manufacture a quotation or bibliography entry.
@@ -53,10 +56,14 @@ to this skill folder:
 python <skill-directory>/scripts/validate_summary.py summary.md
 python <skill-directory>/scripts/validate_summary.py summary.md --require fretboard
 python <skill-directory>/scripts/validate_summary.py poem-notes.md --require poetry
+python <skill-directory>/scripts/validate_summary.py circuit-notes.md --require engdiag
 ```
 
 Fix syntax errors before delivery. Also check factual fidelity and whether the
 chosen extension actually explains the material; the script cannot judge those.
+Preserve requested presentation settings: front matter selects a named page theme,
+while custom TOML paths are caller options. The authoring reference covers theme
+precedence, chess defaults and the assets needed beside a rendered preview.
 If MathMark is unavailable, report that parsing was not verified. Do not claim
 the skill installs MathMark or adds rendering support to another AI application's
 Markdown viewer.

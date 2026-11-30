@@ -33,6 +33,7 @@ from .units import UnitError, quantity
 
 GROUND = "0"
 _GROUND_NAMES = {"0", "gnd", "ground"}
+_NODE_ESCAPE = "spice-"
 _SUFFIX = {  # SPICE suffix -> this dialect's prefix (SPICE is case-blind: `m` and `M` are milli)
     "meg": "M", "t": "T", "g": "G", "k": "k", "m": "m", "u": "u", "n": "n", "p": "p", "f": "f",
 }  # fmt: skip
@@ -68,11 +69,22 @@ def spice_number(token: str) -> str | None:
 
 
 def node_id(raw: str) -> str:
-    """A node name the circuit dialect accepts: lower case, ground aliases become ``0``."""
-    low = raw.strip().lower().rstrip("!")
-    if low in _GROUND_NAMES:
+    """A collision-free node ID, without the underscores reserved for drawing spots."""
+    low = raw.strip().lower()
+    if low.rstrip("!") in _GROUND_NAMES:
         return GROUND
-    return re.sub(r"[^a-z0-9+\-]", "-", low) or "n"
+    if re.fullmatch(r"[a-z0-9+\-]+", low) and not low.startswith(_NODE_ESCAPE):
+        return low
+    # Reserve the prefix even for otherwise safe names, so a literal name cannot collide
+    # with an encoded one. Keep SPICE punctuation (including a non-ground trailing '!').
+    return _NODE_ESCAPE + low.encode("utf-8").hex()
+
+
+def node_name(identifier: str) -> str:
+    """The original, case-normalised SPICE name of a node ID (without a spot suffix)."""
+    if identifier.startswith(_NODE_ESCAPE):
+        return bytes.fromhex(identifier.removeprefix(_NODE_ESCAPE)).decode("utf-8")
+    return identifier
 
 
 class _Source:

@@ -117,7 +117,7 @@ article {
 .article-header {
   margin-bottom: 2rem;
   padding-bottom: 1.25rem;
-  border-bottom: 1px solid var(--mm-border);
+  /*border-bottom: 10px solid var(--mm-border);*/
 }
 .article-header h1 {
   margin: 0;
