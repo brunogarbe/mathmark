@@ -1,0 +1,2040 @@
+[
+ {
+  "section": "1.1 Arithmetic and elementary algebra",
+  "name": "Commutative law",
+  "hybrid": "a+b=b+a",
+  "latex": "a+b=b+a"
+ },
+ {
+  "section": "1.1 Arithmetic and elementary algebra",
+  "name": "Associative law",
+  "hybrid": "(a+b)+c=a+(b+c)",
+  "latex": "(a+b)+c=a+(b+c)"
+ },
+ {
+  "section": "1.1 Arithmetic and elementary algebra",
+  "name": "Distributive law",
+  "hybrid": "a(b+c)=ab+ac",
+  "latex": "a(b+c)=ab+ac"
+ },
+ {
+  "section": "1.1 Arithmetic and elementary algebra",
+  "name": "Division algorithm",
+  "hybrid": "a=bq+r, 0<=r<b",
+  "latex": "a=bq+r,\\quad 0\\le r<b"
+ },
+ {
+  "section": "1.1 Arithmetic and elementary algebra",
+  "name": "Fundamental theorem of arithmetic",
+  "hybrid": "n=prod_(i=1)^k p_i^(a_i)",
+  "latex": "n=\\prod_{i=1}^{k}p_i^{a_i}"
+ },
+ {
+  "section": "1.1 Arithmetic and elementary algebra",
+  "name": "Arithmetic progression",
+  "hybrid": "a_n=a_1+(n-1)d",
+  "latex": "a_n=a_1+(n-1)d"
+ },
+ {
+  "section": "1.1 Arithmetic and elementary algebra",
+  "name": "Arithmetic series",
+  "hybrid": "S_n=(n(a_1+a_n))/2",
+  "latex": "S_n=\\frac{n(a_1+a_n)}{2}"
+ },
+ {
+  "section": "1.1 Arithmetic and elementary algebra",
+  "name": "Geometric progression",
+  "hybrid": "a_n=a_1 r^(n-1)",
+  "latex": "a_n=a_1r^{n-1}"
+ },
+ {
+  "section": "1.1 Arithmetic and elementary algebra",
+  "name": "Geometric series",
+  "hybrid": "S_n=a_1(1-r^n)/(1-r)",
+  "latex": "S_n=a_1\\frac{1-r^n}{1-r}"
+ },
+ {
+  "section": "1.1 Arithmetic and elementary algebra",
+  "name": "Infinite geometric series",
+  "hybrid": "S=a_1/(1-r), abs(r)<1",
+  "latex": "S=\\frac{a_1}{1-r},\\quad \\lvert r\\rvert<1"
+ },
+ {
+  "section": "1.1 Arithmetic and elementary algebra",
+  "name": "Linear equation",
+  "hybrid": "ax+b=0",
+  "latex": "ax+b=0"
+ },
+ {
+  "section": "1.1 Arithmetic and elementary algebra",
+  "name": "Quadratic equation",
+  "hybrid": "ax^2+bx+c=0",
+  "latex": "ax^2+bx+c=0"
+ },
+ {
+  "section": "1.1 Arithmetic and elementary algebra",
+  "name": "Quadratic formula",
+  "hybrid": "x=(-b±sqrt(b^2-4ac))/(2a)",
+  "latex": "x=\\frac{-b\\pm\\sqrt{b^2-4ac}}{2a}"
+ },
+ {
+  "section": "1.1 Arithmetic and elementary algebra",
+  "name": "Discriminant",
+  "hybrid": "Δ=b^2-4ac",
+  "latex": "\\Delta=b^2-4ac"
+ },
+ {
+  "section": "1.1 Arithmetic and elementary algebra",
+  "name": "Viète's formulas",
+  "hybrid": "x_1+x_2=-b/a, x_1 x_2=c/a",
+  "latex": "x_1+x_2=-\\frac ba,\\quad x_1x_2=\\frac ca"
+ },
+ {
+  "section": "1.1 Arithmetic and elementary algebra",
+  "name": "Square of a sum",
+  "hybrid": "(a+b)^2=a^2+2ab+b^2",
+  "latex": "(a+b)^2=a^2+2ab+b^2"
+ },
+ {
+  "section": "1.1 Arithmetic and elementary algebra",
+  "name": "Difference of squares",
+  "hybrid": "a^2-b^2=(a-b)(a+b)",
+  "latex": "a^2-b^2=(a-b)(a+b)"
+ },
+ {
+  "section": "1.1 Arithmetic and elementary algebra",
+  "name": "Binomial theorem",
+  "hybrid": "(a+b)^n=sum_(k=0)^n binom(n,k) a^(n-k) b^k",
+  "latex": "(a+b)^n=\\sum_{k=0}^n\\binom nk a^{n-k}b^k"
+ },
+ {
+  "section": "1.1 Arithmetic and elementary algebra",
+  "name": "Exponential function",
+  "hybrid": "f(x)=a^x",
+  "latex": "f(x)=a^x"
+ },
+ {
+  "section": "1.1 Arithmetic and elementary algebra",
+  "name": "Logarithm definition",
+  "hybrid": "log_a x=y iff a^y=x",
+  "latex": "\\log_a x=y\\iff a^y=x"
+ },
+ {
+  "section": "1.1 Arithmetic and elementary algebra",
+  "name": "Logarithm product rule",
+  "hybrid": "log(ab)=log a+log b",
+  "latex": "\\log(ab)=\\log a+\\log b"
+ },
+ {
+  "section": "1.1 Arithmetic and elementary algebra",
+  "name": "Logarithm change of base",
+  "hybrid": "log_a x=(ln x)/(ln a)",
+  "latex": "\\log_a x=\\frac{\\ln x}{\\ln a}"
+ },
+ {
+  "section": "1.1 Arithmetic and elementary algebra",
+  "name": "Fundamental theorem of algebra",
+  "hybrid": "P(z)=a_n prod_(k=1)^n(z-z_k)",
+  "latex": "P(z)=a_n\\prod_{k=1}^n(z-z_k)"
+ },
+ {
+  "section": "1.2 Geometry and trigonometry",
+  "name": "Pythagorean theorem",
+  "hybrid": "a^2+b^2=c^2",
+  "latex": "a^2+b^2=c^2"
+ },
+ {
+  "section": "1.2 Geometry and trigonometry",
+  "name": "Triangle angle sum",
+  "hybrid": "α+β+γ=π",
+  "latex": "\\alpha+\\beta+\\gamma=\\pi"
+ },
+ {
+  "section": "1.2 Geometry and trigonometry",
+  "name": "Triangle area",
+  "hybrid": "A=(bh)/2",
+  "latex": "A=\\frac{bh}{2}"
+ },
+ {
+  "section": "1.2 Geometry and trigonometry",
+  "name": "Heron's formula",
+  "hybrid": "A=sqrt(s(s-a)(s-b)(s-c))",
+  "latex": "A=\\sqrt{s(s-a)(s-b)(s-c)}"
+ },
+ {
+  "section": "1.2 Geometry and trigonometry",
+  "name": "Circle circumference",
+  "hybrid": "C=2 π r",
+  "latex": "C=2\\pi r"
+ },
+ {
+  "section": "1.2 Geometry and trigonometry",
+  "name": "Circle area",
+  "hybrid": "A=π r^2",
+  "latex": "A=\\pi r^2"
+ },
+ {
+  "section": "1.2 Geometry and trigonometry",
+  "name": "Circular arc length",
+  "hybrid": "s=r θ",
+  "latex": "s=r\\theta"
+ },
+ {
+  "section": "1.2 Geometry and trigonometry",
+  "name": "Sphere surface area",
+  "hybrid": "A=4 π r^2",
+  "latex": "A=4\\pi r^2"
+ },
+ {
+  "section": "1.2 Geometry and trigonometry",
+  "name": "Sphere volume",
+  "hybrid": "V=4/3 π r^3",
+  "latex": "V=\\frac43\\pi r^3"
+ },
+ {
+  "section": "1.2 Geometry and trigonometry",
+  "name": "Cylinder volume",
+  "hybrid": "V=π r^2 h",
+  "latex": "V=\\pi r^2h"
+ },
+ {
+  "section": "1.2 Geometry and trigonometry",
+  "name": "Cone volume",
+  "hybrid": "V=1/3 π r^2 h",
+  "latex": "V=\\frac13\\pi r^2h"
+ },
+ {
+  "section": "1.2 Geometry and trigonometry",
+  "name": "Polygon interior angle sum",
+  "hybrid": "S=(n-2)π",
+  "latex": "S=(n-2)\\pi"
+ },
+ {
+  "section": "1.2 Geometry and trigonometry",
+  "name": "Euler's polyhedron formula",
+  "hybrid": "V-E+F=2",
+  "latex": "V-E+F=2"
+ },
+ {
+  "section": "1.2 Geometry and trigonometry",
+  "name": "Sine definition",
+  "hybrid": "sin θ=\"opposite\"/\"hypotenuse\"",
+  "latex": "\\sin\\theta=\\frac{\\text{opposite}}{\\text{hypotenuse}}"
+ },
+ {
+  "section": "1.2 Geometry and trigonometry",
+  "name": "Cosine definition",
+  "hybrid": "cos θ=\"adjacent\"/\"hypotenuse\"",
+  "latex": "\\cos\\theta=\\frac{\\text{adjacent}}{\\text{hypotenuse}}"
+ },
+ {
+  "section": "1.2 Geometry and trigonometry",
+  "name": "Tangent definition",
+  "hybrid": "tan θ=(sin θ)/(cos θ)",
+  "latex": "\\tan\\theta=\\frac{\\sin\\theta}{\\cos\\theta}"
+ },
+ {
+  "section": "1.2 Geometry and trigonometry",
+  "name": "Pythagorean identity",
+  "hybrid": "sin^2 θ+cos^2 θ=1",
+  "latex": "\\sin^2\\theta+\\cos^2\\theta=1"
+ },
+ {
+  "section": "1.2 Geometry and trigonometry",
+  "name": "Law of sines",
+  "hybrid": "a/(sin A)=b/(sin B)=c/(sin C)",
+  "latex": "\\frac a{\\sin A}=\\frac b{\\sin B}=\\frac c{\\sin C}"
+ },
+ {
+  "section": "1.2 Geometry and trigonometry",
+  "name": "Law of cosines",
+  "hybrid": "c^2=a^2+b^2-2ab cos C",
+  "latex": "c^2=a^2+b^2-2ab\\cos C"
+ },
+ {
+  "section": "1.2 Geometry and trigonometry",
+  "name": "Sine addition formula",
+  "hybrid": "sin(a+b)=sin a cos b+cos a sin b",
+  "latex": "\\sin(a+b)=\\sin a\\cos b+\\cos a\\sin b"
+ },
+ {
+  "section": "1.2 Geometry and trigonometry",
+  "name": "Cosine addition formula",
+  "hybrid": "cos(a+b)=cos a cos b-sin a sin b",
+  "latex": "\\cos(a+b)=\\cos a\\cos b-\\sin a\\sin b"
+ },
+ {
+  "section": "1.2 Geometry and trigonometry",
+  "name": "Sine double-angle formula",
+  "hybrid": "sin 2x=2 sin x cos x",
+  "latex": "\\sin 2x=2\\sin x\\cos x"
+ },
+ {
+  "section": "1.3 Analytic geometry and complex numbers",
+  "name": "Distance formula",
+  "hybrid": "d=sqrt((x_2-x_1)^2+(y_2-y_1)^2)",
+  "latex": "d=\\sqrt{(x_2-x_1)^2+(y_2-y_1)^2}"
+ },
+ {
+  "section": "1.3 Analytic geometry and complex numbers",
+  "name": "Midpoint formula",
+  "hybrid": "M=(P_1+P_2)/2",
+  "latex": "M=\\frac{P_1+P_2}{2}"
+ },
+ {
+  "section": "1.3 Analytic geometry and complex numbers",
+  "name": "Slope formula",
+  "hybrid": "m=(y_2-y_1)/(x_2-x_1)",
+  "latex": "m=\\frac{y_2-y_1}{x_2-x_1}"
+ },
+ {
+  "section": "1.3 Analytic geometry and complex numbers",
+  "name": "Straight line",
+  "hybrid": "y=mx+b",
+  "latex": "y=mx+b"
+ },
+ {
+  "section": "1.3 Analytic geometry and complex numbers",
+  "name": "General line equation",
+  "hybrid": "ax+by+c=0",
+  "latex": "ax+by+c=0"
+ },
+ {
+  "section": "1.3 Analytic geometry and complex numbers",
+  "name": "Plane equation",
+  "hybrid": "ax+by+cz+d=0",
+  "latex": "ax+by+cz+d=0"
+ },
+ {
+  "section": "1.3 Analytic geometry and complex numbers",
+  "name": "Circle equation",
+  "hybrid": "(x-a)^2+(y-b)^2=r^2",
+  "latex": "(x-a)^2+(y-b)^2=r^2"
+ },
+ {
+  "section": "1.3 Analytic geometry and complex numbers",
+  "name": "Parabola equation",
+  "hybrid": "y^2=4px",
+  "latex": "y^2=4px"
+ },
+ {
+  "section": "1.3 Analytic geometry and complex numbers",
+  "name": "Ellipse equation",
+  "hybrid": "x^2/a^2+y^2/b^2=1",
+  "latex": "\\frac{x^2}{a^2}+\\frac{y^2}{b^2}=1"
+ },
+ {
+  "section": "1.3 Analytic geometry and complex numbers",
+  "name": "Hyperbola equation",
+  "hybrid": "x^2/a^2-y^2/b^2=1",
+  "latex": "\\frac{x^2}{a^2}-\\frac{y^2}{b^2}=1"
+ },
+ {
+  "section": "1.3 Analytic geometry and complex numbers",
+  "name": "General conic equation",
+  "hybrid": "Ax^2+Bxy+Cy^2+Dx+Ey+F=0",
+  "latex": "Ax^2+Bxy+Cy^2+Dx+Ey+F=0"
+ },
+ {
+  "section": "1.3 Analytic geometry and complex numbers",
+  "name": "Imaginary unit",
+  "hybrid": "i^2=-1",
+  "latex": "i^2=-1"
+ },
+ {
+  "section": "1.3 Analytic geometry and complex numbers",
+  "name": "Complex number",
+  "hybrid": "z=a+bi",
+  "latex": "z=a+bi"
+ },
+ {
+  "section": "1.3 Analytic geometry and complex numbers",
+  "name": "Complex modulus",
+  "hybrid": "abs(z)=sqrt(a^2+b^2)",
+  "latex": "\\lvert z\\rvert=\\sqrt{a^2+b^2}"
+ },
+ {
+  "section": "1.3 Analytic geometry and complex numbers",
+  "name": "Complex conjugate product",
+  "hybrid": "z bar(z)=abs(z)^2",
+  "latex": "z\\bar z=\\lvert z\\rvert^2"
+ },
+ {
+  "section": "1.3 Analytic geometry and complex numbers",
+  "name": "Polar representation",
+  "hybrid": "z=re^(i θ)",
+  "latex": "z=re^{i\\theta}"
+ },
+ {
+  "section": "1.3 Analytic geometry and complex numbers",
+  "name": "De Moivre's theorem",
+  "hybrid": "(cos θ+i sin θ)^n=cos n θ+i sin n θ",
+  "latex": "(\\cos\\theta+i\\sin\\theta)^n=\\cos n\\theta+i\\sin n\\theta"
+ },
+ {
+  "section": "1.3 Analytic geometry and complex numbers",
+  "name": "Euler's formula",
+  "hybrid": "e^(ix)=cos x+i sin x",
+  "latex": "e^{ix}=\\cos x+i\\sin x"
+ },
+ {
+  "section": "1.3 Analytic geometry and complex numbers",
+  "name": "Euler's identity",
+  "hybrid": "e^(i π)+1=0",
+  "latex": "e^{i\\pi}+1=0"
+ },
+ {
+  "section": "1.4 Calculus and analysis",
+  "name": "Limit notation",
+  "hybrid": "lim_(x->a) f(x)=L",
+  "latex": "\\lim_{x\\to a}f(x)=L"
+ },
+ {
+  "section": "1.4 Calculus and analysis",
+  "name": "Euler's number",
+  "hybrid": "e=lim_(n->∞)(1+1/n)^n",
+  "latex": "e=\\lim_{n\\to\\infty}(1+\\frac1n)^n"
+ },
+ {
+  "section": "1.4 Calculus and analysis",
+  "name": "Fundamental trigonometric limit",
+  "hybrid": "lim_(x->0)(sin x)/x=1",
+  "latex": "\\lim_{x\\to0}\\frac{\\sin x}{x}=1"
+ },
+ {
+  "section": "1.4 Calculus and analysis",
+  "name": "L'Hôpital's rule",
+  "hybrid": "lim_(x->a) (f(x))/(g(x))=lim_(x->a) (f'(x))/(g'(x))",
+  "latex": "\\lim_{x\\to a}\\frac{f(x)}{g(x)}=\\lim_{x\\to a}\\frac{f'(x)}{g'(x)}"
+ },
+ {
+  "section": "1.4 Calculus and analysis",
+  "name": "Infinite series",
+  "hybrid": "sum_(n=0)^∞ a_n",
+  "latex": "\\sum_{n=0}^{\\infty}a_n"
+ },
+ {
+  "section": "1.4 Calculus and analysis",
+  "name": "Riemann zeta series",
+  "hybrid": "ζ(s)=sum_(n=1)^∞ 1/n^s",
+  "latex": "\\zeta(s)=\\sum_{n=1}^{\\infty}\\frac1{n^s}"
+ },
+ {
+  "section": "1.4 Calculus and analysis",
+  "name": "Derivative definition",
+  "hybrid": "f'(x)=lim_(h->0)(f(x+h)-f(x))/h",
+  "latex": "f'(x)=\\lim_{h\\to0}\\frac{f(x+h)-f(x)}h"
+ },
+ {
+  "section": "1.4 Calculus and analysis",
+  "name": "Power rule",
+  "hybrid": "d/(dx)x^n=nx^(n-1)",
+  "latex": "\\frac{d}{dx}x^n=nx^{n-1}"
+ },
+ {
+  "section": "1.4 Calculus and analysis",
+  "name": "Product rule",
+  "hybrid": "(fg)'=f'g+fg'",
+  "latex": "(fg)'=f'g+fg'"
+ },
+ {
+  "section": "1.4 Calculus and analysis",
+  "name": "Quotient rule",
+  "hybrid": "(f/g)'=(f'g-fg')/g^2",
+  "latex": "(\\frac fg)'=\\frac{f'g-fg'}{g^2}"
+ },
+ {
+  "section": "1.4 Calculus and analysis",
+  "name": "Chain rule",
+  "hybrid": "(dy)/(dx)=(dy)/(du)(du)/(dx)",
+  "latex": "\\frac{dy}{dx}=\\frac{dy}{du}\\frac{du}{dx}"
+ },
+ {
+  "section": "1.4 Calculus and analysis",
+  "name": "Exponential derivative",
+  "hybrid": "d/(dx)e^x=e^x",
+  "latex": "\\frac{d}{dx}e^x=e^x"
+ },
+ {
+  "section": "1.4 Calculus and analysis",
+  "name": "Logarithmic derivative",
+  "hybrid": "d/(dx)ln x=1/x",
+  "latex": "\\frac{d}{dx}\\ln x=\\frac1x"
+ },
+ {
+  "section": "1.4 Calculus and analysis",
+  "name": "Mean value theorem",
+  "hybrid": "f'(c)=(f(b)-f(a))/(b-a)",
+  "latex": "f'(c)=\\frac{f(b)-f(a)}{b-a}"
+ },
+ {
+  "section": "1.4 Calculus and analysis",
+  "name": "Taylor series",
+  "hybrid": "f(x)=sum_(n=0)^∞ (f^((n))(a))/(n!)(x-a)^n",
+  "latex": "f(x)=\\sum_{n=0}^{\\infty}\\frac{f^{(n)}(a)}{n!}(x-a)^n"
+ },
+ {
+  "section": "1.4 Calculus and analysis",
+  "name": "Maclaurin series",
+  "hybrid": "f(x)=sum_(n=0)^∞ (f^((n))(0))/(n!)x^n",
+  "latex": "f(x)=\\sum_{n=0}^{\\infty}\\frac{f^{(n)}(0)}{n!}x^n"
+ },
+ {
+  "section": "1.4 Calculus and analysis",
+  "name": "Riemann integral",
+  "hybrid": "int_a^b f(x)dx=lim_(norm(P)->0) sum_i f(ξ_i)Δ x_i",
+  "latex": "\\int_a^b f(x)\\,dx=\\lim_{\\lVert P\\rVert\\to0}\\sum_i f(\\xi_i)\\Delta x_i"
+ },
+ {
+  "section": "1.4 Calculus and analysis",
+  "name": "Fundamental theorem of calculus",
+  "hybrid": "int_a^b f(x)dx=F(b)-F(a)",
+  "latex": "\\int_a^b f(x)\\,dx=F(b)-F(a)"
+ },
+ {
+  "section": "1.4 Calculus and analysis",
+  "name": "Integration by parts",
+  "hybrid": "int u dv=uv-int v du",
+  "latex": "\\int u\\,dv=uv-\\int v\\,du"
+ },
+ {
+  "section": "1.4 Calculus and analysis",
+  "name": "Integration by substitution",
+  "hybrid": "int f(g(x))g'(x)dx=int f(u)du",
+  "latex": "\\int f(g(x))g'(x)\\,dx=\\int f(u)\\,du"
+ },
+ {
+  "section": "1.4 Calculus and analysis",
+  "name": "Gaussian integral",
+  "hybrid": "int_(-∞)^∞ e^(-x^2)dx=sqrt(π)",
+  "latex": "\\int_{-\\infty}^{\\infty}e^{-x^2}\\,dx=\\sqrt{\\pi}"
+ },
+ {
+  "section": "1.4 Calculus and analysis",
+  "name": "Arc length",
+  "hybrid": "L=int_a^b sqrt(1+[f'(x)]^2)dx",
+  "latex": "L=\\int_a^b\\sqrt{1+[f'(x)]^2}\\,dx"
+ },
+ {
+  "section": "1.4 Calculus and analysis",
+  "name": "Volume of revolution",
+  "hybrid": "V=π int_a^b [f(x)]^2 dx",
+  "latex": "V=\\pi\\int_a^b[f(x)]^2\\,dx"
+ },
+ {
+  "section": "1.4 Calculus and analysis",
+  "name": "Gamma function",
+  "hybrid": "Γ(z)=int_0^∞ t^(z-1)e^(-t)dt",
+  "latex": "\\Gamma(z)=\\int_0^\\infty t^{z-1}e^{-t}\\,dt"
+ },
+ {
+  "section": "1.4 Calculus and analysis",
+  "name": "Beta function",
+  "hybrid": "B(x,y)=(Γ(x)Γ(y))/(Γ(x+y))",
+  "latex": "B(x,y)=\\frac{\\Gamma(x)\\Gamma(y)}{\\Gamma(x+y)}"
+ },
+ {
+  "section": "1.5 Multivariable and vector calculus",
+  "name": "Total differential",
+  "hybrid": "df=sum_i (∂ f)/(∂ x_i)dx_i",
+  "latex": "df=\\sum_i\\frac{\\partial f}{\\partial x_i}dx_i"
+ },
+ {
+  "section": "1.5 Multivariable and vector calculus",
+  "name": "Gradient",
+  "hybrid": "∇ f=(∂_x f,∂_y f,∂_z f)",
+  "latex": "\\nabla f=(\\partial_x f,\\partial_y f,\\partial_z f)"
+ },
+ {
+  "section": "1.5 Multivariable and vector calculus",
+  "name": "Directional derivative",
+  "hybrid": "D_(bb u)f=∇ f*bb u",
+  "latex": "D_{\\mathbf u}f=\\nabla f\\cdot\\mathbf u"
+ },
+ {
+  "section": "1.5 Multivariable and vector calculus",
+  "name": "Divergence",
+  "hybrid": "op\"div\" bb F=∇*bb F",
+  "latex": "\\operatorname{div}\\mathbf F=\\nabla\\cdot\\mathbf F"
+ },
+ {
+  "section": "1.5 Multivariable and vector calculus",
+  "name": "Curl",
+  "hybrid": "op\"curl\" bb F=∇ × bb F",
+  "latex": "\\operatorname{curl}\\mathbf F=\\nabla\\times\\mathbf F"
+ },
+ {
+  "section": "1.5 Multivariable and vector calculus",
+  "name": "Laplacian",
+  "hybrid": "∇^2 f=f_(x x)+f_(y y)+f_(z z)",
+  "latex": "\\nabla^2f=f_{xx}+f_{yy}+f_{zz}"
+ },
+ {
+  "section": "1.5 Multivariable and vector calculus",
+  "name": "Jacobian matrix",
+  "hybrid": "J_(ij)=(∂ f_i)/(∂ x_j)",
+  "latex": "J_{ij}=\\frac{\\partial f_i}{\\partial x_j}"
+ },
+ {
+  "section": "1.5 Multivariable and vector calculus",
+  "name": "Hessian matrix",
+  "hybrid": "H_(ij)=(∂^2 f)/(∂ x_i ∂ x_j)",
+  "latex": "H_{ij}=\\frac{\\partial^2f}{\\partial x_i\\partial x_j}"
+ },
+ {
+  "section": "1.5 Multivariable and vector calculus",
+  "name": "Lagrange multipliers",
+  "hybrid": "∇ f=λ ∇ g",
+  "latex": "\\nabla f=\\lambda\\nabla g"
+ },
+ {
+  "section": "1.5 Multivariable and vector calculus",
+  "name": "Green's theorem",
+  "hybrid": "oint_C(P dx+Q dy)=int int_D(Q_x-P_y)dA",
+  "latex": "\\oint_C(P\\,dx+Q\\,dy)=\\iint_D(Q_x-P_y)\\,dA"
+ },
+ {
+  "section": "1.5 Multivariable and vector calculus",
+  "name": "Divergence theorem",
+  "hybrid": "\\iiint_V ∇*bb F dV=\\oiint_(∂ V) bb F*d bb S",
+  "latex": "\\iiint_V\\nabla\\cdot\\mathbf F\\,dV=\\oiint_{\\partial V}\\mathbf F\\cdot d\\mathbf S"
+ },
+ {
+  "section": "1.5 Multivariable and vector calculus",
+  "name": "Stokes' theorem",
+  "hybrid": "int int_S(∇ × bb F)*d bb S=oint_(∂ S)bb F*d bb r",
+  "latex": "\\iint_S(\\nabla\\times\\mathbf F)\\cdot d\\mathbf S=\\oint_{\\partial S}\\mathbf F\\cdot d\\mathbf r"
+ },
+ {
+  "section": "1.5 Multivariable and vector calculus",
+  "name": "Generalized Stokes' theorem",
+  "hybrid": "int_M d ω=int_(∂ M)ω",
+  "latex": "\\int_M d\\omega=\\int_{\\partial M}\\omega"
+ },
+ {
+  "section": "1.6 Differential equations",
+  "name": "General ODE",
+  "hybrid": "F(x,y,y',...,y^((n)))=0",
+  "latex": "F(x,y,y',\\ldots,y^{(n)})=0"
+ },
+ {
+  "section": "1.6 Differential equations",
+  "name": "First-order linear ODE",
+  "hybrid": "y'+p(x)y=q(x)",
+  "latex": "y'+p(x)y=q(x)"
+ },
+ {
+  "section": "1.6 Differential equations",
+  "name": "Exponential growth and decay",
+  "hybrid": "(dy)/(dt)=ky",
+  "latex": "\\frac{dy}{dt}=ky"
+ },
+ {
+  "section": "1.6 Differential equations",
+  "name": "Logistic equation",
+  "hybrid": "(dy)/(dt)=ry(1-y/K)",
+  "latex": "\\frac{dy}{dt}=ry(1-\\frac yK)"
+ },
+ {
+  "section": "1.6 Differential equations",
+  "name": "Harmonic oscillator",
+  "hybrid": "y''+ω^2 y=0",
+  "latex": "y''+\\omega^2y=0"
+ },
+ {
+  "section": "1.6 Differential equations",
+  "name": "State-space equation",
+  "hybrid": "dot(bb x)=A bb x+B bb u",
+  "latex": "\\dot{\\mathbf x}=A\\mathbf x+B\\mathbf u"
+ },
+ {
+  "section": "1.6 Differential equations",
+  "name": "Euler–Lagrange equation",
+  "hybrid": "d/(dt) (∂ L)/(∂ dot q) - (∂ L)/(∂ q) = 0",
+  "latex": "\\frac{d}{dt}\\frac{\\partial L}{\\partial\\dot q}-\\frac{\\partial L}{\\partial q}=0"
+ },
+ {
+  "section": "1.6 Differential equations",
+  "name": "Laplace equation",
+  "hybrid": "∇^2 u=0",
+  "latex": "\\nabla^2u=0"
+ },
+ {
+  "section": "1.6 Differential equations",
+  "name": "Poisson equation",
+  "hybrid": "∇^2 u=f",
+  "latex": "\\nabla^2u=f"
+ },
+ {
+  "section": "1.6 Differential equations",
+  "name": "Heat equation",
+  "hybrid": "(∂ u)/(∂ t)=α ∇^2 u",
+  "latex": "\\frac{\\partial u}{\\partial t}=\\alpha\\nabla^2u"
+ },
+ {
+  "section": "1.6 Differential equations",
+  "name": "Wave equation",
+  "hybrid": "(∂^2 u)/(∂ t^2)=c^2 ∇^2 u",
+  "latex": "\\frac{\\partial^2u}{\\partial t^2}=c^2\\nabla^2u"
+ },
+ {
+  "section": "1.6 Differential equations",
+  "name": "Burgers' equation",
+  "hybrid": "u_t+u u_x=ν u_(x x)",
+  "latex": "u_t+uu_x=\\nu u_{xx}"
+ },
+ {
+  "section": "1.6 Differential equations",
+  "name": "Navier–Stokes momentum equation",
+  "hybrid": "ρ(∂_t bb u+(bb u*∇)bb u)=-∇ p+μ ∇^2 bb u+bb f",
+  "latex": "\\rho(\\partial_t\\mathbf u+(\\mathbf u\\cdot\\nabla)\\mathbf u)=-\\nabla p+\\mu\\nabla^2\\mathbf u+\\mathbf f"
+ },
+ {
+  "section": "1.7 Integral transforms and analytical methods",
+  "name": "Fourier series",
+  "hybrid": "f(x)=sum_(n=-∞)^∞ c_n e^(i n x)",
+  "latex": "f(x)=\\sum_{n=-\\infty}^{\\infty}c_ne^{inx}"
+ },
+ {
+  "section": "1.7 Integral transforms and analytical methods",
+  "name": "Fourier transform",
+  "hybrid": "F(ω)=int_(-∞)^∞ f(t)e^(-i ω t)dt",
+  "latex": "F(\\omega)=\\int_{-\\infty}^{\\infty}f(t)e^{-i\\omega t}\\,dt"
+ },
+ {
+  "section": "1.7 Integral transforms and analytical methods",
+  "name": "Inverse Fourier transform",
+  "hybrid": "f(t)=1/(2π) int_(-∞)^∞ F(ω)e^(i ω t)d ω",
+  "latex": "f(t)=\\frac1{2\\pi}\\int_{-\\infty}^{\\infty}F(\\omega)e^{i\\omega t}\\,d\\omega"
+ },
+ {
+  "section": "1.7 Integral transforms and analytical methods",
+  "name": "Laplace transform",
+  "hybrid": "F(s)=int_0^∞ f(t)e^(-st)dt",
+  "latex": "F(s)=\\int_0^\\infty f(t)e^{-st}\\,dt"
+ },
+ {
+  "section": "1.7 Integral transforms and analytical methods",
+  "name": "Z-transform",
+  "hybrid": "X(z)=sum_(n=-∞)^∞ x[n]z^(-n)",
+  "latex": "X(z)=\\sum_{n=-\\infty}^{\\infty}x[n]z^{-n}"
+ },
+ {
+  "section": "1.7 Integral transforms and analytical methods",
+  "name": "Convolution",
+  "hybrid": "(f**g)(t)=int_(-∞)^∞ f(τ)g(t-τ)d τ",
+  "latex": "(f*g)(t)=\\int_{-\\infty}^{\\infty}f(\\tau)g(t-\\tau)\\,d\\tau"
+ },
+ {
+  "section": "1.7 Integral transforms and analytical methods",
+  "name": "Convolution theorem",
+  "hybrid": "cc F(f**g)=cc F(f)cc F(g)",
+  "latex": "\\mathcal F(f*g)=\\mathcal F(f)\\mathcal F(g)"
+ },
+ {
+  "section": "1.7 Integral transforms and analytical methods",
+  "name": "Parseval's identity",
+  "hybrid": "int abs(f(t))^2 dt=1/(2π) int abs(F(ω))^2 d ω",
+  "latex": "\\int\\lvert f(t)\\rvert^2dt=\\frac1{2\\pi}\\int\\lvert F(\\omega)\\rvert^2d\\omega"
+ },
+ {
+  "section": "1.7 Integral transforms and analytical methods",
+  "name": "Green's function",
+  "hybrid": "cc L G(x,ξ)=δ(x-ξ)",
+  "latex": "\\mathcal L G(x,\\xi)=\\delta(x-\\xi)"
+ },
+ {
+  "section": "1.7 Integral transforms and analytical methods",
+  "name": "Sturm–Liouville equation",
+  "hybrid": "(py')'+(λ w-q)y=0",
+  "latex": "(py')'+(\\lambda w-q)y=0"
+ },
+ {
+  "section": "2.1 Vectors and vector spaces",
+  "name": "Linear combination",
+  "hybrid": "bb v=sum_i a_i bb v_i",
+  "latex": "\\mathbf v=\\sum_i a_i\\mathbf v_i"
+ },
+ {
+  "section": "2.1 Vectors and vector spaces",
+  "name": "Linear independence",
+  "hybrid": "sum_i a_i bb v_i=0 ⇒ a_i=0 ∀ i",
+  "latex": "\\sum_i a_i\\mathbf v_i=0\\Rightarrow a_i=0\\ \\forall i"
+ },
+ {
+  "section": "2.1 Vectors and vector spaces",
+  "name": "Dot product",
+  "hybrid": "bb u*bb v=sum_i u_i v_i",
+  "latex": "\\mathbf u\\cdot\\mathbf v=\\sum_i u_iv_i"
+ },
+ {
+  "section": "2.1 Vectors and vector spaces",
+  "name": "Geometric dot product",
+  "hybrid": "bb u*bb v=norm(bb u)norm(bb v)cos θ",
+  "latex": "\\mathbf u\\cdot\\mathbf v=\\lVert\\mathbf u\\rVert\\lVert\\mathbf v\\rVert\\cos\\theta"
+ },
+ {
+  "section": "2.1 Vectors and vector spaces",
+  "name": "Euclidean norm",
+  "hybrid": "norm(bb v)=sqrt(bb v*bb v)",
+  "latex": "\\lVert\\mathbf v\\rVert=\\sqrt{\\mathbf v\\cdot\\mathbf v}"
+ },
+ {
+  "section": "2.1 Vectors and vector spaces",
+  "name": "Cross product magnitude",
+  "hybrid": "norm(bb u × bb v)=norm(bb u)norm(bb v)sin θ",
+  "latex": "\\lVert\\mathbf u\\times\\mathbf v\\rVert=\\lVert\\mathbf u\\rVert\\lVert\\mathbf v\\rVert\\sin\\theta"
+ },
+ {
+  "section": "2.1 Vectors and vector spaces",
+  "name": "Orthogonal projection",
+  "hybrid": "op\"proj\"_(bb u)bb v=(bb v*bb u)/(bb u*bb u)bb u",
+  "latex": "\\operatorname{proj}_{\\mathbf u}\\mathbf v=\\frac{\\mathbf v\\cdot\\mathbf u}{\\mathbf u\\cdot\\mathbf u}\\mathbf u"
+ },
+ {
+  "section": "2.1 Vectors and vector spaces",
+  "name": "Cauchy–Schwarz inequality",
+  "hybrid": "abs(:u,v:)<=norm(u)norm(v)",
+  "latex": "\\lvert\\langle u,v\\rangle\\rvert\\le\\lVert u\\rVert\\lVert v\\rVert"
+ },
+ {
+  "section": "2.1 Vectors and vector spaces",
+  "name": "Triangle inequality",
+  "hybrid": "norm(u+v)<=norm(u)+norm(v)",
+  "latex": "\\lVert u+v\\rVert\\le\\lVert u\\rVert+\\lVert v\\rVert"
+ },
+ {
+  "section": "2.2 Matrices and linear systems",
+  "name": "Linear system",
+  "hybrid": "A bb x=bb b",
+  "latex": "A\\mathbf x=\\mathbf b"
+ },
+ {
+  "section": "2.2 Matrices and linear systems",
+  "name": "Matrix multiplication",
+  "hybrid": "C_(ij)=sum_k A_(ik)B_(kj)",
+  "latex": "C_{ij}=\\sum_k A_{ik}B_{kj}"
+ },
+ {
+  "section": "2.2 Matrices and linear systems",
+  "name": "Matrix inverse",
+  "hybrid": "A A^(-1)=I",
+  "latex": "AA^{-1}=I"
+ },
+ {
+  "section": "2.2 Matrices and linear systems",
+  "name": "2×2 determinant",
+  "hybrid": "det A=ad-bc",
+  "latex": "\\det A=ad-bc"
+ },
+ {
+  "section": "2.2 Matrices and linear systems",
+  "name": "Cramer's rule",
+  "hybrid": "x_i=(det(A_i))/(det A)",
+  "latex": "x_i=\\frac{\\det(A_i)}{\\det A}",
+  "reference": "x_i=\\frac{\\det A_i}{\\det A}"
+ },
+ {
+  "section": "2.2 Matrices and linear systems",
+  "name": "Trace",
+  "hybrid": "op\"tr\" A=sum_i A_(ii)",
+  "latex": "\\operatorname{tr}A=\\sum_i A_{ii}"
+ },
+ {
+  "section": "2.2 Matrices and linear systems",
+  "name": "Orthogonal matrix",
+  "hybrid": "Q^T Q=I",
+  "latex": "Q^TQ=I"
+ },
+ {
+  "section": "2.2 Matrices and linear systems",
+  "name": "Rank–nullity theorem",
+  "hybrid": "dim V=op\"rank\" T+op\"nullity\" T",
+  "latex": "\\dim V=\\operatorname{rank}T+\\operatorname{nullity}T"
+ },
+ {
+  "section": "2.2 Matrices and linear systems",
+  "name": "Least-squares normal equation",
+  "hybrid": "A^T A hat(bb x)=A^T bb b",
+  "latex": "A^TA\\hat{\\mathbf x}=A^T\\mathbf b"
+ },
+ {
+  "section": "2.2 Matrices and linear systems",
+  "name": "Moore–Penrose solution",
+  "hybrid": "hat(bb x)=A^+ bb b",
+  "latex": "\\hat{\\mathbf x}=A^+\\mathbf b"
+ },
+ {
+  "section": "2.3 Eigenvalues and matrix decompositions",
+  "name": "Eigenvalue equation",
+  "hybrid": "A bb v=λ bb v",
+  "latex": "A\\mathbf v=\\lambda\\mathbf v"
+ },
+ {
+  "section": "2.3 Eigenvalues and matrix decompositions",
+  "name": "Characteristic equation",
+  "hybrid": "det(A-λ I)=0",
+  "latex": "\\det(A-\\lambda I)=0"
+ },
+ {
+  "section": "2.3 Eigenvalues and matrix decompositions",
+  "name": "Cayley–Hamilton theorem",
+  "hybrid": "p_A(A)=0",
+  "latex": "p_A(A)=0"
+ },
+ {
+  "section": "2.3 Eigenvalues and matrix decompositions",
+  "name": "Matrix diagonalization",
+  "hybrid": "A=PDP^(-1)",
+  "latex": "A=PDP^{-1}"
+ },
+ {
+  "section": "2.3 Eigenvalues and matrix decompositions",
+  "name": "Spectral decomposition",
+  "hybrid": "A=Q Λ Q^T",
+  "latex": "A=Q\\Lambda Q^T"
+ },
+ {
+  "section": "2.3 Eigenvalues and matrix decompositions",
+  "name": "LU decomposition",
+  "hybrid": "A=LU",
+  "latex": "A=LU"
+ },
+ {
+  "section": "2.3 Eigenvalues and matrix decompositions",
+  "name": "QR decomposition",
+  "hybrid": "A=QR",
+  "latex": "A=QR"
+ },
+ {
+  "section": "2.3 Eigenvalues and matrix decompositions",
+  "name": "Cholesky decomposition",
+  "hybrid": "A=LL^T",
+  "latex": "A=LL^T"
+ },
+ {
+  "section": "2.3 Eigenvalues and matrix decompositions",
+  "name": "Singular value decomposition",
+  "hybrid": "A=U Σ V^T",
+  "latex": "A=U\\Sigma V^T"
+ },
+ {
+  "section": "2.3 Eigenvalues and matrix decompositions",
+  "name": "Jordan normal form",
+  "hybrid": "A=PJP^(-1)",
+  "latex": "A=PJP^{-1}"
+ },
+ {
+  "section": "2.3 Eigenvalues and matrix decompositions",
+  "name": "Matrix exponential",
+  "hybrid": "e^A=sum_(n=0)^∞ A^n/(n!)",
+  "latex": "e^A=\\sum_{n=0}^{\\infty}\\frac{A^n}{n!}"
+ },
+ {
+  "section": "3.1 Combinatorics",
+  "name": "Factorial",
+  "hybrid": "n! = prod_(k=1)^n k",
+  "latex": "n!=\\prod_{k=1}^n k"
+ },
+ {
+  "section": "3.1 Combinatorics",
+  "name": "Partial permutations",
+  "hybrid": "P(n,r)=(n!)/((n-r)!)",
+  "latex": "P(n,r)=\\frac{n!}{(n-r)!}"
+ },
+ {
+  "section": "3.1 Combinatorics",
+  "name": "Combinations",
+  "hybrid": "binom(n,r) = (n!)/(r!(n-r)!)",
+  "latex": "\\binom nr=\\frac{n!}{r!(n-r)!}"
+ },
+ {
+  "section": "3.1 Combinatorics",
+  "name": "Pascal's identity",
+  "hybrid": "binom(n,k) = binom(n-1,k-1) + binom(n-1,k)",
+  "latex": "\\binom nk=\\binom{n-1}{k-1}+\\binom{n-1}k"
+ },
+ {
+  "section": "3.1 Combinatorics",
+  "name": "Inclusion–exclusion principle",
+  "hybrid": "abs(A ∪ B)=abs(A)+abs(B)-abs(A ∩ B)",
+  "latex": "\\lvert A\\cup B\\rvert=\\lvert A\\rvert+\\lvert B\\rvert-\\lvert A\\cap B\\rvert"
+ },
+ {
+  "section": "3.1 Combinatorics",
+  "name": "Stirling's approximation",
+  "hybrid": "n!~sqrt(2π n)(n/e)^n",
+  "latex": "n!\\sim\\sqrt{2\\pi n}(\\frac ne)^n"
+ },
+ {
+  "section": "3.1 Combinatorics",
+  "name": "Catalan numbers",
+  "hybrid": "C_n = 1/(n+1) binom(2n,n)",
+  "latex": "C_n=\\frac1{n+1}\\binom{2n}n"
+ },
+ {
+  "section": "3.2 Probability theory",
+  "name": "Classical probability",
+  "hybrid": "P(A)=abs(A)/abs(Ω)",
+  "latex": "P(A)=\\frac{\\lvert A\\rvert}{\\lvert\\Omega\\rvert}"
+ },
+ {
+  "section": "3.2 Probability theory",
+  "name": "Complement rule",
+  "hybrid": "P(A^c)=1-P(A)",
+  "latex": "P(A^c)=1-P(A)"
+ },
+ {
+  "section": "3.2 Probability theory",
+  "name": "Addition rule",
+  "hybrid": "P(A ∪ B)=P(A)+P(B)-P(A ∩ B)",
+  "latex": "P(A\\cup B)=P(A)+P(B)-P(A\\cap B)"
+ },
+ {
+  "section": "3.2 Probability theory",
+  "name": "Conditional probability",
+  "hybrid": "P(A ∣ B) = (P(A ∩ B))/(P(B))",
+  "latex": "P(A\\mid B)=\\frac{P(A\\cap B)}{P(B)}"
+ },
+ {
+  "section": "3.2 Probability theory",
+  "name": "Independent events",
+  "hybrid": "P(A ∩ B)=P(A)P(B)",
+  "latex": "P(A\\cap B)=P(A)P(B)"
+ },
+ {
+  "section": "3.2 Probability theory",
+  "name": "Total probability theorem",
+  "hybrid": "P(A)=sum_i P(A∣B_i)P(B_i)",
+  "latex": "P(A)=\\sum_i P(A\\mid B_i)P(B_i)"
+ },
+ {
+  "section": "3.2 Probability theory",
+  "name": "Bayes' theorem",
+  "hybrid": "P(A ∣ B) = (P(B ∣ A) P(A))/(P(B))",
+  "latex": "P(A\\mid B)=\\frac{P(B\\mid A)P(A)}{P(B)}"
+ },
+ {
+  "section": "3.2 Probability theory",
+  "name": "Discrete expected value",
+  "hybrid": "E[X]=sum_x xp(x)",
+  "latex": "E[X]=\\sum_x xp(x)"
+ },
+ {
+  "section": "3.2 Probability theory",
+  "name": "Continuous expected value",
+  "hybrid": "E[X]=int_(-∞)^∞ xf(x)dx",
+  "latex": "E[X]=\\int_{-\\infty}^{\\infty}xf(x)\\,dx"
+ },
+ {
+  "section": "3.2 Probability theory",
+  "name": "Variance",
+  "hybrid": "op\"Var\"(X)=E[X^2]-E[X]^2",
+  "latex": "\\operatorname{Var}(X)=E[X^2]-E[X]^2"
+ },
+ {
+  "section": "3.2 Probability theory",
+  "name": "Covariance",
+  "hybrid": "op\"Cov\"(X,Y)=E[(X-μ_X)(Y-μ_Y)]",
+  "latex": "\\operatorname{Cov}(X,Y)=E[(X-\\mu_X)(Y-\\mu_Y)]"
+ },
+ {
+  "section": "3.2 Probability theory",
+  "name": "Chebyshev's inequality",
+  "hybrid": "P(abs(X-μ)>=k σ)<=1/k^2",
+  "latex": "P(\\lvert X-\\mu\\rvert\\ge k\\sigma)\\le\\frac1{k^2}"
+ },
+ {
+  "section": "3.3 Probability distributions",
+  "name": "Bernoulli distribution",
+  "hybrid": "P(X=k)=p^k(1-p)^(1-k)",
+  "latex": "P(X=k)=p^k(1-p)^{1-k}"
+ },
+ {
+  "section": "3.3 Probability distributions",
+  "name": "Binomial distribution",
+  "hybrid": "P(X=k) = binom(n,k) p^k (1-p)^(n-k)",
+  "latex": "P(X=k)=\\binom nk p^k(1-p)^{n-k}"
+ },
+ {
+  "section": "3.3 Probability distributions",
+  "name": "Geometric distribution",
+  "hybrid": "P(X=k)=(1-p)^(k-1)p",
+  "latex": "P(X=k)=(1-p)^{k-1}p"
+ },
+ {
+  "section": "3.3 Probability distributions",
+  "name": "Poisson distribution",
+  "hybrid": "P(X=k)=(λ^k e^(-λ))/(k!)",
+  "latex": "P(X=k)=\\frac{\\lambda^ke^{-\\lambda}}{k!}"
+ },
+ {
+  "section": "3.3 Probability distributions",
+  "name": "Uniform distribution",
+  "hybrid": "f(x)=1/(b-a)",
+  "latex": "f(x)=\\frac1{b-a}"
+ },
+ {
+  "section": "3.3 Probability distributions",
+  "name": "Exponential distribution",
+  "hybrid": "f(x)=λ e^(-λ x)",
+  "latex": "f(x)=\\lambda e^{-\\lambda x}"
+ },
+ {
+  "section": "3.3 Probability distributions",
+  "name": "Gaussian distribution",
+  "hybrid": "f(x)=1/(σ sqrt(2π))e^(-(x-μ)^2/(2σ^2))",
+  "latex": "f(x)=\\frac1{\\sigma\\sqrt{2\\pi}}e^{-\\frac{(x-\\mu)^2}{2\\sigma^2}}"
+ },
+ {
+  "section": "3.3 Probability distributions",
+  "name": "Gamma distribution",
+  "hybrid": "f(x) = (β^α)/(Γ(α)) x^(α-1) e^(-β x)",
+  "latex": "f(x)=\\frac{\\beta^\\alpha}{\\Gamma(\\alpha)}x^{\\alpha-1}e^{-\\beta x}"
+ },
+ {
+  "section": "3.3 Probability distributions",
+  "name": "Standard Cauchy distribution",
+  "hybrid": "f(x)=1/(π(1+x^2))",
+  "latex": "f(x)=\\frac1{\\pi(1+x^2)}"
+ },
+ {
+  "section": "3.4 Descriptive and inferential statistics",
+  "name": "Arithmetic mean",
+  "hybrid": "bar x=1/n sum_i x_i",
+  "latex": "\\bar x=\\frac1n\\sum_i x_i"
+ },
+ {
+  "section": "3.4 Descriptive and inferential statistics",
+  "name": "Weighted mean",
+  "hybrid": "bar x=(sum_i w_i x_i)/(sum_i w_i)",
+  "latex": "\\bar x=\\frac{\\sum_i w_ix_i}{\\sum_i w_i}"
+ },
+ {
+  "section": "3.4 Descriptive and inferential statistics",
+  "name": "Geometric mean",
+  "hybrid": "G = (prod_i x_i)^(1/n)",
+  "latex": "G=(\\prod_i x_i)^{\\frac1n}",
+  "reference": "G=(\\prod_i x_i)^{1/n}"
+ },
+ {
+  "section": "3.4 Descriptive and inferential statistics",
+  "name": "Harmonic mean",
+  "hybrid": "H = n/(sum_i 1/x_i)",
+  "latex": "H=\\frac n{\\sum_i\\frac1{x_i}}",
+  "reference": "H=\\frac n{\\sum_i 1/x_i}"
+ },
+ {
+  "section": "3.4 Descriptive and inferential statistics",
+  "name": "Sample variance",
+  "hybrid": "s^2=1/(n-1)sum_i(x_i-bar x)^2",
+  "latex": "s^2=\\frac1{n-1}\\sum_i(x_i-\\bar x)^2"
+ },
+ {
+  "section": "3.4 Descriptive and inferential statistics",
+  "name": "Standard deviation",
+  "hybrid": "s=sqrt(s^2)",
+  "latex": "s=\\sqrt{s^2}"
+ },
+ {
+  "section": "3.4 Descriptive and inferential statistics",
+  "name": "Standard score",
+  "hybrid": "z=(x-μ)/σ",
+  "latex": "z=\\frac{x-\\mu}{\\sigma}"
+ },
+ {
+  "section": "3.4 Descriptive and inferential statistics",
+  "name": "Standard error",
+  "hybrid": "SE=σ/sqrt(n)",
+  "latex": "SE=\\frac{\\sigma}{\\sqrt n}"
+ },
+ {
+  "section": "3.4 Descriptive and inferential statistics",
+  "name": "Pearson correlation",
+  "hybrid": "ρ_(X Y) = (op\"Cov\"(X,Y))/(σ_X σ_Y)",
+  "latex": "\\rho_{XY}=\\frac{\\operatorname{Cov}(X,Y)}{\\sigma_X\\sigma_Y}"
+ },
+ {
+  "section": "3.4 Descriptive and inferential statistics",
+  "name": "Linear regression",
+  "hybrid": "hat y=β_0+β_1 x",
+  "latex": "\\hat y=\\beta_0+\\beta_1x"
+ },
+ {
+  "section": "3.4 Descriptive and inferential statistics",
+  "name": "Coefficient of determination",
+  "hybrid": "R^2=1-(SS_(\\mathrm{res}))/(SS_(\\mathrm{tot}))",
+  "latex": "R^2=1-\\frac{SS_{\\mathrm{res}}}{SS_{\\mathrm{tot}}}"
+ },
+ {
+  "section": "3.4 Descriptive and inferential statistics",
+  "name": "Maximum likelihood estimation",
+  "hybrid": "hat θ = \"arg\" max_θ L(θ)",
+  "latex": "\\hat\\theta=\\arg\\max_\\theta L(\\theta)"
+ },
+ {
+  "section": "3.4 Descriptive and inferential statistics",
+  "name": "Student's t-statistic",
+  "hybrid": "t = (bar x-μ_0)/(s/sqrt(n))",
+  "latex": "t=\\frac{\\bar x-\\mu_0}{\\frac s{\\sqrt n}}",
+  "reference": "t=\\frac{\\bar x-\\mu_0}{s/\\sqrt n}"
+ },
+ {
+  "section": "3.4 Descriptive and inferential statistics",
+  "name": "Chi-square statistic",
+  "hybrid": "χ^2=sum_i (O_i-E_i)^2/E_i",
+  "latex": "\\chi^2=\\sum_i\\frac{(O_i-E_i)^2}{E_i}"
+ },
+ {
+  "section": "3.4 Descriptive and inferential statistics",
+  "name": "Weak law of large numbers",
+  "hybrid": "bar X_n -->[P] μ",
+  "latex": "\\bar X_n\\xrightarrow{P}\\mu"
+ },
+ {
+  "section": "3.4 Descriptive and inferential statistics",
+  "name": "Central limit theorem",
+  "hybrid": "(sqrt(n)(bar X_n-μ))/σ -->[d] N(0,1)",
+  "latex": "\\frac{\\sqrt n(\\bar X_n-\\mu)}{\\sigma}\\xrightarrow{d}N(0,1)"
+ },
+ {
+  "section": "4.1 Number theory",
+  "name": "Modular congruence",
+  "hybrid": "a ≡ b \\pmod n",
+  "latex": "a\\equiv b\\pmod n"
+ },
+ {
+  "section": "4.1 Number theory",
+  "name": "Bézout's identity",
+  "hybrid": "ax+by=gcd(a,b)",
+  "latex": "ax+by=\\gcd(a,b)"
+ },
+ {
+  "section": "4.1 Number theory",
+  "name": "Euclidean algorithm",
+  "hybrid": "gcd(a,b)=gcd(b,a mod b)",
+  "latex": "\\gcd(a,b)=\\gcd(b,a\\bmod b)"
+ },
+ {
+  "section": "4.1 Number theory",
+  "name": "Fermat's little theorem",
+  "hybrid": "a^(p-1) ≡ 1 \\pmod p",
+  "latex": "a^{p-1}\\equiv1\\pmod p"
+ },
+ {
+  "section": "4.1 Number theory",
+  "name": "Euler's theorem",
+  "hybrid": "a^(varphi(n)) ≡ 1 \\pmod n",
+  "latex": "a^{\\varphi(n)}\\equiv1\\pmod n"
+ },
+ {
+  "section": "4.1 Number theory",
+  "name": "Wilson's theorem",
+  "hybrid": "(p-1)! ≡ -1 \\pmod p",
+  "latex": "(p-1)!\\equiv-1\\pmod p"
+ },
+ {
+  "section": "4.1 Number theory",
+  "name": "Fermat's last theorem",
+  "hybrid": "x^n+y^n!=z^n, n>2",
+  "latex": "x^n+y^n\\ne z^n,\\quad n>2"
+ },
+ {
+  "section": "4.1 Number theory",
+  "name": "Euler product",
+  "hybrid": "ζ(s)=prod_(p \"prime\")(1-p^(-s))^(-1)",
+  "latex": "\\zeta(s)=\\prod_{p\\text{ prime}}(1-p^{-s})^{-1}"
+ },
+ {
+  "section": "4.1 Number theory",
+  "name": "Basel problem",
+  "hybrid": "sum_(n=1)^∞ 1/n^2=π^2/6",
+  "latex": "\\sum_{n=1}^{\\infty}\\frac1{n^2}=\\frac{\\pi^2}{6}"
+ },
+ {
+  "section": "4.1 Number theory",
+  "name": "Prime number theorem",
+  "hybrid": "π(x)~x/(ln x)",
+  "latex": "\\pi(x)\\sim\\frac{x}{\\ln x}"
+ },
+ {
+  "section": "4.1 Number theory",
+  "name": "Riemann hypothesis",
+  "hybrid": "ζ(s)=0, 0<\\Re(s)<1 ⇒ \\Re(s)=1/2",
+  "latex": "\\zeta(s)=0,\\ 0<\\Re(s)<1\\Rightarrow\\Re(s)=\\frac12"
+ },
+ {
+  "section": "4.1 Number theory",
+  "name": "Elliptic curve",
+  "hybrid": "y^2=x^3+ax+b",
+  "latex": "y^2=x^3+ax+b"
+ },
+ {
+  "section": "4.2 Abstract algebra",
+  "name": "Group associativity",
+  "hybrid": "(ab)c=a(bc)",
+  "latex": "(ab)c=a(bc)"
+ },
+ {
+  "section": "4.2 Abstract algebra",
+  "name": "Identity element",
+  "hybrid": "ae=ea=a",
+  "latex": "ae=ea=a"
+ },
+ {
+  "section": "4.2 Abstract algebra",
+  "name": "Inverse element",
+  "hybrid": "aa^(-1)=e",
+  "latex": "aa^{-1}=e"
+ },
+ {
+  "section": "4.2 Abstract algebra",
+  "name": "Group homomorphism",
+  "hybrid": "varphi(ab)=varphi(a)varphi(b)",
+  "latex": "\\varphi(ab)=\\varphi(a)\\varphi(b)"
+ },
+ {
+  "section": "4.2 Abstract algebra",
+  "name": "Lagrange's theorem",
+  "hybrid": "abs(G)=[G:H]abs(H)",
+  "latex": "\\lvert G\\rvert=[G:H]\\lvert H\\rvert"
+ },
+ {
+  "section": "4.2 Abstract algebra",
+  "name": "Orbit–stabilizer theorem",
+  "hybrid": "abs(G*x)=abs(G)/abs(G_x)",
+  "latex": "\\lvert G\\cdot x\\rvert=\\frac{\\lvert G\\rvert}{\\lvert G_x\\rvert}"
+ },
+ {
+  "section": "4.2 Abstract algebra",
+  "name": "First isomorphism theorem",
+  "hybrid": "G/(\\ker varphi) ≅ op\"im\" varphi",
+  "latex": "\\frac{G}{\\ker\\varphi}\\cong\\operatorname{im}\\varphi",
+  "reference": "G/\\ker\\varphi\\cong\\operatorname{im}\\varphi"
+ },
+ {
+  "section": "4.2 Abstract algebra",
+  "name": "Class equation",
+  "hybrid": "abs(G)=abs(Z(G))+sum_i[G:C_G(x_i)]",
+  "latex": "\\lvert G\\rvert=\\lvert Z(G)\\rvert+\\sum_i[G:C_G(x_i)]"
+ },
+ {
+  "section": "4.2 Abstract algebra",
+  "name": "Lie bracket",
+  "hybrid": "[X,Y]=XY-YX",
+  "latex": "[X,Y]=XY-YX"
+ },
+ {
+  "section": "4.2 Abstract algebra",
+  "name": "Jacobi identity",
+  "hybrid": "[X,[Y,Z]]+[Y,[Z,X]]+[Z,[X,Y]]=0",
+  "latex": "[X,[Y,Z]]+[Y,[Z,X]]+[Z,[X,Y]]=0"
+ },
+ {
+  "section": "4.2 Abstract algebra",
+  "name": "Clifford algebra relation",
+  "hybrid": "uv+vu=2(:u,v:)",
+  "latex": "uv+vu=2\\langle u,v\\rangle"
+ },
+ {
+  "section": "4.3 Set theory and mathematical logic",
+  "name": "De Morgan's law",
+  "hybrid": "(A ∪ B)^c=A^c ∩ B^c",
+  "latex": "(A\\cup B)^c=A^c\\cap B^c"
+ },
+ {
+  "section": "4.3 Set theory and mathematical logic",
+  "name": "De Morgan's law",
+  "hybrid": "not(P \\land Q) ≡ not P \\lor not Q",
+  "latex": "\\neg(P\\land Q)\\equiv\\neg P\\lor\\neg Q"
+ },
+ {
+  "section": "4.3 Set theory and mathematical logic",
+  "name": "Logical implication",
+  "hybrid": "(P ⇒ Q) ≡ (not P \\lor Q)",
+  "latex": "(P\\Rightarrow Q)\\equiv(\\neg P\\lor Q)"
+ },
+ {
+  "section": "4.3 Set theory and mathematical logic",
+  "name": "Power set cardinality",
+  "hybrid": "abs(cc P(A))=2^(abs(A))",
+  "latex": "\\lvert\\mathcal P(A)\\rvert=2^{\\lvert A\\rvert}"
+ },
+ {
+  "section": "4.3 Set theory and mathematical logic",
+  "name": "Cantor's theorem",
+  "hybrid": "abs(A)<abs(cc P(A))",
+  "latex": "\\lvert A\\rvert<\\lvert\\mathcal P(A)\\rvert"
+ },
+ {
+  "section": "4.3 Set theory and mathematical logic",
+  "name": "Cantor–Bernstein theorem",
+  "hybrid": "abs(A) <= abs(B) \\land abs(B) <= abs(A) => abs(A) = abs(B)",
+  "latex": "\\lvert A\\rvert\\le\\lvert B\\rvert\\land\\lvert B\\rvert\\le\\lvert A\\rvert\\Rightarrow\\lvert A\\rvert=\\lvert B\\rvert"
+ },
+ {
+  "section": "4.3 Set theory and mathematical logic",
+  "name": "Continuum hypothesis",
+  "hybrid": "2^(aleph_0)=aleph_1",
+  "latex": "2^{\\aleph_0}=\\aleph_1"
+ },
+ {
+  "section": "4.3 Set theory and mathematical logic",
+  "name": "Quantifier negation",
+  "hybrid": "not ∀ x P(x)≡∃ x not P(x)",
+  "latex": "\\neg\\forall x\\,P(x)\\equiv\\exists x\\,\\neg P(x)"
+ },
+ {
+  "section": "4.4 Graph theory and discrete mathematics",
+  "name": "Handshaking lemma",
+  "hybrid": "sum_(v in V)\\deg(v)=2 abs(E)",
+  "latex": "\\sum_{v\\in V}\\deg(v)=2\\lvert E\\rvert"
+ },
+ {
+  "section": "4.4 Graph theory and discrete mathematics",
+  "name": "Complete graph edges",
+  "hybrid": "abs(E(K_n))=(n(n-1))/2",
+  "latex": "\\lvert E(K_n)\\rvert=\\frac{n(n-1)}2"
+ },
+ {
+  "section": "4.4 Graph theory and discrete mathematics",
+  "name": "Tree edge count",
+  "hybrid": "abs(E)=abs(V)-1",
+  "latex": "\\lvert E\\rvert=\\lvert V\\rvert-1"
+ },
+ {
+  "section": "4.4 Graph theory and discrete mathematics",
+  "name": "Euler's planar graph formula",
+  "hybrid": "V-E+F=2",
+  "latex": "V-E+F=2"
+ },
+ {
+  "section": "4.4 Graph theory and discrete mathematics",
+  "name": "Cayley's tree formula",
+  "hybrid": "T_n=n^(n-2)",
+  "latex": "T_n=n^{n-2}"
+ },
+ {
+  "section": "4.4 Graph theory and discrete mathematics",
+  "name": "Fibonacci recurrence",
+  "hybrid": "F_n=F_(n-1)+F_(n-2)",
+  "latex": "F_n=F_{n-1}+F_{n-2}"
+ },
+ {
+  "section": "4.4 Graph theory and discrete mathematics",
+  "name": "Binet's formula",
+  "hybrid": "F_n=(varphi^n-ψ^n)/sqrt(5)",
+  "latex": "F_n=\\frac{\\varphi^n-\\psi^n}{\\sqrt5}"
+ },
+ {
+  "section": "4.4 Graph theory and discrete mathematics",
+  "name": "Graph Laplacian",
+  "hybrid": "L=D-A",
+  "latex": "L=D-A"
+ },
+ {
+  "section": "4.4 Graph theory and discrete mathematics",
+  "name": "Bellman equation",
+  "hybrid": "V(s)=max_a[R(s,a)+γ sum_(s')P(s'∣s,a)V(s')]",
+  "latex": "V(s)=\\max_a[R(s,a)+\\gamma\\sum_{s'}P(s'\\mid s,a)V(s')]"
+ },
+ {
+  "section": "4.5 Complex analysis",
+  "name": "Cauchy–Riemann equations",
+  "hybrid": "u_x=v_y, u_y=-v_x",
+  "latex": "u_x=v_y,\\quad u_y=-v_x"
+ },
+ {
+  "section": "4.5 Complex analysis",
+  "name": "Cauchy's integral theorem",
+  "hybrid": "oint_C f(z)dz=0",
+  "latex": "\\oint_C f(z)\\,dz=0"
+ },
+ {
+  "section": "4.5 Complex analysis",
+  "name": "Cauchy's integral formula",
+  "hybrid": "f(a) = 1/(2π i) oint_C (f(z))/(z-a) dz",
+  "latex": "f(a)=\\frac1{2\\pi i}\\oint_C\\frac{f(z)}{z-a}\\,dz"
+ },
+ {
+  "section": "4.5 Complex analysis",
+  "name": "Laurent series",
+  "hybrid": "f(z)=sum_(n=-∞)^∞ a_n(z-z_0)^n",
+  "latex": "f(z)=\\sum_{n=-\\infty}^{\\infty}a_n(z-z_0)^n"
+ },
+ {
+  "section": "4.5 Complex analysis",
+  "name": "Residue theorem",
+  "hybrid": "oint_C f(z)dz=2π i sum_k op\"Res\"(f,z_k)",
+  "latex": "\\oint_C f(z)\\,dz=2\\pi i\\sum_k\\operatorname{Res}(f,z_k)"
+ },
+ {
+  "section": "4.5 Complex analysis",
+  "name": "Argument principle",
+  "hybrid": "1/(2π i) oint_C (f'(z))/(f(z)) dz = N-P",
+  "latex": "\\frac1{2\\pi i}\\oint_C\\frac{f'(z)}{f(z)}dz=N-P"
+ },
+ {
+  "section": "4.5 Complex analysis",
+  "name": "Riemann zeta functional equation",
+  "hybrid": "ζ(s)=2^s π^(s-1)sin((π s)/2)Γ(1-s)ζ(1-s)",
+  "latex": "\\zeta(s)=2^s\\pi^{s-1}\\sin(\\frac{\\pi s}{2})\\Gamma(1-s)\\zeta(1-s)"
+ },
+ {
+  "section": "4.6 Real and functional analysis",
+  "name": "Hölder's inequality",
+  "hybrid": "norm(fg)_1<=norm(f)_p norm(g)_q",
+  "latex": "\\lVert fg\\rVert_1\\le\\lVert f\\rVert_p\\lVert g\\rVert_q"
+ },
+ {
+  "section": "4.6 Real and functional analysis",
+  "name": "Minkowski's inequality",
+  "hybrid": "norm(f+g)_p<=norm(f)_p+norm(g)_p",
+  "latex": "\\lVert f+g\\rVert_p\\le\\lVert f\\rVert_p+\\lVert g\\rVert_p"
+ },
+ {
+  "section": "4.6 Real and functional analysis",
+  "name": "Lp norm",
+  "hybrid": "norm(f)_p=(int abs(f)^p d μ)^(1/p)",
+  "latex": "\\lVert f\\rVert_p=(\\int\\lvert f\\rvert^p\\,d\\mu)^{\\frac1p}",
+  "reference": "\\lVert f\\rVert_p=(\\int\\lvert f\\rvert^p\\,d\\mu)^{1/p}"
+ },
+ {
+  "section": "4.6 Real and functional analysis",
+  "name": "Monotone convergence theorem",
+  "hybrid": "int lim_n f_n d μ = lim_n int f_n d μ",
+  "latex": "\\int\\lim_n f_n\\,d\\mu=\\lim_n\\int f_n\\,d\\mu"
+ },
+ {
+  "section": "4.6 Real and functional analysis",
+  "name": "Dominated convergence theorem",
+  "hybrid": "lim_n int f_n d μ = int lim_n f_n d μ",
+  "latex": "\\lim_n\\int f_n\\,d\\mu=\\int\\lim_n f_n\\,d\\mu"
+ },
+ {
+  "section": "4.6 Real and functional analysis",
+  "name": "Radon–Nikodym derivative",
+  "hybrid": "ν(A)=int_A (d ν)/(d μ)d μ",
+  "latex": "\\nu(A)=\\int_A\\frac{d\\nu}{d\\mu}\\,d\\mu"
+ },
+ {
+  "section": "4.6 Real and functional analysis",
+  "name": "Banach fixed-point theorem",
+  "hybrid": "T(x^**)=x^**",
+  "latex": "T(x^*)=x^*"
+ },
+ {
+  "section": "4.6 Real and functional analysis",
+  "name": "Riesz representation theorem",
+  "hybrid": "F(x)=(:x,y:)",
+  "latex": "F(x)=\\langle x,y\\rangle"
+ },
+ {
+  "section": "4.6 Real and functional analysis",
+  "name": "Operator eigenvalue equation",
+  "hybrid": "T ψ=λ ψ",
+  "latex": "T\\psi=\\lambda\\psi"
+ },
+ {
+  "section": "4.7 Differential geometry and tensor analysis",
+  "name": "Metric tensor",
+  "hybrid": "ds^2=g_(ij)dx^i dx^j",
+  "latex": "ds^2=g_{ij}dx^idx^j"
+ },
+ {
+  "section": "4.7 Differential geometry and tensor analysis",
+  "name": "Vector coordinate transformation",
+  "hybrid": "v'^i=(∂ x'^i)/(∂ x^j)v^j",
+  "latex": "v'^i=\\frac{\\partial x'^i}{\\partial x^j}v^j"
+ },
+ {
+  "section": "4.7 Differential geometry and tensor analysis",
+  "name": "Christoffel symbols",
+  "hybrid": "Γ_(jk)^i=1/2 g^(il)(∂_j g_(lk)+∂_k g_(lj)-∂_l g_(jk))",
+  "latex": "\\Gamma^i_{jk}=\\frac12g^{il}(\\partial_jg_{lk}+\\partial_kg_{lj}-\\partial_lg_{jk})"
+ },
+ {
+  "section": "4.7 Differential geometry and tensor analysis",
+  "name": "Covariant derivative",
+  "hybrid": "∇_j v^i=∂_j v^i+Γ_(jk)^i v^k",
+  "latex": "\\nabla_jv^i=\\partial_jv^i+\\Gamma^i_{jk}v^k"
+ },
+ {
+  "section": "4.7 Differential geometry and tensor analysis",
+  "name": "Geodesic equation",
+  "hybrid": "(d^2 x^i)/(ds^2)+Γ_(jk)^i(dx^j)/(ds)(dx^k)/(ds)=0",
+  "latex": "\\frac{d^2x^i}{ds^2}+\\Gamma^i_{jk}\\frac{dx^j}{ds}\\frac{dx^k}{ds}=0"
+ },
+ {
+  "section": "4.7 Differential geometry and tensor analysis",
+  "name": "Riemann curvature tensor",
+  "hybrid": "R^ρ{}_(σ μ ν) = ∂_μ Γ^ρ_(ν σ) - ∂_ν Γ^ρ_(μ σ) + Γ^ρ_(μ λ) Γ^λ_(ν σ) - Γ^ρ_(ν λ) Γ^λ_(μ σ)",
+  "latex": "R^\\rho{}_{\\sigma\\mu\\nu}=\\partial_\\mu\\Gamma^\\rho_{\\nu\\sigma}-\\partial_\\nu\\Gamma^\\rho_{\\mu\\sigma}+\\Gamma^\\rho_{\\mu\\lambda}\\Gamma^\\lambda_{\\nu\\sigma}-\\Gamma^\\rho_{\\nu\\lambda}\\Gamma^\\lambda_{\\mu\\sigma}"
+ },
+ {
+  "section": "4.7 Differential geometry and tensor analysis",
+  "name": "Ricci tensor",
+  "hybrid": "R_(μ ν) = R^λ{}_(μ λ ν)",
+  "latex": "R_{\\mu\\nu}=R^\\lambda{}_{\\mu\\lambda\\nu}"
+ },
+ {
+  "section": "4.7 Differential geometry and tensor analysis",
+  "name": "Scalar curvature",
+  "hybrid": "R=g^(μ ν)R_(μ ν)",
+  "latex": "R=g^{\\mu\\nu}R_{\\mu\\nu}"
+ },
+ {
+  "section": "4.7 Differential geometry and tensor analysis",
+  "name": "Gauss–Bonnet theorem",
+  "hybrid": "int_M K dA=2π χ(M)",
+  "latex": "\\int_M K\\,dA=2\\pi\\chi(M)"
+ },
+ {
+  "section": "4.7 Differential geometry and tensor analysis",
+  "name": "Ricci flow",
+  "hybrid": "(∂ g_(ij))/(∂ t)=-2R_(ij)",
+  "latex": "\\frac{\\partial g_{ij}}{\\partial t}=-2R_{ij}"
+ },
+ {
+  "section": "4.8 Topology and algebraic topology",
+  "name": "Euler characteristic",
+  "hybrid": "χ=sum_k(-1)^k c_k",
+  "latex": "\\chi=\\sum_k(-1)^kc_k"
+ },
+ {
+  "section": "4.8 Topology and algebraic topology",
+  "name": "Euler characteristic of a surface",
+  "hybrid": "χ=2-2g",
+  "latex": "\\chi=2-2g"
+ },
+ {
+  "section": "4.8 Topology and algebraic topology",
+  "name": "Fundamental group of a circle",
+  "hybrid": "π_1(S^1)≅ℤ",
+  "latex": "\\pi_1(S^1)\\cong\\mathbb Z"
+ },
+ {
+  "section": "4.8 Topology and algebraic topology",
+  "name": "Boundary operator identity",
+  "hybrid": "∂^2=0",
+  "latex": "\\partial^2=0"
+ },
+ {
+  "section": "4.8 Topology and algebraic topology",
+  "name": "Homology groups",
+  "hybrid": "H_n = (\\ker ∂_n)/(op\"im\" ∂_(n+1))",
+  "latex": "H_n=\\frac{\\ker\\partial_n}{\\operatorname{im}\\partial_{n+1}}",
+  "reference": "H_n=\\ker\\partial_n/\\operatorname{im}\\partial_{n+1}"
+ },
+ {
+  "section": "4.8 Topology and algebraic topology",
+  "name": "Exterior derivative identity",
+  "hybrid": "d^2=0",
+  "latex": "d^2=0"
+ },
+ {
+  "section": "4.8 Topology and algebraic topology",
+  "name": "De Rham cohomology",
+  "hybrid": "H_(\"dR\")^k(M) = (\\ker(d_k))/(op\"im\" d_(k-1))",
+  "latex": "H_{\\mathrm{dR}}^k(M)=\\frac{\\ker(d_k)}{\\operatorname{im}d_{k-1}}",
+  "reference": "H_{\\mathrm{dR}}^k(M)=\\ker d_k/\\operatorname{im}d_{k-1}"
+ },
+ {
+  "section": "4.8 Topology and algebraic topology",
+  "name": "Euler–Poincaré formula",
+  "hybrid": "χ=sum_k(-1)^k β_k",
+  "latex": "\\chi=\\sum_k(-1)^k\\beta_k"
+ },
+ {
+  "section": "4.8 Topology and algebraic topology",
+  "name": "Poincaré duality",
+  "hybrid": "H^k(M)≅H_(n-k)(M)",
+  "latex": "H^k(M)\\cong H_{n-k}(M)"
+ },
+ {
+  "section": "4.9 Dynamical systems and chaos theory",
+  "name": "Continuous dynamical system",
+  "hybrid": "dot(bb x)=bb f(bb x)",
+  "latex": "\\dot{\\mathbf x}=\\mathbf f(\\mathbf x)"
+ },
+ {
+  "section": "4.9 Dynamical systems and chaos theory",
+  "name": "Discrete dynamical system",
+  "hybrid": "bb x_(n+1)=bb f(bb x_n)",
+  "latex": "\\mathbf x_{n+1}=\\mathbf f(\\mathbf x_n)"
+ },
+ {
+  "section": "4.9 Dynamical systems and chaos theory",
+  "name": "Fixed point",
+  "hybrid": "f(x^**)=x^**",
+  "latex": "f(x^*)=x^*"
+ },
+ {
+  "section": "4.9 Dynamical systems and chaos theory",
+  "name": "Logistic map",
+  "hybrid": "x_(n+1)=rx_n(1-x_n)",
+  "latex": "x_{n+1}=rx_n(1-x_n)"
+ },
+ {
+  "section": "4.9 Dynamical systems and chaos theory",
+  "name": "Lyapunov exponent",
+  "hybrid": "λ=lim_(n->∞)1/n sum_(k=0)^(n-1)ln abs(f'(x_k))",
+  "latex": "\\lambda=\\lim_{n\\to\\infty}\\frac1n\\sum_{k=0}^{n-1}\\ln\\lvert f'(x_k)\\rvert"
+ },
+ {
+  "section": "4.9 Dynamical systems and chaos theory",
+  "name": "Mandelbrot iteration",
+  "hybrid": "z_(n+1)=z_n^2+c",
+  "latex": "z_{n+1}=z_n^2+c"
+ },
+ {
+  "section": "4.9 Dynamical systems and chaos theory",
+  "name": "Self-similar fractal dimension",
+  "hybrid": "D = (ln N)/(ln(1/r))",
+  "latex": "D=\\frac{\\ln N}{\\ln(\\frac1r)}",
+  "reference": "D=\\frac{\\ln N}{\\ln(1/r)}"
+ },
+ {
+  "section": "4.9 Dynamical systems and chaos theory",
+  "name": "Lorenz system",
+  "hybrid": "{(dot x=σ(y-x)),(dot y=x(ρ-z)-y),(dot z=xy-β z):}",
+  "latex": "\\begin{cases}\\dot x=\\sigma(y-x)\\\\\\dot y=x(\\rho-z)-y\\\\\\dot z=xy-\\beta z\\end{cases}"
+ },
+ {
+  "section": "4.10 Information theory",
+  "name": "Information content",
+  "hybrid": "I(x)=-log_2 p(x)",
+  "latex": "I(x)=-\\log_2p(x)"
+ },
+ {
+  "section": "4.10 Information theory",
+  "name": "Shannon entropy",
+  "hybrid": "H(X)=-sum_i p_i log_2 p_i",
+  "latex": "H(X)=-\\sum_i p_i\\log_2p_i"
+ },
+ {
+  "section": "4.10 Information theory",
+  "name": "Joint entropy chain rule",
+  "hybrid": "H(X,Y)=H(X)+H(Y∣X)",
+  "latex": "H(X,Y)=H(X)+H(Y\\mid X)"
+ },
+ {
+  "section": "4.10 Information theory",
+  "name": "Mutual information",
+  "hybrid": "I(X;Y)=H(X)-H(X∣Y)",
+  "latex": "I(X;Y)=H(X)-H(X\\mid Y)"
+ },
+ {
+  "section": "4.10 Information theory",
+  "name": "Kullback–Leibler divergence",
+  "hybrid": "D_(\"KL\")(P \\Vert Q) = sum_x p(x) ln \\frac{p(x)}{q(x)}",
+  "latex": "D_{\\mathrm{KL}}(P\\Vert Q)=\\sum_xp(x)\\ln\\frac{p(x)}{q(x)}"
+ },
+ {
+  "section": "4.10 Information theory",
+  "name": "Shannon–Hartley theorem",
+  "hybrid": "C=B log_2(1+S/N)",
+  "latex": "C=B\\log_2(1+\\frac SN)"
+ },
+ {
+  "section": "4.11 Optimization and numerical analysis",
+  "name": "General optimization problem",
+  "hybrid": "x^** = \"arg\" min_x f(x)",
+  "latex": "x^*=\\arg\\min_x f(x)"
+ },
+ {
+  "section": "4.11 Optimization and numerical analysis",
+  "name": "Gradient descent",
+  "hybrid": "x_(n+1)=x_n-α ∇ f(x_n)",
+  "latex": "x_{n+1}=x_n-\\alpha\\nabla f(x_n)"
+ },
+ {
+  "section": "4.11 Optimization and numerical analysis",
+  "name": "Newton–Raphson method",
+  "hybrid": "x_(n+1) = x_n-(f(x_n))/(f'(x_n))",
+  "latex": "x_{n+1}=x_n-\\frac{f(x_n)}{f'(x_n)}"
+ },
+ {
+  "section": "4.11 Optimization and numerical analysis",
+  "name": "Newton optimization method",
+  "hybrid": "x_(n+1)=x_n-H^(-1)∇ f(x_n)",
+  "latex": "x_{n+1}=x_n-H^{-1}\\nabla f(x_n)"
+ },
+ {
+  "section": "4.11 Optimization and numerical analysis",
+  "name": "Euler numerical method",
+  "hybrid": "y_(n+1)=y_n+hf(t_n,y_n)",
+  "latex": "y_{n+1}=y_n+hf(t_n,y_n)"
+ },
+ {
+  "section": "4.11 Optimization and numerical analysis",
+  "name": "Trapezoidal integration",
+  "hybrid": "int_a^b f(x)dx≈(b-a)/2[f(a)+f(b)]",
+  "latex": "\\int_a^b f(x)dx\\approx\\frac{b-a}{2}[f(a)+f(b)]"
+ },
+ {
+  "section": "4.11 Optimization and numerical analysis",
+  "name": "Simpson's rule",
+  "hybrid": "int_a^b f(x)dx≈(b-a)/6[f(a)+4f((a+b)/2)+f(b)]",
+  "latex": "\\int_a^b f(x)dx\\approx\\frac{b-a}{6}[f(a)+4f(\\frac{a+b}{2})+f(b)]"
+ },
+ {
+  "section": "4.11 Optimization and numerical analysis",
+  "name": "Complementary slackness (KKT)",
+  "hybrid": "λ_i g_i(x^**)=0",
+  "latex": "\\lambda_i g_i(x^*)=0"
+ },
+ {
+  "section": "5.1 Classical mechanics",
+  "name": "Newton's second law",
+  "hybrid": "bb F=m bb a",
+  "latex": "\\mathbf F=m\\mathbf a"
+ },
+ {
+  "section": "5.1 Classical mechanics",
+  "name": "Newton's universal gravitation",
+  "hybrid": "F=G(m_1 m_2)/r^2",
+  "latex": "F=G\\frac{m_1m_2}{r^2}"
+ },
+ {
+  "section": "5.1 Classical mechanics",
+  "name": "Linear momentum",
+  "hybrid": "bb p=m bb v",
+  "latex": "\\mathbf p=m\\mathbf v"
+ },
+ {
+  "section": "5.1 Classical mechanics",
+  "name": "Conservation of energy",
+  "hybrid": "E_(\"total\") = \"constant\"",
+  "latex": "E_{\\mathrm{total}}=\\mathrm{constant}"
+ },
+ {
+  "section": "5.1 Classical mechanics",
+  "name": "Kinetic energy",
+  "hybrid": "K=1/2 mv^2",
+  "latex": "K=\\frac12mv^2"
+ },
+ {
+  "section": "5.1 Classical mechanics",
+  "name": "Hooke's law",
+  "hybrid": "F=-kx",
+  "latex": "F=-kx"
+ },
+ {
+  "section": "5.1 Classical mechanics",
+  "name": "Euler–Lagrange equation",
+  "hybrid": "d/(dt) (∂ L)/(∂ dot q) - (∂ L)/(∂ q) = 0",
+  "latex": "\\frac{d}{dt}\\frac{\\partial L}{\\partial\\dot q}-\\frac{\\partial L}{\\partial q}=0"
+ },
+ {
+  "section": "5.1 Classical mechanics",
+  "name": "Hamilton's first equation",
+  "hybrid": "dot q_i=(∂ H)/(∂ p_i)",
+  "latex": "\\dot q_i=\\frac{\\partial H}{\\partial p_i}"
+ },
+ {
+  "section": "5.1 Classical mechanics",
+  "name": "Hamilton's second equation",
+  "hybrid": "dot p_i=-(∂ H)/(∂ q_i)",
+  "latex": "\\dot p_i=-\\frac{\\partial H}{\\partial q_i}"
+ },
+ {
+  "section": "5.2 Oscillations and waves",
+  "name": "Wave speed relation",
+  "hybrid": "v=f λ",
+  "latex": "v=f\\lambda"
+ },
+ {
+  "section": "5.2 Oscillations and waves",
+  "name": "Simple harmonic motion",
+  "hybrid": "x(t)=A cos(omega t+phi)",
+  "latex": "x(t)=A\\cos(\\omega t+\\phi)"
+ },
+ {
+  "section": "5.2 Oscillations and waves",
+  "name": "Harmonic oscillator equation",
+  "hybrid": "ddot x+ω^2 x=0",
+  "latex": "\\ddot x+\\omega^2x=0"
+ },
+ {
+  "section": "5.2 Oscillations and waves",
+  "name": "Wave equation",
+  "hybrid": "(∂^2 u)/(∂ t^2)=c^2 ∇^2 u",
+  "latex": "\\frac{\\partial^2u}{\\partial t^2}=c^2\\nabla^2u"
+ },
+ {
+  "section": "5.2 Oscillations and waves",
+  "name": "Fourier transform",
+  "hybrid": "F(ω)=int_(-∞)^∞ f(t)e^(-i ω t)dt",
+  "latex": "F(\\omega)=\\int_{-\\infty}^{\\infty}f(t)e^{-i\\omega t}\\,dt"
+ },
+ {
+  "section": "5.3 Electromagnetism",
+  "name": "Coulomb's law",
+  "hybrid": "F=k(q_1 q_2)/r^2",
+  "latex": "F=k\\frac{q_1q_2}{r^2}"
+ },
+ {
+  "section": "5.3 Electromagnetism",
+  "name": "Electric field definition",
+  "hybrid": "bb E=(bb F)/q",
+  "latex": "\\mathbf E=\\frac{\\mathbf F}{q}"
+ },
+ {
+  "section": "5.3 Electromagnetism",
+  "name": "Ohm's law",
+  "hybrid": "V=IR",
+  "latex": "V=IR"
+ },
+ {
+  "section": "5.3 Electromagnetism",
+  "name": "Electrical power",
+  "hybrid": "P=VI",
+  "latex": "P=VI"
+ },
+ {
+  "section": "5.3 Electromagnetism",
+  "name": "Gauss's law",
+  "hybrid": "∇*bb E=ρ/epsi_0",
+  "latex": "\\nabla\\cdot\\mathbf E=\\frac{\\rho}{\\varepsilon_0}"
+ },
+ {
+  "section": "5.3 Electromagnetism",
+  "name": "Gauss's law for magnetism",
+  "hybrid": "∇*bb B=0",
+  "latex": "\\nabla\\cdot\\mathbf B=0"
+ },
+ {
+  "section": "5.3 Electromagnetism",
+  "name": "Faraday's law",
+  "hybrid": "∇ × bb E=-(∂ bb B)/(∂ t)",
+  "latex": "\\nabla\\times\\mathbf E=-\\frac{\\partial\\mathbf B}{\\partial t}"
+ },
+ {
+  "section": "5.3 Electromagnetism",
+  "name": "Ampère–Maxwell law",
+  "hybrid": "∇ × bb B=μ_0 bb J+μ_0 epsi_0(∂ bb E)/(∂ t)",
+  "latex": "\\nabla\\times\\mathbf B=\\mu_0\\mathbf J+\\mu_0\\varepsilon_0\\frac{\\partial\\mathbf E}{\\partial t}"
+ },
+ {
+  "section": "5.4 Thermodynamics and statistical mechanics",
+  "name": "Ideal gas law",
+  "hybrid": "PV=nRT",
+  "latex": "PV=nRT"
+ },
+ {
+  "section": "5.4 Thermodynamics and statistical mechanics",
+  "name": "First law of thermodynamics",
+  "hybrid": "Δ U=Q-W",
+  "latex": "\\Delta U=Q-W"
+ },
+ {
+  "section": "5.4 Thermodynamics and statistical mechanics",
+  "name": "Boltzmann entropy",
+  "hybrid": "S=k_B ln Ω",
+  "latex": "S=k_B\\ln\\Omega"
+ },
+ {
+  "section": "5.5 Fluid mechanics",
+  "name": "Continuity equation (incompressible flow)",
+  "hybrid": "A_1 v_1=A_2 v_2",
+  "latex": "A_1v_1=A_2v_2"
+ },
+ {
+  "section": "5.5 Fluid mechanics",
+  "name": "Bernoulli's equation",
+  "hybrid": "P+1/2 ρ v^2+ρ g h=\"constant\"",
+  "latex": "P+\\frac12\\rho v^2+\\rho gh=\\mathrm{constant}"
+ },
+ {
+  "section": "5.5 Fluid mechanics",
+  "name": "Navier–Stokes momentum equation",
+  "hybrid": "ρ((∂ bb v)/(∂ t)+(bb v*∇)bb v)=-∇ p+μ ∇^2 bb v+bb f",
+  "latex": "\\rho(\\frac{\\partial\\mathbf v}{\\partial t}+(\\mathbf v\\cdot\\nabla)\\mathbf v)=-\\nabla p+\\mu\\nabla^2\\mathbf v+\\mathbf f"
+ },
+ {
+  "section": "5.6 Special and general relativity",
+  "name": "Mass–energy equivalence",
+  "hybrid": "E=mc^2",
+  "latex": "E=mc^2"
+ },
+ {
+  "section": "5.6 Special and general relativity",
+  "name": "Lorentz factor",
+  "hybrid": "γ = 1/sqrt(1-v^2/c^2)",
+  "latex": "\\gamma=\\frac1{\\sqrt{1-\\frac{v^2}{c^2}}}",
+  "reference": "\\gamma=\\frac1{\\sqrt{1-v^2/c^2}}"
+ },
+ {
+  "section": "5.6 Special and general relativity",
+  "name": "Energy–momentum relation",
+  "hybrid": "E^2=p^2 c^2+m^2 c^4",
+  "latex": "E^2=p^2c^2+m^2c^4"
+ },
+ {
+  "section": "5.6 Special and general relativity",
+  "name": "Einstein field equations",
+  "hybrid": "G_(μ ν)+Λ g_(μ ν)=(8π G)/c^4 T_(μ ν)",
+  "latex": "G_{\\mu\\nu}+\\Lambda g_{\\mu\\nu}=\\frac{8\\pi G}{c^4}T_{\\mu\\nu}"
+ },
+ {
+  "section": "5.7 Quantum mechanics",
+  "name": "Planck–Einstein relation",
+  "hybrid": "E=hf",
+  "latex": "E=hf"
+ },
+ {
+  "section": "5.7 Quantum mechanics",
+  "name": "De Broglie wavelength",
+  "hybrid": "λ=h/p",
+  "latex": "\\lambda=\\frac hp"
+ },
+ {
+  "section": "5.7 Quantum mechanics",
+  "name": "Schrödinger equation",
+  "hybrid": "i \\hbar (∂ ψ)/(∂ t) = hat H ψ",
+  "latex": "i\\hbar\\frac{\\partial\\psi}{\\partial t}=\\hat H\\psi"
+ },
+ {
+  "section": "5.7 Quantum mechanics",
+  "name": "Heisenberg uncertainty principle",
+  "hybrid": "Δ x Δ p >= (\\hbar)/2",
+  "latex": "\\Delta x\\Delta p\\ge\\frac{\\hbar}{2}"
+ },
+ {
+  "section": "5.7 Quantum mechanics",
+  "name": "Born rule (position density)",
+  "hybrid": "p(x)=abs(ψ(x))^2",
+  "latex": "p(x)=\\lvert\\psi(x)\\rvert^2"
+ },
+ {
+  "section": "5.7 Quantum mechanics",
+  "name": "Dirac equation",
+  "hybrid": "(i γ^μ ∂_μ-m)ψ=0",
+  "latex": "(i\\gamma^\\mu\\partial_\\mu-m)\\psi=0"
+ },
+ {
+  "section": "5.7 Quantum mechanics",
+  "name": "Einstein photoelectric equation",
+  "hybrid": "K_(max)=hf-phi",
+  "latex": "K_{\\max}=hf-\\phi"
+ },
+ {
+  "section": "5.8 Nuclear and particle physics",
+  "name": "Radioactive decay law",
+  "hybrid": "N(t)=N_0 e^(-λ t)",
+  "latex": "N(t)=N_0e^{-\\lambda t}"
+ },
+ {
+  "section": "5.8 Nuclear and particle physics",
+  "name": "Standard Model Lagrangian (symbolic)",
+  "hybrid": "cc L_(\"SM\")",
+  "latex": "\\mathcal L_{\\mathrm{SM}}"
+ },
+ {
+  "section": "5.8 Nuclear and particle physics",
+  "name": "Standard Model Lagrangian (schematic)",
+  "hybrid": "cc L_(\"SM\") = cc L_(\"gauge\") + cc L_(\"fermion\") + cc L_(\"Higgs\") + cc L_(\"Yukawa\")",
+  "latex": "\\mathcal L_{\\mathrm{SM}}=\\mathcal L_{\\mathrm{gauge}}+\\mathcal L_{\\mathrm{fermion}}+\\mathcal L_{\\mathrm{Higgs}}+\\mathcal L_{\\mathrm{Yukawa}}"
+ }
+]
