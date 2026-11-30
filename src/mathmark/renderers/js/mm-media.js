@@ -92,12 +92,57 @@
     });
   }
 
-  function button(label, action) {
+  // Fixed icon markup (never document text), drawn in the button's colour.
+  var ICONS = {
+    play: '<path d="M8 5.2v13.6a.6.6 0 0 0 .9.5l11-6.8a.6.6 0 0 0 0-1l-11-6.8a.6.6 0 0 0-.9.5z"/>',
+    pause: '<rect x="6" y="5" width="4.2" height="14" rx="1"/><rect x="13.8" y="5" width="4.2" height="14" rx="1"/>',
+    stop: '<rect x="6" y="6" width="12" height="12" rx="2"/>',
+    loop: '<path d="M17 2l4 4-4 4M3 11V9a4 4 0 0 1 4-4h14M7 22l-4-4 4-4M21 13v2a4 4 0 0 1-4 4H3" ' +
+      'fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>'
+  };
+
+  function icon(name) {
+    var svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("width", "18");
+    svg.setAttribute("height", "18");
+    svg.setAttribute("fill", "currentColor");
+    svg.setAttribute("aria-hidden", "true");
+    svg.setAttribute("focusable", "false");
+    svg.innerHTML = ICONS[name];
+    return svg;
+  }
+
+  // A toolbar button: an icon and a text label. `className` can hide the label on small screens.
+  function button(label, action, name, className) {
     var node = document.createElement("button");
     node.type = "button";
-    node.textContent = label;
+    node.className = className || "";
+    node.title = label;
+    var text = document.createElement("span");
+    text.className = "mm-btn-text";
+    text.textContent = label;
+    if (name) node.appendChild(icon(name));
+    node.appendChild(text);
     node.addEventListener("click", action);
     return node;
+  }
+
+  function setButton(node, label, name) {
+    node.title = label;
+    node.querySelector(".mm-btn-text").textContent = label;
+    node.replaceChild(icon(name), node.querySelector("svg"));
+  }
+
+  // A select with a short visible caption, kept as a labelled group for assistive technology.
+  function field(caption, select) {
+    var wrap = document.createElement("label");
+    wrap.className = "mm-score-field";
+    var text = document.createElement("span");
+    text.textContent = caption;
+    wrap.appendChild(text);
+    wrap.appendChild(select);
+    return wrap;
   }
 
   function external(api, media, figure) {
@@ -226,12 +271,12 @@
       var play = button("Play", function () {
         if (api.playerState === at.synth.PlayerState.Playing) api.pause();
         else if (!api.play()) notice(figure, "Playback is still loading. Try Play again shortly.");
-      });
-      var stop = button("Stop", function () { api.stop(); });
+      }, "play", "mm-score-play");
+      var stop = button("Stop", function () { api.stop(); }, "stop", "mm-score-icon");
       var loop = button("Loop selection", function () {
         api.isLooping = !api.isLooping;
         loop.setAttribute("aria-pressed", String(api.isLooping));
-      });
+      }, "loop", "mm-score-icon");
       loop.setAttribute("aria-pressed", "false");
       var speed = document.createElement("select");
       speed.setAttribute("aria-label", "Playback speed");
@@ -241,9 +286,15 @@
       });
       speed.addEventListener("change", function () { api.playbackSpeed = Number(speed.value); });
       if (spec.playback !== "off") {
-        [play, stop, speed, loop].forEach(function (node) { toolbar.appendChild(node); });
+        var transport = document.createElement("div");
+        transport.className = "mm-score-group";
+        [play, stop, loop].forEach(function (node) { transport.appendChild(node); });
+        toolbar.appendChild(transport);
+        toolbar.appendChild(field("Speed", speed));
         api.playerStateChanged.on(function (event) {
-          play.textContent = event.state === at.synth.PlayerState.Playing ? "Pause" : "Play";
+          var playing = event.state === at.synth.PlayerState.Playing;
+          setButton(play, playing ? "Pause" : "Play", playing ? "pause" : "play");
+          play.setAttribute("data-playing", String(playing));
         });
       }
       api.error.on(function (error) { notice(figure, "Tablature: " + (error.message || error)); });
@@ -260,6 +311,7 @@
             notice(figure, "A synchronization point is outside the score's measure range.");
           } else { score.applyFlatSyncPoints(spec.sync); api.updateSyncPoints(); }
         }
+        if (score.tracks.length < 2) return; // one track: nothing to choose
         var tracks = document.createElement("select");
         tracks.setAttribute("aria-label", "Displayed score tracks");
         tracks.appendChild(new Option("All tracks", "all"));
@@ -270,7 +322,9 @@
         tracks.addEventListener("change", function () {
           api.renderTracks(tracks.value === "all" ? score.tracks : [score.tracks[Number(tracks.value)]]);
         });
-        toolbar.appendChild(tracks);
+        var picker = field("Track", tracks);
+        picker.classList.add("mm-score-tracks");
+        toolbar.appendChild(picker);
       });
       if (spec.playback === "media") {
         var target = document.getElementById(spec.media);

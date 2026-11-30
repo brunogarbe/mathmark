@@ -22,8 +22,55 @@ figure.mm-media audio-skin { display: block; width: 100%; }
 }
 .mm-score-fallback pre { overflow: auto; text-align: left; }
 .mm-score-live > .mm-score-fallback { display: none; }
-.mm-score-toolbar { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin-bottom: .6rem; }
-.mm-score-toolbar button, .mm-score-toolbar select { font: inherit; padding: .3rem .6rem; }
+/* Playback bar: one rounded strip; Play stands out, Stop and Loop are icon buttons, the selects follow. */
+.mm-score-toolbar {
+  --mm-tb-accent: var(--mm-accent, #2563eb);
+  --mm-tb-line: var(--mm-border, #d8dee4);
+  display: flex; flex-wrap: wrap; gap: .4rem .9rem; align-items: center; margin: 0 0 .75rem;
+  padding: .35rem .5rem; border: 1px solid var(--mm-tb-line); border-radius: 10px;
+  background: var(--mm-note-bg, #f6f8fa); color: var(--mm-text, #1f2328); font-size: .9rem; line-height: 1.2;
+  text-align: left;
+}
+.mm-score-toolbar:empty { display: none; }
+.mm-score-group { display: flex; align-items: center; gap: .25rem; }
+.mm-score-toolbar button {
+  display: inline-flex; align-items: center; justify-content: center; gap: .4rem; box-sizing: border-box;
+  min-height: 2.1rem; padding: 0 .6rem; border: 1px solid transparent; border-radius: 8px;
+  background: transparent; color: inherit; font: inherit; font-weight: 500; cursor: pointer;
+  transition: background-color .12s, border-color .12s, color .12s;
+}
+.mm-score-toolbar button:hover { background: rgba(127, 127, 127, .16); }
+.mm-score-toolbar button:active { background: rgba(127, 127, 127, .26); }
+.mm-score-toolbar button:focus-visible, .mm-score-toolbar select:focus-visible {
+  outline: 2px solid var(--mm-tb-accent); outline-offset: 2px;
+}
+/* Play: the primary action, outlined in the accent colour so it reads in light and dark pages. */
+.mm-score-toolbar .mm-score-play {
+  min-width: 5.6rem; border-color: var(--mm-tb-accent); color: var(--mm-tb-accent);
+  background: var(--mm-bg, transparent);
+}
+.mm-score-toolbar .mm-score-play:hover { background: rgba(37, 99, 235, .12); }
+.mm-score-toolbar .mm-score-play[data-playing="true"] { background: var(--mm-tb-accent); color: var(--mm-bg, #fff); }
+.mm-score-toolbar .mm-score-icon { width: 2.1rem; padding: 0; }
+.mm-score-toolbar .mm-score-icon .mm-btn-text {  /* icon only; the text stays for screen readers */
+  position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+}
+.mm-score-toolbar .mm-score-icon[aria-pressed="true"] {
+  border-color: var(--mm-tb-accent); color: var(--mm-tb-accent); background: rgba(37, 99, 235, .14);
+}
+.mm-score-field { display: inline-flex; align-items: center; gap: .4rem; margin: 0; }
+.mm-score-field > span { color: var(--mm-muted, #59636e); font-size: .8rem; text-transform: uppercase; letter-spacing: .04em; }
+.mm-score-field.mm-score-tracks { margin-left: auto; }
+.mm-score-toolbar select {
+  min-height: 2.1rem; box-sizing: border-box; padding: 0 .5rem; border: 1px solid var(--mm-tb-line);
+  border-radius: 8px; background: var(--mm-bg, #fff); color: inherit; font: inherit; cursor: pointer;
+}
+.mm-score-toolbar select:hover { border-color: var(--mm-tb-accent); }
+@media (max-width: 30rem) {
+  .mm-score-toolbar { gap: .4rem .6rem; }
+  .mm-score-field > span { display: none; }
+  .mm-score-play { min-width: 0; }
+}
 .mm-score-host .at-cursor-bar { background: rgba(59,130,246,.12); }
 .mm-score-host .at-cursor-beat { background: #2563eb; width: 3px; }
 .mm-score-host .at-selection div { background: rgba(59,130,246,.2); }

@@ -160,3 +160,22 @@ def test_visual_extensions_follow_the_dark_colour_scheme():
     assert "color-scheme: light dark" in (sheets / "default.css").read_text("utf8")
     assert "mainGlyphColor" in (renderers / "js" / "mm-media.js").read_text("utf8")
     assert "prefers-color-scheme: dark" in (sheets / "visual.css").read_text("utf8")
+
+
+def test_score_toolbar_classes_of_the_script_are_styled_and_labelled() -> None:
+    from pathlib import Path
+
+    import mathmark
+
+    root = Path(mathmark.__file__).resolve().parents[2]
+    script = (root / "src" / "mathmark" / "renderers" / "js" / "mm-media.js").read_text("utf8")
+    sheet = (root / "themes" / "css" / "visual.css").read_text("utf8")
+    names = ("mm-score-play", "mm-score-icon", "mm-score-group", "mm-score-field")
+    names += ("mm-score-tracks",)
+    for name in names:
+        assert name in script and f".{name}" in sheet, name
+    # icon-only buttons keep a text name; the other tests and screen readers rely on it
+    for label in ('button("Play"', 'button("Stop"', 'button("Loop selection"'):
+        assert label in script
+    assert "mm-btn-text" in script and ".mm-btn-text" in sheet
+    assert ".mm-score-toolbar:empty" in sheet  # playback=off leaves no empty bar

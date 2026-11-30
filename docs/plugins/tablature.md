@@ -53,7 +53,14 @@ The compact form is `![Riff](scores/riff.gp){as=tab #riff notation=tab}`.
 fallback globally; block options take precedence.
 
 HTML provides play/pause, stop, playback speed, loop-selection and displayed
-track controls. Drag on the score to select a range, then toggle Loop selection.
+track controls in one bar above the score: a **Play** button (it becomes **Pause** and
+turns solid while playing), icon buttons for Stop and Loop selection (the loop button
+stays highlighted while on; every icon also has a text name for screen readers and a
+tooltip), then the speed menu. A **Track** menu appears at the right end only when the
+score has more than one track. The bar follows the page's `--mm-*` colours (light and dark),
+wraps on narrow screens, and is hidden when printing. Drag on the score to select a range,
+then toggle Loop selection. The bar's styles are in `themes/css/visual.css`
+(`.mm-score-toolbar`).
 The SoundFont supplies synthesized audio. `backing` uses embedded Guitar Pro 8
 backing audio and imported synchronization. A file must actually contain that
 audio; importing any GP8 file does not guarantee a backing track. alphaTab plays
