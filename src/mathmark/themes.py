@@ -9,6 +9,7 @@ A theme file says everything that gives a page its look::
     [base]                               # the page itself
     css = "tufte.css"                    # one sheet or a list, in the order they load
     mathjax_font = "pagella"             # the font MathJax draws equations with
+    template = "page.html"               # the HTML page the document is put into
 
     [code]                               # one section per extension (all optional)
     css = "code.css"                     # layout of the extension, loaded only when a page uses it
@@ -22,10 +23,15 @@ A theme file says everything that gives a page its look::
 With ``extends`` the ``css`` lists are *added* to the parent's (parent first) and every other
 value replaces the parent's. A theme that extends nothing gets the standard layout of each
 extension it does not mention (the one of ``default.toml``); write ``css = []`` to switch one off.
+
+The page template is a file in ``templates/`` with ``{{name}}`` placeholders (see
+`TEMPLATE_FIELDS`); it is checked when the theme is loaded.
 """
 
 from __future__ import annotations
 
+import html
+import re
 import shutil
 from collections.abc import Iterable, Mapping, MutableMapping
 from dataclasses import dataclass
@@ -73,7 +79,15 @@ CHESS_OPTIONS: dict[str, Any] = {
     "moves_width": (120, 500),  # width of the move column when the layout is ``side``
     "viewer": bool,  # upgrade boards with moves to the interactive viewer
     "piece_style": (  # (viewer) the pieces
-        "merida", "wikipedia", "alpha", "uscf", "case", "condal", "maya", "leipzig", "beyer",
+        "merida",
+        "wikipedia",
+        "alpha",
+        "uscf",
+        "case",
+        "condal",
+        "maya",
+        "leipzig",
+        "beyer",
     ),  # fmt: skip
     "notation": ("short", "long"),  # (viewer) Nf3 or Ng1-f3
     "notation_layout": ("auto", "inline", "list"),  # (viewer) auto: a list at the side, else inline
@@ -82,9 +96,30 @@ CHESS_OPTIONS: dict[str, Any] = {
     "autoplay": (100, 5000),  # (viewer) milliseconds between moves when playing
 }
 
+#: The ``{{name}}`` placeholders of a page template and what each is replaced with. ``css``,
+#: ``head``, ``header``, ``bibliography`` and ``scripts`` are HTML built by MathMark; ``lang``,
+#: ``title`` and ``fm.<key>`` are text from the front matter, escaped.
+TEMPLATE_FIELDS: dict[str, str] = {
+    "lang": "the language of the page (front matter `lang`, default en)",
+    "title": "the title as plain escaped text, for <title>",
+    "css": "the <style> or <link> tags of the theme, front-matter css and --css",
+    "head": "resource tags, the MathJax configuration and script (needed for equations)",
+    "header": "the title block (title, subtitle, authors, abstract); empty without a title",
+    "content": "the rendered document",
+    "bibliography": "the bibliography, when the document has citations",
+    "scripts": "the scripts that run after the page (code bar, interactive chess and so on)",
+    "fm.<key>": "any scalar front-matter value, escaped (empty when absent), e.g. fm.subtitle",
+}
+#: A template without these cannot work: no document, no MathJax, no viewers.
+TEMPLATE_REQUIRED = ("content", "head", "scripts")
+TEMPLATE_MAX_CHARS = 100_000
+DEFAULT_TEMPLATE = "page.html"
+_PLACEHOLDER = re.compile(r"\{\{\s*([^{}]*?)\s*\}\}")  # anything between braces is a placeholder
+_FRONT_KEY = re.compile(r"fm\.[A-Za-z_][\w-]*")
+
 #: What each section of a theme file may contain (``css`` is a string or a list of strings).
 _SECTIONS: dict[str, frozenset[str]] = {
-    "base": frozenset({"css", "mathjax_font"}),
+    "base": frozenset({"css", "mathjax_font", "template"}),
     "code": frozenset({"css", "prism", "line_numbers"}),
     "chess": frozenset({"css", "board", *CHESS_OPTIONS}),
     **{name: frozenset({"css"}) for name in ("visual", "fretboard", "engdiag", "poetry")},
@@ -111,6 +146,7 @@ class Theme:
     search: tuple[Path, ...] = ()  # folders the sheets are looked up in, before the bundled ones
     files: tuple[Path, ...] = ()  # the TOML files this theme is made of, parents first
     line_numbers: bool = False  # number the lines of code blocks unless a block or document says
+    template: str = DEFAULT_TEMPLATE  # the page template: a file of ``templates/``
 
     @property
     def chess_board(self) -> str:
@@ -140,6 +176,14 @@ class Theme:
             path = Path(base_dir) / path
         return path
 
+    def find_template(self) -> Path:
+        """The template file: ``templates/`` beside the theme file, then the bundled ones."""
+        return _find_template(self.template, self.search)
+
+    def page_template(self) -> str:
+        """The text of the page template (already checked when the theme was loaded)."""
+        return _read_template(self.find_template(), self.template)
+
 
 # --- where the files are ----------------------------------------------------------------------
 
@@ -155,6 +199,76 @@ def theme_dir() -> Path:
 
 def bundled_css_dir() -> Path:
     return theme_dir() / "css"
+
+
+def bundled_template_dir() -> Path:
+    return theme_dir() / "templates"
+
+
+# --- page templates ---------------------------------------------------------------------------
+
+
+def _find_template(name: str, search: Iterable[Path]) -> Path:
+    folders = [folder / "templates" for folder in search if folder.name != "css"]
+    for folder in (*folders, bundled_template_dir()):
+        if (folder / name).is_file():
+            return folder / name
+    return bundled_template_dir() / name
+
+
+def _read_template(path: Path, name: str, where: str | None = None) -> str:
+    where = where or name
+    try:
+        if path.stat().st_size > TEMPLATE_MAX_CHARS * 4:
+            raise ThemeError(f"{where}: template {name!r} is over {TEMPLATE_MAX_CHARS} chars")
+        text = path.read_text(encoding="utf-8")
+    except OSError:
+        raise ThemeError(f"{where}: template {name!r} was not found (looked for {path})") from None
+    except UnicodeDecodeError:
+        raise ThemeError(f"{where}: template {name!r} is not UTF-8 text") from None
+    if len(text) > TEMPLATE_MAX_CHARS:
+        raise ThemeError(f"{where}: template {name!r} is over {TEMPLATE_MAX_CHARS} chars")
+    return text
+
+
+def _placeholder_ok(name: str) -> bool:
+    return name in TEMPLATE_FIELDS or bool(_FRONT_KEY.fullmatch(name))
+
+
+def check_template(text: str, where: str) -> None:
+    """Raise `ThemeError` for an unknown placeholder or one of `TEMPLATE_REQUIRED` that is missing.
+
+    *where* names the file and key in the message, e.g. ``my.toml: [base] template 'page.html'``.
+    """
+    used = {m.group(1) for m in _PLACEHOLDER.finditer(text)}
+    for name in sorted(used):
+        if not _placeholder_ok(name):
+            known = ", ".join(f"{{{{{key}}}}}" for key in TEMPLATE_FIELDS)
+            raise ThemeError(f"{where} uses unknown {{{{{name}}}}} (use {known})")
+    missing = [name for name in TEMPLATE_REQUIRED if name not in used]
+    if missing:
+        listed = ", ".join(f"{{{{{name}}}}}" for name in missing)
+        raise ThemeError(f"{where} needs {listed} (the page does not work without it)")
+
+
+def fill_template(text: str, values: Mapping[str, str], front_matter: Mapping[str, Any]) -> str:
+    """Replace every ``{{name}}`` of *text* from *values* (HTML kept as it is) in one pass.
+
+    ``{{fm.key}}`` takes a scalar of *front_matter*, escaped; anything else gives an empty string.
+    The inserted text is never searched for placeholders again, so a document that contains
+    ``{{content}}`` is shown as written.
+    """
+
+    def value(match: re.Match[str]) -> str:
+        name = match.group(1)
+        if name in values:
+            return values[name]
+        scalar = front_matter.get(name.removeprefix("fm."))
+        if isinstance(scalar, (str, int, float)) and not isinstance(scalar, bool):
+            return html.escape(str(scalar), quote=True)
+        return ""
+
+    return _PLACEHOLDER.sub(value, text)
 
 
 # --- reading a theme file ---------------------------------------------------------------------
@@ -265,14 +379,26 @@ def _build(
     numbers = data.get("code", {}).get("line_numbers")
     if numbers is not None and not isinstance(numbers, bool):
         raise ThemeError(f"{where}: [code] line_numbers must be true or false")
+    template = None
+    if "template" in base:
+        template = _text(base["template"], f"{where}: [base] template")
+        if Path(template).name != template or template.startswith("."):
+            raise ThemeError(
+                f"{where}: [base] template {template!r} must be a file name of templates/"
+            )
+        folders = (*search, *(parent.search if parent else ()))
+        check_template(
+            _read_template(_find_template(template, folders), template, f"{where}: [base]"),
+            f"{where}: [base] template {template!r}",
+        )
 
     # What the file leaves out comes from the parent, then from the standard (default) theme.
     standard = parent or (None if name == DEFAULT_THEME else _bundled(DEFAULT_THEME))
     if standard is not None:
         for ext in EXTENSIONS:
             extension_css.setdefault(ext, standard.extension_css.get(ext, ()))
-    elif None in (font, prism) or "board" not in chess or set(CHESS_OPTIONS) - set(chess):
-        missing = "mathjax_font, prism and, under [chess], board and every option"
+    elif None in (font, prism, template) or "board" not in chess or set(CHESS_OPTIONS) - set(chess):
+        missing = "mathjax_font, template, prism and, under [chess], board and every option"
         raise ThemeError(f"{where}: the default theme must set {missing}")
     base_theme = standard or Theme(name, "", "", (), font or "", prism or "", chess, {})
     return Theme(
@@ -287,6 +413,7 @@ def _build(
         search=(*search, *(parent.search if parent else ())),
         files=(*(parent.files if parent else ()), *((file,) if file else ())),
         line_numbers=base_theme.line_numbers if numbers is None else numbers,
+        template=template or base_theme.template,
     )
 
 
@@ -437,6 +564,12 @@ def export_theme(theme: Theme, dest_dir: str | Path) -> list[Path]:
         if source.is_file():
             shutil.copyfile(source, dest / "css" / source.name)
             written.append(dest / "css" / source.name)
+    template = theme.find_template()
+    target = dest / "templates" / template.name
+    if template.is_file() and not (target.exists() and template.samefile(target)):
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(template, target)
+        written.append(target)
     return written
 
 

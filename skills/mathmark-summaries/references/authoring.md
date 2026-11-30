@@ -244,7 +244,9 @@ only board colours; its other presentation properties override theme defaults.
 Export a custom starting point with `mathmark --theme tufte --export-theme style`,
 then render with `mathmark summary.md --theme style/tufte.toml -o style/preview.html`.
 Paths resolve beside the input document. Stylesheets already in `style/css/` are
-reused in place. Keep `css/`, `js/` and media assets with linked HTML previews.
+reused in place, and so is `style/templates/page.html`, the HTML page around the document
+(`{{content}}`, `{{head}}` and `{{scripts}}` must stay in it). Keep `css/`, `js/` and media assets
+with linked HTML previews.
 `--embed-css` embeds styles, but large engines and local media may still need files.
 
 ## Verification and rendering

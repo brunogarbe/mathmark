@@ -55,6 +55,12 @@ CSS after the parent's sheets and replaces other values. Theme file paths are no
 front matter. Its `css:` entries are linked URLs/paths; trusted caller `--css` files can be read
 and copied or embedded.
 
+A theme can also set `template = "site.html"` under `[base]`: the HTML page around the document, a file
+of `templates/` beside the theme file (the export copies `templates/page.html`). It uses `{{name}}`
+placeholders only: `{{content}}`, `{{head}}` and `{{scripts}}` are required, `{{lang}}`, `{{title}}`,
+`{{css}}`, `{{header}}`, `{{bibliography}}` and `{{fm.key}}` are optional, and any other name is an error.
+A template is chosen by the theme file, never by front matter.
+
 CLI HTML output links a `css/` folder beside the page by default. Keep it, `js/` and any media
 assets with the page. `--embed-css` embeds styles and small scripts; large engine packs and
 local media can still require accompanying files.

@@ -8,6 +8,7 @@ description = "clean responsive screen/print style with automatic dark mode (def
 css = "default.css"
 mathjax_font = "default"    # MathJax's own font; or newcm, asana, bonum, dejavu, fira, modern,
                             # pagella, schola, stix2, termes, tex
+template = "page.html"      # the HTML page around the document: a file of themes/templates
 
 # One section per extension. The sheet is loaded only on pages that use the extension.
 [code]

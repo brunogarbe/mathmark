@@ -286,7 +286,8 @@ do not satisfy feature requirements. See
 ## HTML themes
 
 Each theme is a small TOML file in [`themes/`](themes/) (sheets in `themes/css/`) that names the page sheets, the MathJax
-font and, per extension, its layout sheet and defaults (Prism colours, chess board colours):
+font, the HTML page template (`themes/templates/page.html`, with `{{content}}`-style placeholders) and, per extension,
+its layout sheet and defaults (Prism colours, chess board colours):
 
 ```toml
 # themes/tufte.toml
@@ -312,7 +313,7 @@ mathjax_font = "pagella"
 | `medium` | `default.css`, `medium.css` | Medium-style page: 680px column, serif body, bold sans titles. |
 | `none` | (nothing) | No bundled stylesheet; combine with your own CSS. |
 
-How to change and create themes: [docs/themes.md](docs/themes.md) (theme files, `--css`, `--export-theme DIR`, `register_theme`).
+How to change and create themes: [docs/themes.md](docs/themes.md) (theme files, page templates, `--css`, `--export-theme DIR`, `register_theme`).
 
 ### Font themes
 

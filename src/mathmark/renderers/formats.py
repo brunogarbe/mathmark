@@ -34,6 +34,7 @@ from mathmark.themes import (  # noqa: F401  (several are re-exported by `mathma
     Theme,
     bundled_css_dir,
     export_page_css,
+    fill_template,
     list_themes,
     register_theme,
     resolve_theme,
@@ -329,27 +330,24 @@ def render_html_document(
 
     header_block = "\n".join(header_parts)
 
-    return f"""<!DOCTYPE html>
-<html lang="{lang}">
-<head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>{title}</title>
-{css_block}
-{resources_head}  <script>
-    window.MathJax = {mathjax_config};
-  </script>
-{link_guard}  <script defer src="{mathjax_url}"></script>
-</head>
-<body>
-<article>
-{header_block}
-{body_html}
-{bib_html}
-</article>
-{resources_tail}{_viewer_script_tags(body_html, inline_css)}</body>
-</html>
-"""
+    head = (
+        f"{resources_head}  <script>\n    window.MathJax = {mathjax_config};\n  </script>\n"
+        f'{link_guard}  <script defer src="{mathjax_url}"></script>'
+    )
+    return fill_template(
+        chosen.page_template(),
+        {
+            "lang": lang,
+            "title": title,
+            "css": css_block,
+            "head": head,
+            "header": header_block,
+            "content": body_html,
+            "bibliography": bib_html,
+            "scripts": f"{resources_tail}{_viewer_script_tags(body_html, inline_css)}",
+        },
+        fm,
+    )
 
 
 class TokenStreamConverter:
@@ -421,10 +419,14 @@ class PlainTextRenderer(TokenStreamConverter):
         for tok in stream:
             kind = tok.type.removesuffix("_open").removesuffix("_close")
             if tok.type == "poem_open":
-                lines.append(render_poem(
-                    "plain", take_poem(tok, stream),
-                    lambda children: self._render_inline(children, env), str,
-                ))
+                lines.append(
+                    render_poem(
+                        "plain",
+                        take_poem(tok, stream),
+                        lambda children: self._render_inline(children, env),
+                        str,
+                    )
+                )
                 lines.append("")
             elif kind in STATEMENT_KINDS and tok.nesting == 1:
                 ref = env.get("mathmark_references", {}).get(tok.attrGet("id"), {})
@@ -608,10 +610,14 @@ class MarkdownRenderer(TokenStreamConverter):
         for tok in stream:
             kind = tok.type.removesuffix("_open").removesuffix("_close")
             if tok.type == "poem_open":
-                blocks.append(render_poem(
-                    "markdown", take_poem(tok, stream),
-                    lambda children: self._render_inline(children, env), str,
-                ))
+                blocks.append(
+                    render_poem(
+                        "markdown",
+                        take_poem(tok, stream),
+                        lambda children: self._render_inline(children, env),
+                        str,
+                    )
+                )
             elif kind in STATEMENT_KINDS and tok.type == f"{kind}_open":
                 blocks.append(self._statement_open(kind, tok))
             elif tok.type == "footnote_open":
@@ -771,8 +777,7 @@ class LaTeXRenderer(TokenStreamConverter):
                         suffix = self._esc(item.get("suffix", ""))
                         locator = f"[{suffix}]" if suffix else ""
                         pieces.append(
-                            (prefix + " " if prefix else "")
-                            + rf"\cite{locator}{{{item['key']}}}"
+                            (prefix + " " if prefix else "") + rf"\cite{locator}{{{item['key']}}}"
                         )
                     out.append("; ".join(pieces))
             elif child.type == "xref":
@@ -840,9 +845,14 @@ class LaTeXRenderer(TokenStreamConverter):
         for tok in stream:
             kind = tok.type.removesuffix("_open").removesuffix("_close")
             if tok.type == "poem_open":
-                lines.append(render_poem(
-                    "latex", take_poem(tok, stream), render_inline, self._esc,
-                ))
+                lines.append(
+                    render_poem(
+                        "latex",
+                        take_poem(tok, stream),
+                        render_inline,
+                        self._esc,
+                    )
+                )
                 lines.append("")
             elif kind in STATEMENT_KINDS and tok.nesting == 1:
                 ident = _target_id(tok)
@@ -1003,8 +1013,7 @@ class TypstRenderer(TokenStreamConverter):
                     prefix, suffix = item.get("prefix", ""), item.get("suffix", "")
                     sep = ", " if suffix[:1].isalnum() else ""
                     pieces.append(
-                        (self._esc(prefix) + " " if prefix else "")
-                        + link + sep + self._esc(suffix)
+                        (self._esc(prefix) + " " if prefix else "") + link + sep + self._esc(suffix)
                     )
                 out.append("(" + "; ".join(pieces) + ")")
             elif child.type == "xref":
@@ -1027,10 +1036,14 @@ class TypstRenderer(TokenStreamConverter):
         for tok in stream:
             kind = tok.type.removesuffix("_open").removesuffix("_close")
             if tok.type == "poem_open":
-                lines.append(render_poem(
-                    "typst", take_poem(tok, stream),
-                    lambda children: self._render_inline(children, env), self._esc,
-                ))
+                lines.append(
+                    render_poem(
+                        "typst",
+                        take_poem(tok, stream),
+                        lambda children: self._render_inline(children, env),
+                        self._esc,
+                    )
+                )
                 lines.append("")
             elif (kind in STATEMENT_KINDS and tok.nesting == 1) or (
                 tok.type == "container_figure_open"
@@ -1048,8 +1061,8 @@ class TypstRenderer(TokenStreamConverter):
                     numbering = '"1"' if ident else "none"
                     lines.append(
                         f'], kind: "{kind}", supplement: [{kind.capitalize()}], '
-                        f'numbering: {numbering}, '
-                        f'caption: figure.caption(position: top, [{title}])){tag}'
+                        f"numbering: {numbering}, "
+                        f"caption: figure.caption(position: top, [{title}])){tag}"
                     )
                 else:
                     caption = self._esc(str(opener.meta.get("caption", "")))

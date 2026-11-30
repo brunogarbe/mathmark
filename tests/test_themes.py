@@ -383,7 +383,7 @@ def test_bad_theme_files_name_the_file_and_the_key(tmp_path) -> None:
     cases = {
         'colour = "red"': "unknown key or section 'colour'",
         '[base]\ncolor = "x"': "[base] has no key 'color'",
-        '[base]\ncss = 3': "css must be a file name",
+        "[base]\ncss = 3": "css must be a file name",
         '[base]\nmathjax_font = "comic"': "mathjax_font",
         '[code]\nprism = "neon"': "prism 'neon'",
         'extends = "nope"': "extends unknown theme 'nope'",
@@ -484,3 +484,164 @@ def test_cli_rejects_a_missing_theme_file(tmp_path, capsys) -> None:
     with pytest.raises(SystemExit):
         main([str(doc), "--theme", "missing.toml"])
     assert "Unknown theme" in capsys.readouterr().err
+
+
+# ============================================================================
+# Page templates (themes/templates/*.html)
+# ============================================================================
+
+PAGE = (
+    '<html lang="{{lang}}"><head><title>{{ title }}</title>{{css}}{{head}}</head>'
+    '<body class="mine">{{header}}<main>{{content}}</main>{{bibliography}}{{scripts}}'
+    "<footer>{{fm.author}}</footer></body></html>\n"
+)
+
+
+def _template_theme(folder, template: str, text: str = PAGE, extra: str = ""):
+    (folder / "templates").mkdir(exist_ok=True)
+    (folder / "templates" / template).write_text(text, encoding="utf-8")
+    return _theme_file(
+        folder, "paged", f'extends = "default"\n[base]\ntemplate = "{template}"\n{extra}'
+    )
+
+
+def test_the_default_page_is_a_template_file() -> None:
+    from mathmark import themes
+
+    default = themes.THEMES["default"]
+    assert default.template == "page.html"
+    text = default.page_template()
+    assert default.find_template() == themes.bundled_template_dir() / "page.html"
+    themes.check_template(text, "page.html")
+    # every theme inherits it
+    assert {t.template for t in themes.THEMES.values()} == {"page.html"}
+
+
+def test_a_theme_template_puts_the_document_in_its_own_page(tmp_path) -> None:
+    from mathmark import themes
+
+    theme = themes.load_theme_file(_template_theme(tmp_path, "mine.html"))
+    assert theme.template == "mine.html"
+    page = render_mathmark(
+        "---\ntitle: T & U\nauthor: Ann <b>\nlang: pt\n---\n\nhello $x$\n",
+        theme=str(theme.files[-1]),
+    )
+    assert page.startswith('<html lang="pt"><head><title>T &amp; U</title>')
+    assert '<body class="mine">' in page and "<footer>Ann &lt;b&gt;</footer>" in page
+    assert "<main>" in page and "hello" in page and "window.MathJax" in page
+    assert "<!DOCTYPE" not in page and "<article>" not in page
+
+
+def test_a_template_is_found_beside_the_theme_file_and_the_cli_uses_it(tmp_path, capsys) -> None:
+    path = _template_theme(tmp_path, "mine.html")
+    doc = tmp_path / "doc.md"
+    doc.write_text("---\ntitle: Hi\n---\n\ntext\n", encoding="utf-8")
+    out = tmp_path / "out.html"
+    assert main([str(doc), "--theme", str(path), "-o", str(out)]) == 0
+    assert '<body class="mine">' in out.read_text(encoding="utf-8")
+
+
+def test_content_in_the_document_is_never_expanded_as_a_placeholder(tmp_path) -> None:
+    from mathmark import themes
+
+    theme = themes.load_theme_file(_template_theme(tmp_path, "mine.html"))
+    page = themes.fill_template(
+        theme.page_template(),
+        {k: "" for k in ("lang", "title", "css", "head", "header", "bibliography", "scripts")}
+        | {"content": "{{head}} {{fm.author}} {{nope}}"},
+        {"author": "X"},
+    )
+    assert "<main>{{head}} {{fm.author}} {{nope}}</main>" in page
+
+
+@pytest.mark.parametrize(
+    ("text", "message"),
+    [
+        (PAGE.replace("{{content}}", ""), r"needs \{\{content\}\}"),
+        ("{{content}}{{scripts}}", r"needs \{\{head\}\}"),
+        ("{{content}}{{head}}", r"needs \{\{scripts\}\}"),
+        ("{{head}}{{scripts}}", r"needs \{\{content\}\}"),
+        (PAGE + "{{colour}}", r"unknown \{\{colour\}\}"),
+        (PAGE + "{{ fm.bad key }}", r"unknown \{\{fm\.bad key\}\}"),
+        (PAGE + "{{fm.}}", r"unknown \{\{fm\.\}\}"),
+        (PAGE + "{{}}", r"unknown \{\{\}\}"),
+    ],
+)
+def test_a_template_with_a_missing_or_unknown_placeholder_is_an_error(
+    tmp_path, text, message
+) -> None:
+    from mathmark import themes
+
+    path = _template_theme(tmp_path, "bad.html", text)
+    with pytest.raises(themes.ThemeError, match=message) as info:
+        themes.load_theme_file(path)
+    assert "paged.toml: [base] template 'bad.html'" in str(info.value)
+
+
+def test_template_name_must_exist_be_plain_and_small(tmp_path) -> None:
+    from mathmark import themes
+
+    for name, message in (
+        ("../x.html", "must be a file name"),
+        ("sub/x.html", "must be a file name"),
+        (".hidden", "must be a file name"),
+        ("absent.html", "was not found"),
+    ):
+        path = _theme_file(tmp_path, "t", f'extends = "default"\n[base]\ntemplate = "{name}"\n')
+        with pytest.raises(themes.ThemeError, match=message):
+            themes.load_theme_file(path)
+    path = _template_theme(tmp_path, "big.html", PAGE + " " * themes.TEMPLATE_MAX_CHARS)
+    with pytest.raises(themes.ThemeError, match="is over"):
+        themes.load_theme_file(path)
+    (tmp_path / "templates" / "bin.html").write_bytes(b"\xff\xfe{{content}}")
+    path = _theme_file(tmp_path, "u", 'extends = "default"\n[base]\ntemplate = "bin.html"\n')
+    with pytest.raises(themes.ThemeError, match="not UTF-8"):
+        themes.load_theme_file(path)
+    path = _theme_file(tmp_path, "v", 'extends = "default"\n[base]\ntemplate = 3\n')
+    with pytest.raises(themes.ThemeError, match="template must be a non-empty string"):
+        themes.load_theme_file(path)
+
+
+def test_a_child_theme_inherits_the_template_and_the_default_must_set_one(tmp_path) -> None:
+    from mathmark import themes
+
+    _template_theme(tmp_path, "mine.html")
+    child = _theme_file(tmp_path, "child", 'extends = "paged"\n[base]\nmathjax_font = "stix2"\n')
+    assert themes.load_theme_file(child).template == "mine.html"
+    plain = _theme_file(tmp_path, "default", "[base]\ncss = []\n")
+    with pytest.raises(themes.ThemeError, match="default theme must set"):
+        themes.load_theme_file(plain)
+    assert themes.register_theme("plain-reg", extends="tufte").template == "page.html"
+    themes.THEMES.pop("plain-reg", None)
+
+
+def test_export_theme_copies_the_template_and_it_can_be_edited(tmp_path, capsys) -> None:
+    style = tmp_path / "style"
+    assert main(["--theme", "tufte", "--export-theme", str(style)]) == 0
+    capsys.readouterr()
+    template = style / "templates" / "page.html"
+    assert template.is_file()
+    template.write_text(
+        template.read_text(encoding="utf-8").replace("<article>", '<article id="edited">'),
+        encoding="utf-8",
+    )
+    doc = tmp_path / "doc.md"
+    doc.write_text("hi\n", encoding="utf-8")
+    out = tmp_path / "out.html"
+    assert main([str(doc), "--theme", str(style / "tufte.toml"), "-o", str(out)]) == 0
+    assert '<article id="edited">' in out.read_text(encoding="utf-8")
+    # the bundled page is unchanged
+    assert 'id="edited"' not in render_mathmark("hi\n")
+
+
+def test_a_fragment_ignores_the_template(tmp_path) -> None:
+    path = _template_theme(tmp_path, "mine.html")
+    out = render_mathmark("hi\n", standalone=False, theme=str(path))
+    assert "<html" not in out and "hi" in out
+
+
+def test_the_page_template_is_part_of_the_wheel_layout() -> None:
+    from pathlib import Path
+
+    text = (Path(__file__).resolve().parents[1] / "pyproject.toml").read_text(encoding="utf-8")
+    assert '"themes" = "mathmark/themes_data"' in text  # the whole folder, templates/ included

@@ -11,6 +11,8 @@ themes/
   css/
     default.css  tufte.css ...                    the page sheets
     code.css  visual.css  chess.css ...           the layout of the extensions
+  templates/
+    page.html                                     the HTML page around the document
 ```
 
 ## A theme file
@@ -25,6 +27,7 @@ description = "clean responsive screen/print style with automatic dark mode (def
 css = "default.css"
 mathjax_font = "default"    # MathJax's own font; or newcm, asana, bonum, dejavu, fira, modern,
                             # pagella, schola, stix2, termes, tex
+template = "page.html"      # the HTML page around the document (themes/templates/page.html)
 
 [code]
 css = "code.css"            # the bar with the language and the Copy / Download buttons
@@ -54,6 +57,7 @@ css = "poetry.css"
 | `extends` | Start from another theme (by name, or a `.toml` file next to this one). Optional. |
 | `[base] css` | The sheets of the page itself: a file name or a list, loaded in that order. |
 | `[base] mathjax_font` | The MathJax 4 font for equations (`default` is MathJax's own). The front-matter key `mathjax_font` still overrides it for one document. |
+| `[base] template` | The HTML page the document is put into: a file name of `templates/` (default `page.html`). See [Page template](#page-template). |
 | `[code] css`, `[code] prism`, `[code] line_numbers` | Layout of the code block bar; the Prism colour scheme (front matter `highlight_theme:` and `--highlight-theme` override it); `true` numbers the lines of every code block (a block's `numbers=` and the front-matter key `code_line_numbers` override it). |
 | `[visual]`, `[fretboard]`, `[engdiag]`, `[poetry]`: `css` | The layout sheet of that extension. |
 | `[chess] css`, `board`, `size`, `coordinates`, `movelist`, `layout`, `moves_width`, `viewer`, `piece_style`, `notation`, `notation_layout`, `figurine`, `show_result`, `autoplay` | Layout of chess boards and their defaults: colours, size, labels, whether the moves go under (`bottom`) or beside (`side`) the board, and the options of the interactive viewer. A property in a chess block overrides each one. All of them are in [chess](plugins/chess.md#presentation-options-of-the-theme). |
@@ -234,6 +238,72 @@ article mjx-container[jax="CHTML"] { font-size: 125% !important; }   /* 100% = s
 
 See [math](plugins/math.md#math-size).
 
+## Page template
+
+The HTML around the document (`<head>`, the title block, the `<article>`, the scripts) is not written in
+code: it is a template, `themes/templates/page.html`, that every theme uses unless its `[base] template`
+names another file. A theme can therefore change the markup of the page, not only its stylesheet: add a
+site header or footer, change the wrapper element, put the title block in a sidebar, add `<meta>` tags.
+
+```html
+<!DOCTYPE html>
+<html lang="{{lang}}">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{{title}}</title>
+{{css}}
+{{head}}
+</head>
+<body>
+<article>
+{{header}}
+{{content}}
+{{bibliography}}
+</article>
+{{scripts}}</body>
+</html>
+```
+
+Placeholders are written `{{name}}` (spaces inside the braces are allowed). Nothing else is interpreted: no
+conditions, loops or includes.
+
+| Placeholder | Replaced with |
+| --- | --- |
+| `{{lang}}`, `{{title}}` | The front-matter `lang` (default `en`) and the title as plain text, both escaped. |
+| `{{css}}` | The stylesheets: those of the theme and of the extensions the page uses, then front-matter `css` and `--css`, as `<style>` or `<link>` tags. |
+| `{{head}}` | The resource tags and MathJax (configuration and script). **Required.** |
+| `{{header}}` | The title block with subtitle, authors and abstract; empty when the document has no `title`. |
+| `{{content}}` | The document. **Required.** |
+| `{{bibliography}}` | The bibliography, when the document cites sources. |
+| `{{scripts}}` | The scripts that run after the page: the code bar, the interactive chess viewer and so on. **Required.** |
+| `{{fm.key}}` | Any text or number of the front matter, escaped; empty when the document does not have it. `{{fm.author}}` for `author: Ann`. |
+
+A template that lacks `{{content}}`, `{{head}}` or `{{scripts}}` is refused, because the page would lose the
+document, its equations or its viewers; so is a placeholder with an unknown name (a mistyped one would
+otherwise show up in the page). The check runs when the theme is loaded and names the file and key:
+
+```text
+my.toml: [base] template 'site.html' needs {{head}} (the page does not work without it)
+my.toml: [base] template 'site.html' uses unknown {{colour}} (use {{lang}}, {{title}}, ...)
+```
+
+Text that a document contains is never searched for placeholders, so a page that talks about `{{content}}`
+shows it as written. There is no way to write a literal `{{` in a template.
+
+To write your own, export a theme and edit the copy:
+
+```powershell
+uv run mathmark --theme tufte --export-theme mystyle     # also copies mystyle/templates/page.html
+uv run mathmark doc.md --theme mystyle/tufte.toml -o out.html
+```
+
+or add a file to a theme folder and name it, `[base] template = "site.html"` (looked up in `templates/` beside
+the theme file, then among the bundled ones; a plain file name, no folders). With `extends`, a theme inherits
+its parent's template unless it sets one. Like a theme file, a template can only be chosen by the caller (CLI
+or Python), never by a document's front matter. Fragments (`--fragment`, `standalone=False`) have no page
+around them and ignore it.
+
 ## Create a new theme
 
 ### Only a stylesheet
@@ -266,7 +336,8 @@ uv run mathmark doc.md --theme mytheme/mytheme.toml -o out.html
 ```
 
 A sheet is looked up in `mytheme/css/`, then `mytheme/`, then among the bundled sheets, so you can also name
-`tufte.css` or `chess.css` to reuse a bundled one. To restyle an extension, add a sheet to its section
+`tufte.css` or `chess.css` to reuse a bundled one. For a page of your own, add `template = "site.html"` to
+`[base]` and put the file in `mytheme/templates/` (see [Page template](#page-template)). To restyle an extension, add a sheet to its section
 (`[chess] css = "my-chess.css"`; it loads after the bundled `chess.css`).
 
 ### As a named theme from Python
