@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from .formats import (
     DEFAULT_THEME,
-    THEME_DESCRIPTIONS,
     THEMES,
     LaTeXRenderer,
     MarkdownRenderer,
@@ -20,7 +19,6 @@ from .formats import (
 
 __all__ = [
     "DEFAULT_THEME",
-    "THEME_DESCRIPTIONS",
     "THEMES",
     "LaTeXRenderer",
     "MarkdownRenderer",

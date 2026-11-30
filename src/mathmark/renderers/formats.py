@@ -25,113 +25,21 @@ from mathmark.plugins.sections import slugify
 from mathmark.plugins.visual import latex_packages, render_other
 from mathmark.plugins.visual.index import _figure_tex
 from mathmark.resources import page_tags
+from mathmark.themes import (  # noqa: F401  (several are re-exported by `mathmark.renderers`)
+    DEFAULT_THEME,
+    EXTENSIONS,
+    MATHJAX_DEFAULT_FONT,
+    MATHJAX_FONTS,
+    THEMES,
+    Theme,
+    bundled_css_dir,
+    export_page_css,
+    list_themes,
+    register_theme,
+    resolve_theme,
+    used_extensions,
+)
 
-_CSS_DIR = Path(__file__).resolve().parent / "css"
-
-#: Available HTML themes mapped to their bundled stylesheet files (first one is the base sheet).
-THEMES: dict[str, tuple[str, ...]] = {
-    "pubcss": ("pub.css", "screen.css"),
-    "default": ("default.css",),
-    "demo": ("demo.css",),
-    "none": (),
-}
-DEFAULT_THEME = "default"
-
-#: One-line descriptions shown by ``mathmark --list-themes``.
-THEME_DESCRIPTIONS: dict[str, str] = {
-    "pubcss": "print-oriented ACM-style article",
-    "default": "clean responsive screen/print style with automatic dark mode (default)",
-    "demo": "screen 'paper card' with red accents",
-    "none": "no bundled stylesheet; combine with css=[...] for your own look",
-}
-
-
-def list_themes() -> dict[str, str]:
-    """Return the available theme names mapped to a short description."""
-    return {name: THEME_DESCRIPTIONS.get(name, "custom theme") for name in sorted(THEMES)}
-
-
-def register_theme(name: str, *stylesheets: str | Path, description: str = "") -> None:
-    """Register a theme made of one or more stylesheet *files*.
-
-    The files are embedded (or linked with ``inline_css=False``) in the given order. Relative
-    paths resolve against the document's ``base_dir``. Registering an existing name replaces it.
-    """
-    if not name or not name.replace("-", "").replace("_", "").isalnum():
-        raise ValueError(f"Invalid theme name {name!r}; use letters, digits, '-' and '_'")
-    THEMES[name] = tuple(str(s) for s in stylesheets)
-    if description:
-        THEME_DESCRIPTIONS[name] = description
-
-
-MATHJAX_DEFAULT_FONT = "mathjax-newcm"  # MathJax's own font (New Computer Modern)
-
-#: MathJax 4 font matching each bundled theme's body text.
-MATHJAX_THEME_FONTS: dict[str, str] = {
-    "default": MATHJAX_DEFAULT_FONT,  # MathJax's default font; was "mathjax-fira"
-    "pubcss": "mathjax-termes",  # Times-like serif
-    "demo": "mathjax-pagella",  # Palatino/Georgia-like serif
-}
-
-#: The MathJax 4 fonts (https://docs.mathjax.org/en/v4.1/output/fonts.html) and their sources.
-#: Each one has a bundled ``css/mathjax-<name>.css`` that sets the page text in the matching
-#: family, and a theme ``mathjax-<name>`` (``default.css`` plus that file) that also selects the
-#: MathJax font.
-MATHJAX_FONTS: dict[str, str] = {
-    "newcm": "New Computer Modern (MathJax default)",
-    "asana": "Asana-Math (Palatino-like)",
-    "bonum": "Gyre Bonum (Bookman)",
-    "dejavu": "Gyre DejaVu (DejaVu Sans)",
-    "fira": "Fira and Fira-Math (sans-serif)",
-    "modern": "Latin Modern",
-    "pagella": "Gyre Pagella (Palatino)",
-    "schola": "Gyre Schola (Century Schoolbook)",
-    "stix2": "STIX2 (Times-like)",
-    "termes": "Gyre Termes (Times)",
-    "tex": "the original MathJax TeX font (Computer Modern)",
-}
-for _name, _source in MATHJAX_FONTS.items():
-    THEMES[f"mathjax-{_name}"] = ("default.css", f"mathjax-{_name}.css")
-    THEME_DESCRIPTIONS[f"mathjax-{_name}"] = f"default style, text and math both in {_source}"
-    MATHJAX_THEME_FONTS[f"mathjax-{_name}"] = f"mathjax-{_name}"
-
-#: Style themes layered on ``default.css`` (name -> extra sheets, description, MathJax font).
-_STYLE_THEMES: dict[str, tuple[tuple[str, ...], str, str]] = {
-    "functionplot": (
-        ("functionplot.css",),
-        "graph-paper look inspired by function-plot, styled plots",
-        "mathjax-fira",
-    ),
-    "tufte": (
-        ("tufte.css",),
-        "after Tufte CSS: cream paper, 55% text column, italic headings",
-        "mathjax-pagella",
-    ),
-    "stix": (
-        ("mathjax-stix2.css", "stix.css"),
-        "STIX Two Text body, Palatino-style headings, STIX2 math",
-        "mathjax-stix2",
-    ),
-    "latex": (
-        ("latex.css",),
-        "LaTeX article look after LaTeX.css: Latin Modern, booktabs tables",
-        "mathjax-modern",
-    ),
-    "longform": (
-        ("longform.css",),
-        "long-form reading: 68ch measure, 1.7 leading, drop cap, progress bar",
-        "mathjax-pagella",
-    ),
-    "medium": (
-        ("medium.css",),
-        "Medium-style page: 680px column, serif body, bold sans titles",
-        "mathjax-termes",
-    ),
-}
-for _name, (_sheets, _text, _font) in _STYLE_THEMES.items():
-    THEMES[_name] = ("default.css", *_sheets)
-    THEME_DESCRIPTIONS[_name] = _text
-    MATHJAX_THEME_FONTS[_name] = _font
 _MATHJAX_BASE = "https://cdn.jsdelivr.net/npm/mathjax@4/"
 _SAFE_FONT = re.compile(r"^[A-Za-z0-9_.:/@-]+$")
 
@@ -154,13 +62,14 @@ _LINK_GUARD = r"""  <script>
 """
 
 
-def _mathjax_setup(fm: Mapping[str, Any], theme_name: str) -> tuple[str, str]:
+def _mathjax_setup(fm: Mapping[str, Any], theme: Theme) -> tuple[str, str]:
     """Return the MathJax script URL (HTML-escaped) and the ``window.MathJax`` configuration.
 
     MathJax 4 draws math with one of its bundled fonts, chosen to match the theme's text
-    (`MATHJAX_THEME_FONTS`); text inside math (``\\text{...}``) inherits the page font. The front
-    matter may set ``mathjax_font`` (a MathJax font name such as ``mathjax-stix2``, the short form
-    ``stix2``, a font URL, or ``default`` for MathJax's own font) and ``mathjax_url``.
+    (``mathjax_font`` in the theme file); text inside math (``\\text{...}``) inherits the page
+    font. The front matter may set ``mathjax_font`` (a MathJax font name such as
+    ``mathjax-stix2``, the short form ``stix2``, a font URL, or ``default`` for MathJax's own
+    font) and ``mathjax_url``.
     """
     custom_url = fm.get("mathjax_url")
     requested = str(fm.get("mathjax_font") or "").strip()
@@ -180,7 +89,7 @@ def _mathjax_setup(fm: Mapping[str, Any], theme_name: str) -> tuple[str, str]:
     elif custom_url:
         font = ""  # a custom MathJax build decides its own font
     else:
-        font = MATHJAX_THEME_FONTS.get(theme_name, MATHJAX_DEFAULT_FONT)
+        font = theme.mathjax_font
 
     output: dict[str, Any] = {"mtextInheritFont": True, "merrorInheritFont": True}
     if font:
@@ -219,42 +128,35 @@ def _front_matter_plain(env: Mapping[str, Any], key: str, default: str = "") -> 
 
 
 def export_theme_css(
-    theme: str | None, dest_dir: str | Path, front_matter: Mapping[str, Any] | None = None
+    theme: str | Path | None,
+    dest_dir: str | Path,
+    front_matter: Mapping[str, Any] | None = None,
+    env: Mapping[str, Any] | None = None,
 ) -> list[Path]:
-    """Copy the bundled stylesheets of *theme* into *dest_dir* (created if needed).
+    """Copy the stylesheets a page of *theme* links to into *dest_dir* (created if needed).
 
-    This is the file the HTML links to with ``inline_css=False`` (``css/<file>``). The theme is
-    resolved like `render_html_document` does (argument, then front-matter ``theme``, then the
-    default); a front-matter ``pubcss_path`` replaces the base sheet, which is then not copied.
+    These are the files the HTML points at with ``inline_css=False`` (``css/<file>``). The theme
+    is resolved like `render_html_document` does (argument, then front-matter ``theme``, then the
+    default). With the render's *env* only the sheets of the extensions the page uses are copied;
+    a front-matter ``pubcss_path`` replaces the first sheet of the page, which is then not copied.
     Returns the written paths.
     """
     fm = front_matter or {}
-    name = str(theme or fm.get("theme") or DEFAULT_THEME)
-    if name not in THEMES:
-        raise ValueError(f"Unknown theme {name!r}; choose from {', '.join(sorted(THEMES))}")
-    dest = Path(dest_dir)
-    dest.mkdir(parents=True, exist_ok=True)
-    written: list[Path] = []
-    for index, sheet_name in enumerate(THEMES[name]):
-        if sheet_name not in _BUNDLED_CSS or (index == 0 and fm.get("pubcss_path")):
-            continue
-        target = dest / sheet_name
-        target.write_text((_CSS_DIR / sheet_name).read_text(encoding="utf-8"), encoding="utf-8")
-        written.append(target)
-    return written
+    base_dir = (env or {}).get("base_dir")
+    chosen = resolve_theme(theme or fm.get("theme"), base_dir, allow_file=bool(theme))
+    used = None if env is None else used_extensions(env)
+    return export_page_css(
+        chosen,
+        dest_dir,
+        EXTENSIONS if used is None else used,
+        base_dir=base_dir,
+        skip_first=bool(fm.get("pubcss_path")),
+    )
 
 
-def _read_css(name: str, base: Path | None = None) -> str:
-    """Read a bundled (or, with *base*, user-supplied) stylesheet, neutralising `</style`."""
-    path = _CSS_DIR / name
-    if name not in _BUNDLED_CSS:
-        path = Path(name)
-        if not path.is_absolute() and base is not None:
-            path = base / path
+def _read_css(path: Path) -> str:
+    """Read a stylesheet, neutralising `</style`."""
     return path.read_text(encoding="utf-8").replace("</", "<\\/")
-
-
-_BUNDLED_CSS = frozenset(p.name for p in _CSS_DIR.glob("*.css"))
 
 
 _JS_DIR = Path(__file__).resolve().parent / "js"
@@ -296,9 +198,21 @@ def export_viewer_js(dest_dir: str | Path) -> list[Path]:
     return written
 
 
-def _style_tag(name: str, base: Path | None = None) -> str:
-    """Return an inline `<style>` element holding the stylesheet *name*."""
-    return "  <style>\n" + _read_css(name, base) + "\n  </style>"
+def _style_tag(path: Path) -> str:
+    """Return an inline `<style>` element holding the stylesheet *path*."""
+    return "  <style>\n" + _read_css(path) + "\n  </style>"
+
+
+def _user_sheet(name: str, base: Path | None) -> Path:
+    """The file of a ``css`` argument: next to the document, else a bundled sheet of that name."""
+    path = Path(name)
+    if not path.is_absolute() and base is not None:
+        path = base / path
+    if not path.is_file() and not Path(name).is_absolute():
+        bundled = bundled_css_dir() / name
+        if bundled.is_file():
+            return bundled
+    return path
 
 
 def _as_list(value: Any) -> list[str]:
@@ -323,15 +237,16 @@ def render_html_document(
 ) -> str:
     """Wrap rendered HTML body with optional front-matter header, bibliography, and a CSS theme.
 
-    *theme* selects a stylesheet set from `THEMES` (`"default"`, the default, `"pubcss"`,
-    `"demo"`, `"none"`
-    or one added with `register_theme`); when omitted the front-matter key `theme` is used.
+    *theme* names a theme of the ``themes/`` folder (`"default"`, the default, `"pubcss"`, ...) or
+    one added with `register_theme`, or is the path of a theme ``.toml`` file; when omitted the
+    front-matter key `theme` is used (a name only: a document cannot point at files). The page
+    gets the sheets the theme lists for the page itself and for each extension the page uses.
     *css* adds extra stylesheet files after the theme (relative paths resolve against
     ``env["base_dir"]``); they are read from disk, so only pass trusted paths. By default all
     stylesheets are embedded in `<style>` blocks so the document is self-contained; with
-    ``inline_css=False`` they are linked instead (bundled ones as `css/<file>`). The front
+    ``inline_css=False`` they are linked instead (as `css/<file>`). The front
     matter may set `css:` (a URL/path or list, always *linked*, never read) and `pubcss_path`
-    (replaces the theme's base stylesheet, linked).
+    (replaces the first sheet of the page, linked).
     """
     fm: dict[str, Any] = env.get("front_matter", {})
     bib: dict[str, BibEntry] = env.get("bibliography", {})
@@ -350,37 +265,36 @@ def render_html_document(
     subtitle = fm.get("subtitle")
     subtitle_html = fm_html.get("subtitle") or (html.escape(str(subtitle)) if subtitle else "")
     lang = html.escape(str(fm.get("lang", "en")), quote=True)
-    theme_name = str(theme or fm.get("theme") or DEFAULT_THEME)
-    if theme_name not in THEMES:
-        raise ValueError(f"Unknown theme {theme_name!r}; choose from {', '.join(sorted(THEMES))}")
-    custom_base = fm.get("pubcss_path")
     base_dir = env.get("base_dir")
     base = Path(base_dir) if base_dir else None
+    chosen = resolve_theme(theme or fm.get("theme"), base, allow_file=bool(theme))
+    custom_base = fm.get("pubcss_path")
 
     def link(href: str) -> str:
         return f'  <link rel="stylesheet" href="{html.escape(href, quote=True)}" />'
 
-    def sheet(name: str) -> str:
+    def sheet(path: Path) -> str:
+        return _style_tag(path) if inline_css else link(f"css/{path.name}")
+
+    def user_sheet(name: str) -> str:
+        path = _user_sheet(name, base)
         if inline_css:
-            return _style_tag(name, base)
-        return link(f"css/{name}" if name in _BUNDLED_CSS else name)
+            return _style_tag(path)
+        return link(f"css/{path.name}" if path.parent == bundled_css_dir() else name)
 
     css_tags: list[str] = []
-    for index, name in enumerate(THEMES[theme_name]):
-        if index == 0 and custom_base:
+    for index, name in enumerate(chosen.sheets(used_extensions(env))):
+        if index == 0 and custom_base and chosen.css:
             css_tags.append(link(str(custom_base)))
         else:
-            css_tags.append(sheet(name))
+            css_tags.append(sheet(chosen.find(name, base)))
     # Front-matter stylesheets come from the document, so they are only ever linked.
     for href in _as_list(fm.get("css")):
         if not href.strip().lower().startswith(("javascript:", "data:", "vbscript:")):
             css_tags.append(link(href))
-    css_tags.extend(sheet(name) for name in _as_list(css))
-    if env.get("has_poetry") and theme_name != "none":
-        # Embed the small layout sheet in linked exports, as with visual layout styles.
-        css_tags.append(_style_tag("poetry.css"))
+    css_tags.extend(user_sheet(name) for name in _as_list(css))
     css_block = "\n".join(css_tags)
-    mathjax_url, mathjax_config = _mathjax_setup(fm, theme_name)
+    mathjax_url, mathjax_config = _mathjax_setup(fm, chosen)
     link_guard = "" if env.get("math_trusted") else _LINK_GUARD
     resources_head, resources_tail = page_tags(env, inline_css)
 

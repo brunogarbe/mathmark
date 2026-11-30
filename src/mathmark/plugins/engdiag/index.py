@@ -203,6 +203,7 @@ def engdiag_plugin(
         self: Any, tokens: Sequence[Token], idx: int, options: Any, env: MutableMapping[str, Any]
     ) -> str:
         tok = tokens[idx]
+        settings.use_extension(env, "engdiag")
         if "engdiag_error" in tok.meta:
             dialect = tok.info.strip().split()[0] if tok.info.strip() else "eng"
             message = html.escape(f"{dialect} error: {_error_text(tok)}")

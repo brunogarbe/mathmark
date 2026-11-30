@@ -1,0 +1,7 @@
+title = "longform"
+description = "long-form reading: 68ch measure, 1.7 leading, drop cap, progress bar"
+extends = "default"
+
+[base]
+css = "longform.css"
+mathjax_font = "pagella"

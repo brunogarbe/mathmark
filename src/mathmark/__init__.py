@@ -125,7 +125,9 @@ def render_mathmark(
 ) -> str:
     """Parse and render *source* into `html`, `latex`, `typst`, `markdown`, or `plain`.
 
-    *theme* and *css* only affect HTML output; see `render_html_document`.
+    *theme* (a theme name, or the path of a theme ``.toml`` file) and *css* only affect HTML
+    output, except that the theme also sets the default chess board colours; see
+    `render_html_document` and ``docs/themes.md``.
 
     *highlighter* (``"prism"`` or ``"none"``), *highlight_theme* and *engines* (for example
     ``{"plot": "plotly"}``) override the front-matter keys of the same names; *render_external*
@@ -138,6 +140,7 @@ def render_mathmark(
     if base_dir is not None:
         env.setdefault("base_dir", Path(base_dir).resolve())
     env["mm_settings"] = {
+        "theme": str(theme) if theme else None,
         "highlighter": highlighter,
         "highlight_theme": highlight_theme,
         "engines": dict(engines or {}),

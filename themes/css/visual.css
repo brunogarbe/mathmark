@@ -1,47 +1,13 @@
-/* MathMark: code blocks (Copy/Download bar) and visual figures (plots, diagrams, 3D models, maps).
-   Uses the --mm-* variables of the default theme and falls back to neutral values elsewhere.
-   Colours: --mm-code-bar-color (code label), --mm-caption-color (captions), --mm-note-color (3D
-   model notes); each falls back to --mm-muted, then to a fixed grey, so it works without a theme.
+/* MathMark extension "visual": plots, diagrams, 3D models, maps, video and audio, music scores.
+   Part of it is functional (the live/fallback switching the scripts rely on), so every theme
+   loads it. Uses the --mm-* variables of the default theme and falls back to neutral values
+   elsewhere. Colours: --mm-caption-color (captions), --mm-note-color (3D model notes); each falls
+   back to --mm-muted, then to a fixed grey, so it works without a theme.
 
-   CONTENTS: code blocks - visual figures (host, fallback, starting/live states) - 3D models -
-             errors - maps - print */
+   CONTENTS: media and scores - visual figures (host, fallback, starting/live states) - 3D models -
+             errors - maps - videos - print */
 
-/* -- code blocks: a bar with the language, title and Copy/Download buttons ----------------- */
-.mm-code-block {
-  margin: 1.1rem 0;
-  border: 1px solid var(--mm-border, #d8dee4);
-  border-radius: 8px;
-  overflow: hidden;
-  background: var(--mm-code-bg, #f3f4f6);
-}
-.mm-code-bar {
-  display: flex;
-  align-items: center;
-  gap: .6rem;
-  padding: .3rem .7rem;
-  font: 600 .78rem/1.4 var(--mm-font, system-ui, sans-serif);
-  color: var(--mm-code-bar-color, var(--mm-muted, #59636e));
-  border-bottom: 1px solid var(--mm-border, #d8dee4);
-}
-.mm-code-title { color: var(--mm-text, inherit); }
-.mm-code-lang { margin-right: auto; text-transform: uppercase; letter-spacing: .04em; }
-.mm-code-actions { display: inline-flex; gap: .35rem; }
-.mm-code-actions[hidden] { display: none; }
-.mm-code-btn {
-  font: 600 .75rem/1.2 var(--mm-font, system-ui, sans-serif);
-  padding: .22rem .6rem;
-  border: 1px solid var(--mm-border, #d8dee4);
-  border-radius: 5px;
-  background: var(--mm-bg, #fff);
-  color: var(--mm-text, #1f2328);
-  cursor: pointer;
-}
-.mm-code-btn:hover, .mm-code-btn:focus-visible { border-color: var(--mm-accent, #1f6feb); outline: none; }
-.mm-code-btn.mm-code-done { color: var(--mm-accent, #1f6feb); border-color: var(--mm-accent, #1f6feb); }
-.mm-code-block pre { margin: 0 !important; border-radius: 0 !important; border: 0; max-width: 100%; }
-.mm-code-block pre > code { white-space: pre; }
-
-/* -- visual figures -------------------------------------------------------------------------- */
+/* -- audio, video and music scores ----------------------------------------------------------- */
 figure.mm-media audio, figure.mm-media video { display: block; width: 100%; max-width: 100%; }
 figure.mm-media video-player, figure.mm-media audio-player { display: block; width: 100%; }
 figure.mm-media video-skin { display: block; width: 100%; aspect-ratio: 16 / 9; }
@@ -126,7 +92,6 @@ figure.mm-video-embedded > .mm-fallback { display: none; }
 @media print {
   figure.mm-video-embedded > .mm-fallback { display: block; }
   figure.mm-video .mm-video-frame, .mm-video-link { display: none; }
-  .mm-code-actions { display: none !important; }
   figure.mm-visual.mm-live > .mm-host { display: none; }
   figure.mm-visual.mm-live > .mm-fallback { display: block; }
   .mm-map-embed { display: none; }

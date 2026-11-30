@@ -30,6 +30,7 @@ from markdown_it import MarkdownIt
 from markdown_it.rules_core import StateCore
 from markdown_it.token import Token
 
+from ... import settings, themes
 from .board import BOARD_THEMES, DEFAULT_THEME, render_ascii, render_svg
 from .engine import (
     EMPTY_FEN,
@@ -381,11 +382,22 @@ def _parse_info(info: str, names: Sequence[str]) -> tuple[str, dict[str, str], s
     return parts[0], options, attr_block
 
 
+def _theme_board(env: MutableMapping[str, Any]) -> str:
+    """The board colours the document's theme asks for (``board`` in its ``[chess]`` section)."""
+    board = themes.active(env).chess_board
+    if board in BOARD_THEMES:
+        return board
+    options = ", ".join(BOARD_THEMES)
+    message = f"unknown board {board!r} in the theme; choose from {options}"
+    settings.warn(env, "chess-board", message)
+    return DEFAULT_THEME
+
+
 def chess_plugin(
     md: MarkdownIt,
     *,
     names: Sequence[str] = ("chess", "pgn"),
-    board_theme: str = DEFAULT_THEME,
+    board_theme: str | None = None,
     size: int = 280,
     coordinates: bool = True,
     move_list_default: bool = True,
@@ -400,7 +412,8 @@ def chess_plugin(
     names:
         Fence languages to recognise; ``pgn`` is treated as a game, anything else as a position.
     board_theme:
-        Default board colours: ``brown``, ``blue``, ``green``, ``purple`` or ``ic``.
+        Default board colours: ``brown``, ``blue``, ``green``, ``purple`` or ``ic``. When left out
+        the document's theme decides (``board`` in the ``[chess]`` section of its theme file).
     size:
         Default board size in pixels (clamped to 150-600).
     coordinates:
@@ -415,13 +428,14 @@ def chess_plugin(
         Attach the game as PGN (``data-pgn``) so the HTML page can show the interactive
         pgn-viewer instead of the static board; ``viewer: false`` turns it off per block.
     """
-    if board_theme not in BOARD_THEMES:
+    if board_theme is not None and board_theme not in BOARD_THEMES:
         raise ValueError(
             f"Unknown board theme {board_theme!r}; choose from {', '.join(BOARD_THEMES)}"
         )
     fence_names = tuple(names)
 
     def _promote(state: StateCore) -> None:
+        default_board = board_theme or _theme_board(state.env)
         for token in state.tokens:
             if token.type != "fence":
                 continue
@@ -445,7 +459,7 @@ def chess_plugin(
                     token.content,
                     "pgn" if name == "pgn" else "chess",
                     options=options,
-                    theme=board_theme,
+                    theme=default_board,
                     size=size,
                     coordinates=coordinates,
                     show_moves=move_list_default,
@@ -477,6 +491,7 @@ def chess_plugin(
         env: MutableMapping[str, Any],
     ) -> str:
         tok = tokens[idx]
+        settings.use_extension(env, "chess")
         if "chess_error" in tok.meta:
             return f'<pre class="chess-error">{html.escape(str(tok.meta["chess_error"]))}</pre>\n'
         diagram: ChessDiagram = tok.meta["chess"]

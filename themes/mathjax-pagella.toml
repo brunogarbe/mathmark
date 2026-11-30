@@ -1,0 +1,7 @@
+title = "mathjax-pagella"
+description = "default style, text and math both in Gyre Pagella (Palatino)"
+extends = "default"
+
+[base]
+css = "mathjax-pagella.css"      # sets the page text in the family of the math font
+mathjax_font = "pagella"

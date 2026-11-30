@@ -1,0 +1,42 @@
+/* MathMark extension "code": the bar of a fenced code block (language, title, Copy and Download).
+   The colours of the code itself come from the Prism colour scheme (`prism` in the theme file).
+   Uses the --mm-* variables of the default theme and falls back to neutral values elsewhere.
+   --mm-code-bar-color colours the label; it falls back to --mm-muted, then to a fixed grey. */
+
+.mm-code-block {
+  margin: 1.1rem 0;
+  border: 1px solid var(--mm-border, #d8dee4);
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--mm-code-bg, #f3f4f6);
+}
+.mm-code-bar {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  padding: .3rem .7rem;
+  font: 600 .78rem/1.4 var(--mm-font, system-ui, sans-serif);
+  color: var(--mm-code-bar-color, var(--mm-muted, #59636e));
+  border-bottom: 1px solid var(--mm-border, #d8dee4);
+}
+.mm-code-title { color: var(--mm-text, inherit); }
+.mm-code-lang { margin-right: auto; text-transform: uppercase; letter-spacing: .04em; }
+.mm-code-actions { display: inline-flex; gap: .35rem; }
+.mm-code-actions[hidden] { display: none; }
+.mm-code-btn {
+  font: 600 .75rem/1.2 var(--mm-font, system-ui, sans-serif);
+  padding: .22rem .6rem;
+  border: 1px solid var(--mm-border, #d8dee4);
+  border-radius: 5px;
+  background: var(--mm-bg, #fff);
+  color: var(--mm-text, #1f2328);
+  cursor: pointer;
+}
+.mm-code-btn:hover, .mm-code-btn:focus-visible { border-color: var(--mm-accent, #1f6feb); outline: none; }
+.mm-code-btn.mm-code-done { color: var(--mm-accent, #1f6feb); border-color: var(--mm-accent, #1f6feb); }
+.mm-code-block pre { margin: 0 !important; border-radius: 0 !important; border: 0; max-width: 100%; }
+.mm-code-block pre > code { white-space: pre; }
+
+@media print {
+  .mm-code-actions { display: none !important; }
+}

@@ -1,0 +1,7 @@
+title = "tufte"
+description = "after Tufte CSS: cream paper, 55% text column, italic headings"
+extends = "default"         # tufte.css is added after default.css
+
+[base]
+css = "tufte.css"
+mathjax_font = "pagella"

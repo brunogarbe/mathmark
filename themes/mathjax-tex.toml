@@ -1,0 +1,7 @@
+title = "mathjax-tex"
+description = "default style, text and math both in the original MathJax TeX font (Computer Modern)"
+extends = "default"
+
+[base]
+css = "mathjax-tex.css"      # sets the page text in the family of the math font
+mathjax_font = "tex"

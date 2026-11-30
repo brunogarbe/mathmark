@@ -13,7 +13,8 @@ from __future__ import annotations
 from collections.abc import MutableMapping
 from typing import Any
 
-from .resources import DEFAULT_PRISM_THEME, HIGHLIGHTERS, PRISM_THEMES
+from . import themes
+from .resources import HIGHLIGHTERS, PRISM_THEMES
 
 ENGINE_KINDS = ("plot", "code", "model", "map", "video", "audio", "tab")
 DEFAULT_HIGHLIGHTER = "prism"
@@ -63,10 +64,17 @@ def highlighter(
     return DEFAULT_HIGHLIGHTER
 
 
+def use_extension(env: MutableMapping[str, Any], name: str) -> None:
+    """Record that the page uses extension *name*, so the theme's layout sheet for it is loaded."""
+    themes.use_extension(env, name)
+
+
 def highlight_theme(env: MutableMapping[str, Any]) -> str:
+    """The Prism colours: the call or front matter's ``highlight_theme``, else the theme's."""
+    from_theme = themes.active(env).prism
     value = _given(env, "highlight_theme")
     if value in (None, ""):
-        return DEFAULT_PRISM_THEME
+        return from_theme
     name = str(value).strip().lower().removeprefix("prism-")
     if name in PRISM_THEMES:
         return name
@@ -75,7 +83,7 @@ def highlight_theme(env: MutableMapping[str, Any]) -> str:
         "highlight-theme",
         f"unknown highlight_theme {value!r}; choose from {', '.join(PRISM_THEMES)}",
     )
-    return DEFAULT_PRISM_THEME
+    return from_theme
 
 
 def engine(env: MutableMapping[str, Any], kind: str, block: str | None = None) -> str:

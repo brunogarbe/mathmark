@@ -1,0 +1,7 @@
+title = "mathjax-fira"
+description = "default style, text and math both in Fira and Fira-Math (sans-serif)"
+extends = "default"
+
+[base]
+css = "mathjax-fira.css"      # sets the page text in the family of the math font
+mathjax_font = "fira"

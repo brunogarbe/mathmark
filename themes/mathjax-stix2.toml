@@ -1,0 +1,7 @@
+title = "mathjax-stix2"
+description = "default style, text and math both in STIX2 (Times-like)"
+extends = "default"
+
+[base]
+css = "mathjax-stix2.css"      # sets the page text in the family of the math font
+mathjax_font = "stix2"

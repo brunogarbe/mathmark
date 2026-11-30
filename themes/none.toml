@@ -1,0 +1,18 @@
+# MathMark theme "none": no stylesheet for the page, for your own look (add it with --css FILE).
+# The sheets that make plots, maps and the code bar work are still loaded; the purely visual
+# ones (chess, fretboards, diagrams, poems) are not.
+
+title = "none"
+description = "no bundled stylesheet; combine with css=[...] for your own look"
+
+[chess]
+css = []
+
+[fretboard]
+css = []
+
+[engdiag]
+css = []
+
+[poetry]
+css = []

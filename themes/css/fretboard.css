@@ -1,0 +1,13 @@
+/* MathMark extension "fretboard": the drawing follows the colour scheme itself, so this only
+   rounds the corners and styles the error box. */
+
+figure.fretboard svg { border-radius: 6px; }
+
+.fretboard-error {
+  padding: .75rem 1rem;
+  color: var(--mm-error, #cf222e);
+  background: var(--mm-note-bg, #f6f8fa);
+  border: 1px solid var(--mm-error, #cf222e);
+  border-radius: 6px;
+  white-space: pre-wrap;
+}

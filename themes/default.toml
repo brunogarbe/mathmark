@@ -1,0 +1,35 @@
+# MathMark theme "default": the base every other theme builds on.
+# Each section is one part of the page; `css` names files of themes/css, loaded in this order.
+
+title = "default"
+description = "clean responsive screen/print style with automatic dark mode (default)"
+
+[base]                      # the page: palette, layout, headings, text, math, theorems, print
+css = "default.css"
+mathjax_font = "default"    # MathJax's own font; or newcm, asana, bonum, dejavu, fira, modern,
+                            # pagella, schola, stix2, termes, tex
+
+# One section per extension. The sheet is loaded only on pages that use the extension.
+[code]
+css = "code.css"            # bar with the language and the Copy / Download buttons
+prism = "github"            # colours of code. github follows the page (light and dark); the rest
+                            # are fixed: default, dark, funky, okaidia, twilight, coy,
+                            # solarizedlight, tomorrow
+line_numbers = false        # true numbers the lines of every code block (a block's `numbers=`
+                            # and the front-matter key `code_line_numbers` override it)
+
+[visual]                    # plots, 3D models, maps, video, audio, music scores
+css = "visual.css"
+
+[chess]
+css = "chess.css"
+board = "brown"            # board colours: brown, blue, green, purple, ic
+
+[fretboard]
+css = "fretboard.css"
+
+[engdiag]
+css = "engdiag.css"
+
+[poetry]
+css = "poetry.css"

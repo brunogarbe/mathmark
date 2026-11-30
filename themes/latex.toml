@@ -1,0 +1,7 @@
+title = "latex"
+description = "LaTeX article look after LaTeX.css: Latin Modern, booktabs tables"
+extends = "default"
+
+[base]
+css = "latex.css"
+mathjax_font = "modern"

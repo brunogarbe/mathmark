@@ -1,0 +1,7 @@
+title = "stix"
+description = "STIX Two Text body, Palatino-style headings, STIX2 math"
+extends = "default"
+
+[base]
+css = ["mathjax-stix2.css", "stix.css"]   # the text font first, then the headings and details
+mathjax_font = "stix2"

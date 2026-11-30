@@ -1,0 +1,7 @@
+title = "medium"
+description = "Medium-style page: 680px column, serif body, bold sans titles"
+extends = "default"
+
+[base]
+css = "medium.css"
+mathjax_font = "termes"

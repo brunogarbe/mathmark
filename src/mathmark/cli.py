@@ -9,8 +9,9 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from mathmark import render_mathmark
-from mathmark.renderers import THEMES, export_theme_css, export_viewer_js, list_themes
+from mathmark.renderers import export_theme_css, export_viewer_js, list_themes
 from mathmark.resources import export_resources
+from mathmark.themes import export_theme, resolve_theme
 
 DEMO_DOCUMENT = r"""---
 title: Reusable Scientific Article Template in HTML with PubCSS
@@ -112,8 +113,9 @@ def build_argparser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--theme",
         default=None,
-        choices=sorted(THEMES),
-        help="HTML stylesheet theme (default: default, or the `theme` front-matter key).",
+        metavar="NAME|FILE.toml",
+        help="HTML theme: a name from --list-themes or the path of your own theme file "
+        "(default: default, or the `theme` front-matter key).",
     )
     parser.add_argument(
         "--css",
@@ -137,8 +139,8 @@ def build_argparser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--export-theme",
         metavar="DIR",
-        help="Copy the stylesheet(s) of --theme (default: default) into DIR and exit. Use them "
-        "as a starting point for your own style.",
+        help="Copy the theme file(s) and stylesheets of --theme (default: default) into DIR and "
+        "exit. Edit them and use `--theme DIR/NAME.toml` as a starting point for your own style.",
     )
     parser.add_argument(
         "--link-css",
@@ -167,8 +169,9 @@ def build_argparser() -> argparse.ArgumentParser:
         "--highlight-theme",
         default=None,
         metavar="NAME",
-        help="Prism colour theme: default, dark, funky, okaidia, twilight, coy, solarizedlight "
-        "or tomorrow (the default).",
+        help="Prism colour theme: github (light and dark with the page; the default of the "
+        "default theme), or the fixed default, dark, funky, okaidia, twilight, coy, "
+        "solarizedlight, tomorrow.",
     )
     parser.add_argument(
         "--engine",
@@ -236,11 +239,20 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 0
 
     if args.export_theme:
-        for path in export_theme_css(args.theme, args.export_theme):
+        try:
+            chosen = resolve_theme(args.theme, Path.cwd(), allow_file=True)
+        except ValueError as exc:
+            parser.error(str(exc))
+        for path in export_theme(chosen, args.export_theme):
             sys.stdout.write(f"{path}\n")
         return 0
 
     source, base_dir = load_input(args.input, args.demo)
+    if args.theme:
+        try:
+            resolve_theme(args.theme, base_dir, allow_file=True)
+        except ValueError as exc:
+            parser.error(str(exc))
     link_css = bool(args.output) and args.format == "html" and not args.fragment
     if args.embed_css:
         link_css = False
@@ -268,7 +280,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         render_external=args.render_external,
     )
     if link_css and css_dir is not None:
-        export_theme_css(args.theme, css_dir, env.get("front_matter"))
+        export_theme_css(args.theme, css_dir, env.get("front_matter"), env)
         if "data-pgn=" in rendered:
             export_viewer_js(css_dir.parent / "js")
     if args.output and args.format == "html" and not args.fragment:

@@ -1,0 +1,7 @@
+title = "mathjax-termes"
+description = "default style, text and math both in Gyre Termes (Times)"
+extends = "default"
+
+[base]
+css = "mathjax-termes.css"      # sets the page text in the family of the math font
+mathjax_font = "termes"

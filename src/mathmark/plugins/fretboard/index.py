@@ -14,6 +14,7 @@ from markdown_it import MarkdownIt
 from markdown_it.rules_core import StateCore
 from markdown_it.token import Token
 
+from ... import settings
 from .model import Fretboard, FretboardError
 from .parser import fretboard_warnings, option_key, parse_fretboard
 from .render import md_alt, svg_filename, to_svg, to_tikz
@@ -146,6 +147,7 @@ def fretboard_plugin(
         env: MutableMapping[str, Any],
     ) -> str:
         tok = tokens[idx]
+        settings.use_extension(env, "fretboard")
         if "fretboard_error" in tok.meta:
             err = html.escape(str(tok.meta["fretboard_error"]))
             return f'<pre class="fretboard-error">{err}</pre>\n'

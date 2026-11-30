@@ -26,7 +26,7 @@ from typing import Any
 from markdown_it import MarkdownIt
 from markdown_it.token import Token
 
-from ... import settings
+from ... import settings, themes
 from ...resources import prism_language, use_code
 
 _TRUE = {"", "true", "yes", "on", "1"}
@@ -60,11 +60,12 @@ def render_code_block(
     theme = settings.highlight_theme(env)
     classes = set(str(tok.attrs.get("class", "")).split())
     numbers_attr = _attr(tok, "numbers")
-    numbers = (
-        bool(classes & {"numberLines", "number-lines", "line-numbers"})
-        or (numbers_attr is not None and numbers_attr.lower() in _TRUE)
-        or settings.flag(env, "code_line_numbers")
-    )
+    if numbers_attr is not None:  # ``numbers=true`` or ``numbers=false`` on the block decides
+        numbers = numbers_attr.lower() in _TRUE
+    elif classes & {"numberLines", "number-lines", "line-numbers"}:
+        numbers = True
+    else:  # the document (front matter), else the theme's ``line_numbers``
+        numbers = settings.flag(env, "code_line_numbers", themes.active(env).line_numbers)
     start = _attr(tok, "startfrom") or _attr(tok, "start")
     if start is not None and not re.fullmatch(r"\d{1,6}", start.strip()):
         settings.warn(env, "code", f"startFrom must be a number, got {start!r}", line)

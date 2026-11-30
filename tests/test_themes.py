@@ -171,13 +171,15 @@ EXPECTED_MATHJAX_FONTS = {
 
 
 def test_every_mathjax_font_has_a_stylesheet_and_theme() -> None:
-    from mathmark.renderers import formats
+    from mathmark import themes
 
-    assert set(formats.MATHJAX_FONTS) == EXPECTED_MATHJAX_FONTS
+    assert set(themes.MATHJAX_FONTS) == EXPECTED_MATHJAX_FONTS
     for name in EXPECTED_MATHJAX_FONTS:
-        sheet = formats._CSS_DIR / f"mathjax-{name}.css"
+        sheet = themes.bundled_css_dir() / f"mathjax-{name}.css"
         assert sheet.is_file() and "--mm-font:" in sheet.read_text(encoding="utf-8")
-        assert formats.THEMES[f"mathjax-{name}"] == ("default.css", f"mathjax-{name}.css")
+        theme = themes.THEMES[f"mathjax-{name}"]
+        assert theme.css == ("default.css", f"mathjax-{name}.css")
+        assert theme.mathjax_font == f"mathjax-{name}"
         assert f"mathjax-{name}" in list_themes()
 
 
@@ -189,7 +191,7 @@ def test_font_theme_selects_the_matching_mathjax_font(name: str) -> None:
 
 
 def test_font_theme_text_font_is_the_math_font_family() -> None:
-    from mathmark.renderers import formats
+    from mathmark.themes import bundled_css_dir
 
     expected = {
         "termes": "TeX Gyre Termes",
@@ -199,7 +201,7 @@ def test_font_theme_text_font_is_the_math_font_family() -> None:
         "modern": "Latin Modern Roman",
     }
     for name, family in expected.items():
-        text = (formats._CSS_DIR / f"mathjax-{name}.css").read_text(encoding="utf-8")
+        text = (bundled_css_dir() / f"mathjax-{name}.css").read_text(encoding="utf-8")
         assert f'--mm-font: "{family}"' in text.replace("\n", " ")
 
 
@@ -215,11 +217,11 @@ STYLE_THEMES = {
 
 @pytest.mark.parametrize("name", sorted(STYLE_THEMES))
 def test_style_themes_layer_on_the_default_sheet(name: str) -> None:
-    from mathmark.renderers import formats
+    from mathmark import themes
 
-    sheets = formats.THEMES[name]
+    sheets = themes.THEMES[name].css
     assert sheets[0] == "default.css" and sheets[-1] == f"{name}.css"
-    assert all((formats._CSS_DIR / s).is_file() for s in sheets)
+    assert all((themes.bundled_css_dir() / s).is_file() for s in sheets)
     assert name in list_themes() and list_themes()[name]
     page = render_mathmark("# Hi\n\n$x$\n", theme=name)
     assert f'"font": "{STYLE_THEMES[name]}"' in page
@@ -227,10 +229,10 @@ def test_style_themes_layer_on_the_default_sheet(name: str) -> None:
 
 
 def test_stix_theme_uses_stix_text_and_palatino_headings() -> None:
-    from mathmark.renderers import formats
+    from mathmark import themes
 
-    assert formats.THEMES["stix"] == ("default.css", "mathjax-stix2.css", "stix.css")
-    sheet = (formats._CSS_DIR / "stix.css").read_text(encoding="utf-8")
+    assert themes.THEMES["stix"].css == ("default.css", "mathjax-stix2.css", "stix.css")
+    sheet = (themes.bundled_css_dir() / "stix.css").read_text(encoding="utf-8")
     assert "Palatino Linotype" in sheet and "TeX Gyre Pagella" in sheet and "P052" in sheet
 
 
@@ -244,9 +246,9 @@ COLOUR_ROLES = {
 def test_every_colour_role_has_its_own_variable() -> None:
     import re
 
-    from mathmark.renderers import formats
+    from mathmark.themes import bundled_css_dir
 
-    sheet = (formats._CSS_DIR / "default.css").read_text(encoding="utf-8")
+    sheet = (bundled_css_dir() / "default.css").read_text(encoding="utf-8")
     for role in COLOUR_ROLES:
         assert re.search(rf"--mm-{role}-color:\s*var\(--mm-(muted|text)\)", sheet), role
 
@@ -256,22 +258,33 @@ def test_sheets_colour_elements_through_roles_not_the_raw_muted_colour(name: str
     """`color: var(--mm-muted)` belongs in the roles block only, never on an element."""
     import re
 
-    from mathmark.renderers import formats
+    from mathmark.themes import bundled_css_dir
 
-    sheet = (formats._CSS_DIR / f"{name}.css").read_text(encoding="utf-8")
+    sheet = (bundled_css_dir() / f"{name}.css").read_text(encoding="utf-8")
     assert not re.findall(r"(?<![-\w])color:\s*var\(--mm-muted\)", sheet)
     used = set(re.findall(r"color:\s*var\(--mm-([a-z-]+)-color\)", sheet))
     defined = set(
-        re.findall(r"--mm-([a-z-]+)-color:", (formats._CSS_DIR / "default.css").read_text("utf-8"))
+        re.findall(r"--mm-([a-z-]+)-color:", (bundled_css_dir() / "default.css").read_text("utf-8"))
     )
     assert used <= defined | {"ornament"}, used - defined
 
 
 def test_cli_exports_a_theme_as_a_starting_point(tmp_path, capsys):
-    assert main(["--theme", "tufte", "--export-theme", str(tmp_path / "mine")]) == 0
-    names = sorted(p.name for p in (tmp_path / "mine").iterdir())
-    assert names == ["default.css", "tufte.css"]
-    assert "tufte.css" in capsys.readouterr().out
+    mine = tmp_path / "mine"
+    assert main(["--theme", "tufte", "--export-theme", str(mine)]) == 0
+    assert sorted(p.name for p in mine.glob("*.toml")) == ["default.toml", "tufte.toml"]
+    sheets = {p.name for p in (mine / "css").iterdir()}
+    assert {"default.css", "tufte.css", "code.css", "visual.css", "chess.css"} <= sheets
+    assert "tufte.toml" in capsys.readouterr().out
+    # the copy is a theme of its own: edit it and use it by path
+    (mine / "tufte.toml").write_text(
+        (mine / "tufte.toml").read_text(encoding="utf-8").replace("pagella", "stix2"),
+        encoding="utf-8",
+    )
+    doc = tmp_path / "doc.md"
+    doc.write_text("$x$\n", encoding="utf-8")
+    assert main([str(doc), "--theme", str(mine / "tufte.toml")]) == 0
+    assert '"font": "mathjax-stix2"' in capsys.readouterr().out
 
 
 def test_cli_copies_font_stylesheets_to_the_output_directory(tmp_path):
@@ -284,3 +297,159 @@ def test_cli_copies_font_stylesheets_to_the_output_directory(tmp_path):
     assert 'href="css/default.css"' in page and 'href="css/mathjax-stix2.css"' in page
     assert (out.parent / "css" / "default.css").is_file()
     assert "STIX Two Text" in (out.parent / "css" / "mathjax-stix2.css").read_text(encoding="utf-8")
+
+
+# ============================================================================
+# Theme files (themes/*.toml)
+# ============================================================================
+
+
+def _theme_file(folder, name: str, text: str):
+    path = folder / f"{name}.toml"
+    path.write_text(text, encoding="utf-8")
+    return path
+
+
+def test_every_bundled_theme_file_loads_and_lists_existing_sheets() -> None:
+    from mathmark import themes
+
+    files = sorted(themes.theme_dir().glob("*.toml"))
+    assert {p.stem for p in files} == set(themes.THEMES)
+    listed: set[str] = set()
+    for theme in themes.THEMES.values():
+        assert theme.title and theme.description
+        for sheet in theme.sheets():
+            assert (themes.bundled_css_dir() / sheet).is_file(), (theme.name, sheet)
+            listed.add(sheet)
+    # no sheet is left behind in themes/css
+    assert {p.name for p in themes.bundled_css_dir().glob("*.css")} == listed
+
+
+def test_default_theme_file_is_the_standard_the_others_fall_back_to() -> None:
+    from mathmark import themes
+
+    default = themes.THEMES["default"]
+    assert default.css == ("default.css",)
+    assert set(default.extension_css) == set(themes.EXTENSIONS)
+    assert (default.mathjax_font, default.prism, default.chess_board) == (
+        "mathjax-newcm", "github", "brown",
+    )  # fmt: skip
+    # a theme that extends nothing and leaves a section out gets the standard one
+    assert themes.THEMES["pubcss"].extension_css["visual"] == ("visual.css",)
+    assert themes.THEMES["pubcss"].extension_css["chess"] == ()  # switched off: pub.css has its own
+
+
+def test_extends_adds_css_and_replaces_other_values(tmp_path) -> None:
+    from mathmark import themes
+
+    path = _theme_file(
+        tmp_path, "mine",
+        'extends = "tufte"\n[base]\ncss = "mine.css"\nmathjax_font = "stix2"\n'
+        '[code]\nprism = "okaidia"\n[chess]\nboard = "blue"\ncss = "more-chess.css"\n',
+    )  # fmt: skip
+    theme = themes.load_theme_file(path)
+    assert theme.css == ("default.css", "tufte.css", "mine.css")
+    assert theme.mathjax_font == "mathjax-stix2"
+    assert (theme.prism, theme.chess_board) == ("okaidia", "blue")
+    assert theme.extension_css["chess"] == ("chess.css", "more-chess.css")
+    assert theme.extension_css["code"] == ("code.css",)  # inherited
+
+
+def test_bad_theme_files_name_the_file_and_the_key(tmp_path) -> None:
+    from mathmark import themes
+
+    cases = {
+        'colour = "red"': "unknown key or section 'colour'",
+        '[base]\ncolor = "x"': "[base] has no key 'color'",
+        '[base]\ncss = 3': "css must be a file name",
+        '[base]\nmathjax_font = "comic"': "mathjax_font",
+        '[code]\nprism = "neon"': "prism 'neon'",
+        'extends = "nope"': "extends unknown theme 'nope'",
+        "[base": "bad.toml",
+    }
+    for text, expected in cases.items():
+        path = _theme_file(tmp_path, "bad", text)
+        with pytest.raises(themes.ThemeError, match="bad.toml") as info:
+            themes.load_theme_file(path)
+        assert expected in str(info.value) or expected == "bad.toml"
+    _theme_file(tmp_path, "a", 'extends = "b"')
+    _theme_file(tmp_path, "b", 'extends = "a"')
+    with pytest.raises(themes.ThemeError, match="circle"):
+        themes.load_theme_file(tmp_path / "a.toml")
+
+
+def test_extension_sheets_load_only_on_pages_that_use_them() -> None:
+    plain = render_mathmark("# Hi\n")
+    assert ".mm-code-bar" not in plain and "chess-svg" not in plain and ".poem-line" not in plain
+    code = render_mathmark("```python\nx = 1\n```\n")
+    assert ".mm-code-bar" in code and "chess-svg" not in code
+    chess = render_mathmark("```chess\nmoves: e4 e5\n```\n")
+    assert "figure.chess > svg.chess-svg" in chess and ".mm-code-bar" not in chess
+    fret = render_mathmark("```fretboard\nchord: Am\nshape: x02210\n```\n")
+    assert "figure.fretboard svg" in fret and "figure.chess" not in fret
+    # a switched-off extension adds nothing
+    pub = render_mathmark("```chess\nmoves: e4 e5\n```\n", theme="pubcss")
+    assert "figure.chess > svg.chess-svg" not in pub and ".chess-svg {" in pub  # pub.css's own
+
+
+def test_linked_pages_link_the_extension_sheets_and_the_cli_copies_them(tmp_path) -> None:
+    src = tmp_path / "a.md"
+    src.write_text("```python\nx = 1\n```\n\n```chess\nmoves: e4\n```\n", encoding="utf-8")
+    out = tmp_path / "site" / "a.html"
+    out.parent.mkdir()
+    assert main([str(src), "-o", str(out)]) == 0
+    page = out.read_text(encoding="utf-8")
+    for sheet in ("default.css", "code.css", "chess.css"):
+        assert f'href="css/{sheet}"' in page and (out.parent / "css" / sheet).is_file()
+    assert "visual.css" not in page and not (out.parent / "css" / "visual.css").exists()
+
+
+def test_the_theme_sets_the_default_chess_board_and_code_colours(tmp_path) -> None:
+    board = "```chess\nmoves: e4\n```\n"
+    assert "#b58863" in render_mathmark(board)  # the default theme: brown
+    toml = 'extends = "default"\n[chess]\nboard = "blue"\n[code]\nprism = "okaidia"\n'
+    path = _theme_file(tmp_path, "blues", toml)
+    page = render_mathmark(board + "\n```python\nx = 1\n```\n", theme=str(path))
+    assert "#8ca2ad" in page and "#b58863" not in page
+    assert "#272822" in page  # okaidia
+    # the front matter and an explicit highlight_theme still win over the theme
+    again = render_mathmark(
+        "---\nhighlight_theme: coy\n---\n```python\nx = 1\n```\n", theme=str(path)
+    )
+    assert "#272822" not in again
+    # a board written in the document wins too
+    assert "#b58863" in render_mathmark("```chess\ntheme: brown\nmoves: e4\n```\n", theme=str(path))
+
+
+def test_theme_files_are_accepted_from_the_caller_but_never_from_front_matter(tmp_path) -> None:
+    path = _theme_file(tmp_path, "mine", 'extends = "default"\n[base]\ncss = "mine.css"\n')
+    (tmp_path / "mine.css").write_text("h1{color:teal}", encoding="utf-8")
+    page = render_mathmark(DOC, theme="mine.toml", base_dir=tmp_path)
+    assert "h1{color:teal}" in page  # next to the theme file, found by name
+    with pytest.raises(ValueError, match="Unknown theme"):
+        render_mathmark(f"---\ntheme: {path.as_posix()}\n---\nx\n")
+    with pytest.raises(ValueError, match="Unknown theme"):
+        render_mathmark("---\ntheme: mine.toml\n---\nx\n", base_dir=tmp_path)
+
+
+def test_register_theme_can_extend_a_bundled_theme(css_file) -> None:
+    from mathmark import themes
+
+    themes.register_theme("brand2", "my.css", extends="tufte", description="tufte plus mine")
+    try:
+        theme = themes.THEMES["brand2"]
+        assert theme.css == ("default.css", "tufte.css", "my.css")
+        page = render_mathmark(DOC, theme="brand2", base_dir=css_file)
+        assert "body{color:red}" in page and "--mm-accent" in page
+    finally:
+        themes.THEMES.pop("brand2", None)
+    with pytest.raises(ValueError, match="Unknown theme"):
+        themes.register_theme("brand3", extends="nope")
+
+
+def test_cli_rejects_a_missing_theme_file(tmp_path, capsys) -> None:
+    doc = tmp_path / "doc.md"
+    doc.write_text("x\n", encoding="utf-8")
+    with pytest.raises(SystemExit):
+        main([str(doc), "--theme", "missing.toml"])
+    assert "Unknown theme" in capsys.readouterr().err

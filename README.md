@@ -238,13 +238,13 @@ cat input.md | uv run mathmark --fragment               # HTML body only, from s
 | `-f`, `--format` | `html` (default), `latex`, `typst`, `markdown` or `plain`. |
 | `-o`, `--output` | Output file; defaults to stdout. |
 | `--fragment` | HTML only: emit the body without `<html>`/`<head>` (no CSS). |
-| `--theme` | HTML theme: `default`, `pubcss`, `demo`, `functionplot`, `tufte`, `stix`, `latex`, `longform`, `medium`, `none` or one of the `mathjax-<font>` themes (`--list-themes` shows them all). Overrides the `theme` front-matter key. |
+| `--theme` | HTML theme: a name (`default`, `pubcss`, `demo`, `functionplot`, `tufte`, `stix`, `latex`, `longform`, `medium`, `none` or one of the `mathjax-<font>` themes; `--list-themes` shows them all) or the path of your own theme file (`my/mytheme.toml`). Overrides the `theme` front-matter key. |
 | `--css FILE` | Extra stylesheet loaded after the theme (repeatable). Relative paths resolve next to the input document. |
-| `--list-themes`, `--export-theme DIR` | List the themes; or copy the stylesheet(s) of `--theme` into `DIR` as a starting point for your own. |
+| `--list-themes`, `--export-theme DIR` | List the themes; or copy the theme file(s) and stylesheets of `--theme` into `DIR` as a starting point for your own (`--theme DIR/NAME.toml` uses the copy). |
 | `--version` | Print the installed version. |
-| `--link-css` / `--embed-css` | With `-o FILE` the page links `css/<theme>.css` and the CLI copies the stylesheet(s), and any `--css` files, into a `css/` folder next to the output (default). `--embed-css` puts them in `<style>` blocks instead; stdout and `--fragment` always embed. |
+| `--link-css` / `--embed-css` | With `-o FILE` the page links `css/<sheet>.css` and the CLI copies the stylesheets the page uses, and any `--css` files, into a `css/` folder next to the output (default). `--embed-css` puts them in `<style>` blocks instead; stdout and `--fragment` always embed. |
 | `--highlighter` | Code highlighter for HTML: `prism` (default) or `none`. Overrides the `highlighter` front-matter key. |
-| `--highlight-theme` | Prism colours: `tomorrow` (default), `default`, `dark`, `funky`, `okaidia`, `twilight`, `coy`, `solarizedlight`. |
+| `--highlight-theme` | Prism colours: `github` (default: light and dark, following the page), or the fixed `default`, `dark`, `funky`, `okaidia`, `twilight`, `coy`, `solarizedlight`, `tomorrow`. |
 | `--engine KIND=NAME` | Engine for a kind of block (repeatable), e.g. `--engine plot=plotly`, `map=static`, `video=link`, `audio=native` or `tab=static`. Plot: `function-plot`, `jsxgraph`, `plotly`, `vega-lite`, `svg`; map: `leaflet`, `google-embed`, `static`; local audio/video: `videojs`, `native`, `link`; YouTube: `iframe`, `link`; tab: `alphatab`, `static`; or `auto`. |
 | `--render-external` | Let `tikz` and `asy` blocks run LaTeX/`dvisvgm` or `asy` to draw an SVG for HTML and Typst (needs those tools). |
 | `--allow-html` | Let raw HTML and unsafe attributes through. Trusted input only. |
@@ -284,6 +284,19 @@ An empty poem or a code listing of poem syntax does not satisfy that check. See
 
 ## HTML themes
 
+Each theme is a small TOML file in [`themes/`](themes/) (sheets in `themes/css/`) that names the page sheets, the MathJax
+font and, per extension, its layout sheet and defaults (Prism colours, chess board colours):
+
+```toml
+# themes/tufte.toml
+title = "tufte"
+description = "after Tufte CSS: cream paper, 55% text column, italic headings"
+extends = "default"          # start from default.toml; css lists add up, other values replace
+[base]
+css = "tufte.css"
+mathjax_font = "pagella"
+```
+
 | Theme | Files | Look |
 | --- | --- | --- |
 | `pubcss` | `pub.css`, `screen.css` | Print-oriented ACM-style article: serif, uppercase headings, 2-column when printed, one column on screen. |
@@ -298,7 +311,7 @@ An empty poem or a code listing of poem syntax does not satisfy that check. See
 | `medium` | `default.css`, `medium.css` | Medium-style page: 680px column, serif body, bold sans titles. |
 | `none` | (nothing) | No bundled stylesheet; combine with your own CSS. |
 
-How to change and create themes: [docs/themes.md](docs/themes.md) (`--css`, `--export-theme DIR`, `register_theme`).
+How to change and create themes: [docs/themes.md](docs/themes.md) (theme files, `--css`, `--export-theme DIR`, `register_theme`).
 
 ### Font themes
 
@@ -326,7 +339,7 @@ installed on the reader's machine; otherwise the generic serif at the end of the
 approximate. `uv run mathmark doc.md --theme mathjax-pagella -o out.html` writes `out.html`, `css/default.css` and
 `css/mathjax-pagella.css`.
 
-Stylesheets live in `src/mathmark/renderers/css/` and are copied to a `css/` folder next to the output file, which the page links (`css/default.css`). Use `--embed-css` for a single self-contained file.
+Theme files live in `themes/` and stylesheets in `themes/css/`; the sheets a page uses are copied to a `css/` folder next to the output file, which the page links (`css/default.css`). The layout sheet of an extension (`code.css`, `visual.css`, `chess.css`, ...) is only linked on pages that use it. Use `--embed-css` for a single self-contained file.
 Heading numbers come from the `data-number` attribute written by the section plugin. In `default.css` and the
 themes built on it they hang in the left margin, right-aligned to the heading text (inline on small screens and
 in print).
@@ -343,13 +356,14 @@ uv run mathmark --list-themes                                  # every theme wit
 uv run mathmark doc.md --theme demo -o out.html                # bundled theme
 uv run mathmark doc.md --css brand.css -o out.html             # theme + your overrides (repeatable)
 uv run mathmark doc.md --theme none --css brand.css -o out.html  # only your stylesheet
+uv run mathmark doc.md --theme my/mytheme.toml -o out.html     # a theme file of your own
 ```
 
 
 - `--css` files are read from disk and copied next to the output (or embedded with `--embed-css`); relative paths
   resolve against `base_dir` . Only pass trusted paths.
 - Front matter may set `theme: demo`, `css: [a.css, https://...]` (always *linked*, never read from disk, so
-  untrusted documents cannot pull in local files) and `pubcss_path: my/base.css` (replaces the theme's base sheet).
+  untrusted documents cannot pull in local files; a front matter `theme:` is a name, never a file) and `pubcss_path: my/base.css` (replaces the theme's first sheet).
 - Precedence: theme sheets, then front-matter `css`, then `--css` / `css=`, so later rules win.
 
 ### Custom CSS example

@@ -3,7 +3,7 @@
 set windows-shell := ["powershell.exe", "-NoLogo", "-NoProfile", "-Command"]
 
 # Theme used by `just render` and `just serve` (see `just themes`).
-theme := "mathjax-stix2"
+theme := "default"
 
 # List the available recipes.
 default:

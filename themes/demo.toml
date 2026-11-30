@@ -1,0 +1,12 @@
+# MathMark theme "demo": a screen "paper card" with red accents. It does not extend the default
+# theme: demo.css is a complete sheet (and already styles chess boards).
+
+title = "demo"
+description = "screen 'paper card' with red accents"
+
+[base]
+css = "demo.css"
+mathjax_font = "pagella"    # Palatino/Georgia-like serif
+
+[chess]
+css = []                    # demo.css has its own

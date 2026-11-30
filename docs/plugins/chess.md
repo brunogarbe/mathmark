@@ -43,7 +43,7 @@ Options also work inside braces without an ID or class, such as
 | `orientation` | both | `white` (default) or `black`. |
 | `size` | both | Board size in pixels, 150-600 (default 280). |
 | `movable`, `drawable`, `variant: Chess960` | chess | Accepted for compatibility and ignored. |
-| `theme` | both | `brown` (default), `blue`, `green`, `purple`, `ic`. *Extension.* |
+| `theme` | both | `brown` (default), `blue`, `green`, `purple`, `ic`. *Extension.* The default comes from `board` in the `[chess]` section of the [theme file](../themes.md#a-theme-file); the layout sheet is its `css` (`chess.css`). |
 | `coordinates` | both | Show file/rank labels (default `true`). *Extension.* |
 | `caption` | both | Caption text; PGN games default to `White – Black, Event, Site, Date (Result)`. *Extension.* |
 | `movelist` | both | Show the static move list under the board (default `true`). *Extension.* |
@@ -54,7 +54,7 @@ NAGs are kept for the interactive viewer; the static SVG and move list show only
 or ambiguous moves and bad properties render a `chess-error` message (or raise `ChessError` with
 `chess_plugin(md, strict=True)`). Only the main line is checked for legality; the viewer reads variations itself.
 
-Plugin options: `chess_plugin(md, names=("chess", "pgn"), board_theme="brown", size=280, coordinates=True,
+Plugin options: `chess_plugin(md, names=("chess", "pgn"), board_theme=None, size=280, coordinates=True,
 move_list_default=True, main_player_name=None, strict=False, viewer=True)`. `main_player_name` views games from
 Black's side when the `Black` tag matches. `viewer=False` turns the interactive viewer off for the whole document.
 The Python API exposes `parse_chess`, `parse_pgn`, `Position` (FEN, legal moves, SAN), `render_svg` and

@@ -1,8 +1,79 @@
 # HTML themes: choosing, changing and creating styles
 
-A theme is one or more CSS files that the HTML output embeds or links. Every theme except `pubcss`, `demo`
-and `none` is a small sheet **layered on `default.css`**: it overrides the `--mm-*` colour and font variables
-and a few rules, so it stays short.
+A theme is a small **TOML file** in the `themes/` folder of the project, next to a `css/` folder with its
+stylesheets. The file says which sheets the page loads, which font MathJax draws equations in and how each
+extension (code, chess, plots, ...) looks. Every theme except `pubcss`, `demo` and `none` **extends
+`default`**: its sheet only overrides the `--mm-*` colour and font variables and a few rules, so it stays short.
+
+```
+themes/
+  default.toml  tufte.toml  latex.toml ...        one file per theme
+  css/
+    default.css  tufte.css ...                    the page sheets
+    code.css  visual.css  chess.css ...           the layout of the extensions
+```
+
+## A theme file
+
+This is the whole of `themes/default.toml` (comments shortened):
+
+```toml
+title = "default"
+description = "clean responsive screen/print style with automatic dark mode (default)"
+
+[base]                      # the page: palette, layout, headings, text, math, theorems, print
+css = "default.css"
+mathjax_font = "default"    # MathJax's own font; or newcm, asana, bonum, dejavu, fira, modern,
+                            # pagella, schola, stix2, termes, tex
+
+[code]
+css = "code.css"            # the bar with the language and the Copy / Download buttons
+prism = "github"            # colours of code. github follows the page (light and dark); the rest
+                            # are fixed: default, dark, funky, okaidia, twilight, coy,
+                            # solarizedlight, tomorrow
+[visual]                    # plots, 3D models, maps, video, audio, music scores
+css = "visual.css"
+[chess]
+css = "chess.css"
+board = "brown"             # board colours: brown, blue, green, purple, ic
+[fretboard]
+css = "fretboard.css"
+[engdiag]
+css = "engdiag.css"
+[poetry]
+css = "poetry.css"
+```
+
+| Key | Meaning |
+| --- | --- |
+| `title`, `description` | Shown by `mathmark --list-themes`. The theme's *name* is the file name (`tufte.toml` is `tufte`). |
+| `extends` | Start from another theme (by name, or a `.toml` file next to this one). Optional. |
+| `[base] css` | The sheets of the page itself: a file name or a list, loaded in that order. |
+| `[base] mathjax_font` | The MathJax 4 font for equations (`default` is MathJax's own). The front-matter key `mathjax_font` still overrides it for one document. |
+| `[code] css`, `[code] prism`, `[code] line_numbers` | Layout of the code block bar; the Prism colour scheme (front matter `highlight_theme:` and `--highlight-theme` override it); `true` numbers the lines of every code block (a block's `numbers=` and the front-matter key `code_line_numbers` override it). |
+| `[visual]`, `[fretboard]`, `[engdiag]`, `[poetry]`: `css` | The layout sheet of that extension. |
+| `[chess] css`, `[chess] board` | Layout of chess boards; the default board colours (a `theme:` property in a chess block overrides it). |
+
+**The sheet of an extension is loaded only on pages that use the extension**, after the sheets of the page
+and before your `--css` files. A page with no code blocks does not get `code.css`.
+
+**Rules for `extends`.** The `css` lists are *added* after the parent's (parent first); every other value
+replaces the parent's. `tufte.toml` is therefore just:
+
+```toml
+title = "tufte"
+description = "after Tufte CSS: cream paper, 55% text column, italic headings"
+extends = "default"
+[base]
+css = "tufte.css"          # loaded after default.css
+mathjax_font = "pagella"
+```
+
+A theme that extends nothing (`pubcss`, `demo`, `none`) gets the standard layout of each extension it does
+not mention, because plots, the code bar and the like need their sheets to work. Write `css = []` in a
+section to switch it off (`pubcss` does this for `[chess]`, since `pub.css` already styles boards).
+
+Mistakes are reported with the file and the key, for example `my.toml: [code] prism 'neon' is not one of ...`.
 
 ## Bundled themes
 
@@ -62,16 +133,20 @@ Besides the palette, every kind of element has its own colour variable: see [Col
 `--css` may be repeated, and the same can be set per document in the front matter (`css: [my.css]`, linked,
 never read from disk).
 
-**2. Start from a bundled sheet.** Copy the theme's files into a folder, edit them and use them alone:
+**2. Start from a bundled theme.** Copy a theme (its TOML file, the file it extends and all sheets) into a
+folder, edit the copy and use it by path:
 
 ```powershell
-uv run mathmark --theme tufte --export-theme mystyle          # writes mystyle/default.css and mystyle/tufte.css
-uv run mathmark doc.md --theme none --css mystyle/default.css --css mystyle/tufte.css -o out.html
+uv run mathmark --theme tufte --export-theme mystyle     # mystyle/tufte.toml, default.toml and css/*.css
+uv run mathmark doc.md --theme mystyle/tufte.toml -o out.html
 ```
 
-`--theme none` loads no bundled CSS, so only the files you list are used, in that order. Relative `--css`
-paths are read **next to the input document**, not from the current folder, so keep `mystyle/` beside
-`doc.md` (or give absolute paths). `--export-theme` writes relative to the current folder.
+The folder has the layout of `themes/`: edit `mystyle/css/tufte.css`, or the TOML file to pick other sheets,
+another MathJax font or other board colours. `extends` and the sheet names are looked up in the folder
+first, then among the bundled themes, so you can delete the copies you did not change. A relative theme
+path is read **next to the input document**, like `--css`. A theme *file* is only accepted on the command
+line or in Python (`render_mathmark(..., theme="mystyle/tufte.toml")`), never in a document's front matter,
+because a document must not make MathMark read files.
 
 **3. Replace one theme's base sheet** from the front matter: `pubcss_path: my/base.css` swaps the first sheet
 of the chosen theme.
@@ -114,9 +189,11 @@ colour; `medium` makes the abstract grey).
 
 ### How the sheets are organised
 
-`default.css` starts with a numbered table of contents: palette and fonts, colour roles, dark mode, page layout,
-article header, headings and section numbers, text/code/tables, math, theorems, figures, citations, footnotes,
-small screens and print. Each section is marked `== N. Title ==` and each rule has a one-line comment, so you
+The sheets live in `themes/css/`. `default.css` starts with a numbered table of contents: palette and fonts,
+colour roles, dark mode, page layout, article header, headings and section numbers, text/code/tables, math,
+theorems, figures, citations, footnotes, small screens and print. The extension sheets (`code.css`,
+`visual.css`, `chess.css`, `fretboard.css`, `engdiag.css`, `poetry.css`) are small, use the `--mm-*` variables
+with fallbacks, and are listed by the theme files. Each section is marked `== N. Title ==` and each rule has a one-line comment, so you
 can search for a section number. Every bundled theme repeats the scheme with its own short contents list. A
 role used on an element is always the variable, never `--mm-muted` directly (a test enforces it), so a theme
 changes a role by setting the variable in `:root`.
@@ -147,10 +224,38 @@ See [math](plugins/math.md#math-size).
 
 ## Create a new theme
 
-### As a stylesheet you keep in your project
+### Only a stylesheet
 
-Write `brand.css` (start from `--export-theme` above, or from the template below) and use it with
-`--theme default --css brand.css`. Nothing else is needed.
+Write `brand.css` (start from the template below) and use it with `--theme default --css brand.css`.
+Nothing else is needed.
+
+### A theme file of your own
+
+Two files are enough: `mytheme.toml` and the sheet it names, for example in a `mytheme/` folder:
+
+```toml
+# mytheme/mytheme.toml
+title = "mytheme"
+description = "our house style"
+extends = "default"          # keep everything of the default theme ...
+
+[base]
+css = "mytheme.css"          # ... and add this sheet after default.css (mytheme/css/mytheme.css)
+mathjax_font = "pagella"
+
+[code]
+prism = "okaidia"            # dark code blocks
+[chess]
+board = "green"
+```
+
+```powershell
+uv run mathmark doc.md --theme mytheme/mytheme.toml -o out.html
+```
+
+A sheet is looked up in `mytheme/css/`, then `mytheme/`, then among the bundled sheets, so you can also name
+`tufte.css` or `chess.css` to reuse a bundled one. To restyle an extension, add a sheet to its section
+(`[chess] css = "my-chess.css"`; it loads after the bundled `chess.css`).
 
 ### As a named theme from Python
 
@@ -158,20 +263,20 @@ Write `brand.css` (start from `--export-theme` above, or from the template below
 from mathmark import render_mathmark
 from mathmark.renderers import register_theme
 
-register_theme("brand", "default.css", "brand.css", description="our house style")
+register_theme("brand", "brand.css", extends="default", description="our house style")
 html = render_mathmark(source, theme="brand", base_dir="path/to/css")
 ```
 
-`"default.css"` is the bundled base; other names are read from `base_dir`. Names are letters, digits, `-` and
-`_`. The theme is available for that Python process only.
+Sheets after the first argument are read from `base_dir`. Without `extends` the theme gets only the standard
+extension layout. Names are letters, digits, `-` and `_`. The theme is available for that Python process
+only.
 
 ### As a bundled theme (part of MathMark)
 
-1. Put `mytheme.css` in `src/mathmark/renderers/css/`. Begin it with the variables and keep it layered on the
-   default: do not repeat what `default.css` already does.
-2. Register it in `src/mathmark/renderers/formats.py`, in the `_STYLE_THEMES` table: the sheets after
-   `default.css`, a one-line description and the MathJax font that suits the text (`mathjax-fira`,
-   `mathjax-pagella`, `mathjax-stix2`, `mathjax-modern`, `mathjax-termes`, ...; see `MATHJAX_FONTS`).
+1. Put `mytheme.toml` in `themes/` and its sheet `mytheme.css` in `themes/css/`. Keep the sheet layered on the
+   default: begin it with the variables and do not repeat what `default.css` already does.
+2. In the TOML file write `extends = "default"` and only what differs: the sheet, the MathJax font that suits
+   the text (`fira`, `pagella`, `stix2`, `modern`, `termes`, ...), and any extension setting.
 3. Test and look at it:
 
 ```powershell
@@ -180,7 +285,8 @@ uv run mathmark examples/11_full_pipeline.md --theme mytheme -o output/mytheme.h
 uv run pytest tests/test_themes.py -q
 ```
 
-The theme then appears in `--list-themes` and `--theme` automatically. Add its row to the table above.
+The theme then appears in `--list-themes` and `--theme` automatically (the test checks that every file loads
+and that every sheet it names exists). Add its row to the table above. The wheel ships the whole `themes/` folder.
 
 ### Template
 
@@ -216,7 +322,8 @@ The markup is the same for every theme. The selectors you will most often need:
 | References | `.citation`, `.xref`, `#bibliography`, `.footnotes` |
 | Printing | `@media print` (set the colours back to black on white) |
 
-Equations are drawn by MathJax; its font follows the theme (`MATHJAX_THEME_FONTS`) or the front-matter key
-`mathjax_font: stix2` (an unknown name falls back to the theme's font and `mathmark check` reports it). Its
-size is set in [Math size](#math-size). Videos and maps use `figure.mm-video` and `figure.mm-map`
-(see [video](plugins/video.md) and [map](plugins/map.md)); their styles are in `js/mm-visuals.css`.
+Equations are drawn by MathJax; its font follows the theme (`mathjax_font` in `[base]` of the theme file) or the
+front-matter key `mathjax_font: stix2` (an unknown name falls back to the theme's font and `mathmark check`
+reports it). Its size is set in [Math size](#math-size). Videos and maps use `figure.mm-video` and
+`figure.mm-map` (see [video](plugins/video.md) and [map](plugins/map.md)); their styles are in
+`themes/css/visual.css`, the code bar's in `code.css`, chess boards' in `chess.css`.

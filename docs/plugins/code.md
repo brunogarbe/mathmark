@@ -23,7 +23,7 @@ Written in braces after the language, with the [attribute syntax](attrs.md):
 
 | Option | Meaning |
 | --- | --- |
-| `.numberLines` | Show line numbers. `numbers=true` is the same. |
+| `.numberLines` | Show line numbers. `numbers=true` is the same; `numbers=false` hides them in a document or theme that numbers every block. |
 | `startFrom=50` | First line number (for example after an excerpt). |
 | `hl=3,5-7` | Highlight lines, counted from 1 inside the block. |
 | `title="solver.py"` | Shown in the bar; also the download file name when it looks like a file name. |
@@ -45,8 +45,9 @@ The text copied or saved is the plain source, never the coloured markup or the l
 | Setting | Where | Values |
 | --- | --- | --- |
 | Highlighter | front matter `highlighter:`, `--highlighter`, `render_mathmark(highlighter=...)`, block `highlighter=` | `prism` (default), `none` |
-| Colours | front matter `highlight_theme:`, `--highlight-theme`, `render_mathmark(highlight_theme=...)` | `tomorrow` (default), `default`, `dark`, `funky`, `okaidia`, `twilight`, `coy`, `solarizedlight` |
-| Line numbers everywhere | front matter `code_line_numbers: true` | |
+| Colours | front matter `highlight_theme:`, `--highlight-theme`, `render_mathmark(highlight_theme=...)`; when none is given, `prism` in the `[code]` section of the [theme file](../themes.md#a-theme-file) | `github` (default: light and dark, following the page; recolour a token with `--mm-tok-keyword`, `--mm-tok-string`, ... in your CSS), or the fixed `default`, `dark`, `funky`, `okaidia`, `twilight`, `coy`, `solarizedlight`, `tomorrow` |
+| Bar layout | `css` in the `[code]` section of the theme file (`code.css`, loaded only on pages with code blocks) | |
+| Line numbers everywhere | front matter `code_line_numbers: true` (or `false`); when it is not set, `line_numbers` in the `[code]` section of the [theme file](../themes.md#a-theme-file) | `false` (default), `true` |
 
 Precedence: the block, then the command line or Python call, then the front matter, then the default. `none`
 keeps the buttons and the language label and only removes the colours (and the Prism script).

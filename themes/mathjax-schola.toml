@@ -1,0 +1,7 @@
+title = "mathjax-schola"
+description = "default style, text and math both in Gyre Schola (Century Schoolbook)"
+extends = "default"
+
+[base]
+css = "mathjax-schola.css"      # sets the page text in the family of the math font
+mathjax_font = "schola"

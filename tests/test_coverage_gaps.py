@@ -395,7 +395,7 @@ def test_cli_demo_renders_without_input(capsys) -> None:
 
 @pytest.mark.parametrize("name", ["pub.css", "screen.css", "demo.css", "default.css"])
 def test_bundled_stylesheets_exist(name: str) -> None:
-    css = Path(__file__).resolve().parents[1] / "src" / "mathmark" / "renderers" / "css" / name
+    css = Path(__file__).resolve().parents[1] / "themes" / "css" / name
     assert css.is_file() and css.stat().st_size > 100
 
 

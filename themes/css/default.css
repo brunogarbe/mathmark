@@ -7,12 +7,14 @@
         (section numbers, equation numbers, captions, ...). Each one defaults to a palette colour,
         so setting `--mm-section-number-color` changes that one thing and nothing else.
      3. Fonts     - `--mm-font`, `--mm-serif`, `--mm-mono`.
-   Other themes are layered on top of this file and only override what they need.
+   Other themes are layered on top of this file and only override what they need. The layout of
+   the extensions (code bar, plots and maps, chess, fretboards, diagrams, poems) is in their own
+   sheets, which the theme file `default.toml` lists.
 
    CONTENTS
      1. Palette and fonts           8. Math (inline, display, equation numbers)
      2. Colour roles                9. Theorems and statements
-     3. Dark mode                  10. Figures, fretboards and chess
+     3. Dark mode                  10. Figures
      4. Page and article layout    11. Citations, references and bibliography
      5. Article header             12. Footnotes
      6. Headings and section numbers 13. Small screens
@@ -27,6 +29,7 @@
   --mm-text: #1f2328;            /* body text */
   --mm-muted: #858585;           /* secondary text; the default of most colour roles below */
   --mm-accent: #1f6feb;          /* links, rules, theorem bars */
+  --mm-border-main: #175da3;          /* lines around tables, code, figures */
   --mm-border: #d8dee4;          /* lines around tables, code, figures */
   --mm-code-bg: #f3f4f6;         /* code and inline-code background */
   --mm-note-bg: #f6f8fa;         /* abstract, theorem, table header background */
@@ -75,6 +78,7 @@
     --mm-text: #e6edf3;
     --mm-muted: #9198a1;
     --mm-accent: #58a6ff;
+    --mm-border-main: #30363d;
     --mm-border: #30363d;
     --mm-code-bg: #1f2630;
     --mm-note-bg: #1b222c;
@@ -162,7 +166,7 @@ h1, h2, h3, h4, h5, h6 {
   font-weight: 650;
   line-height: 1.3;
 }
-h1 { padding-top: 1em; padding-bottom: .5rem;  font-size: 1.5rem;  border-bottom: 1px solid var(--mm-border); }
+h1 { padding-top: 1em; padding-bottom: .5rem;  font-size: 1.5rem;  border-bottom: 2px solid var(--mm-border-main); }
 h2 { padding-top: 1em; padding-bottom: .25rem; font-size: 1.3rem;  border-bottom: 1px solid var(--mm-border); }
 h3 { padding-top: 1em; font-size: 1.1rem; }
 h4 { font-size: 1.05rem; }
@@ -202,7 +206,7 @@ blockquote {
 blockquote > :last-child { margin-bottom: 0; }
 img { max-width: 100%; height: auto; }
 
-/* -- code (the Copy/Download bar of fenced blocks is in js/mm-visuals.css) -- */
+/* -- code (the Copy/Download bar of fenced blocks is in code.css) -- */
 code, pre { font-family: var(--mm-mono); font-size: .9em; }
 code { padding: .1em .35em; background: var(--mm-code-bg); border-radius: 4px; }
 pre {
@@ -284,27 +288,8 @@ caption { caption-side: bottom; padding: .4rem; font-size: .9em; color: var(--mm
 figure { margin: 1.5rem 0; text-align: center; }
 figure svg, figure img { max-width: 100%; height: auto; }
 figcaption { margin-top: .5rem; font-size: .9em; color: var(--mm-caption-color); }
-figure.chess > svg.chess-svg { background: #fff; border-radius: 6px; }
-figure.fretboard svg { border-radius: 6px; }  /* the drawing follows the colour scheme itself */
-
-.chess-moves {
-  max-width: 28rem;
-  margin: .5rem auto 0;
-  font-size: .9em;
-  text-align: left;
-  color: var(--mm-chess-moves-color);
-}
-.chess-move-number { color: var(--mm-chess-move-number-color); }
-
-figure.engdiag svg { border-radius: 6px; }
-.chess-error, .fretboard-error, .engdiag-error {
-  padding: .75rem 1rem;
-  color: var(--mm-error);
-  background: var(--mm-note-bg);
-  border: 1px solid var(--mm-error);
-  border-radius: 6px;
-  white-space: pre-wrap;
-}
+/* chess boards, fretboards and engineering diagrams are styled by their extension sheets
+   (chess.css, fretboard.css, engdiag.css), which the theme file lists */
 
 
 /* == 11. Citations, references and bibliography ====================================== */

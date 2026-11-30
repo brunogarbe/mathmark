@@ -153,9 +153,11 @@ def test_escaping_and_poetry_layout_in_each_theme():
     assert '<div onclick=' not in page and 'onclick="bad()"' not in page
     assert "&lt;script&gt;" in page and "&lt;img src=x&gt;" in page
     for theme in ("default", "pubcss", "demo", "tufte"):
-        page = render_mathmark(POEM, theme=theme, inline_css=False)
+        page = render_mathmark(POEM, theme=theme)
         assert ".poem-line {" in page and "white-space: pre-wrap" in page
+        assert 'href="css/poetry.css"' in render_mathmark(POEM, theme=theme, inline_css=False)
     assert ".poem-line {" not in render_mathmark(POEM, theme="none")
+    assert "poetry.css" not in render_mathmark(POEM, theme="none", inline_css=False)
 
 
 def test_empty_poem_and_tabs_do_not_corrupt_the_next_paragraph():

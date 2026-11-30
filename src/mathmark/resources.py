@@ -24,8 +24,11 @@ from typing import Any
 JS_DIR = Path(__file__).resolve().parent / "renderers" / "js"
 VENDOR = JS_DIR / "vendor"
 
-DEFAULT_PRISM_THEME = "tomorrow"
+DEFAULT_PRISM_THEME = "github"
+#: Prism colour schemes. All but ``github`` are Prism's own (``vendor/prism/themes/``) and fixed
+#: light or dark; ``github`` is MathMark's (``js/prism-github.css``) and follows the page.
 PRISM_THEMES = {
+    "github": "prism-github.css",
     "default": "prism.min.css",
     "dark": "prism-dark.min.css",
     "funky": "prism-funky.min.css",
@@ -289,7 +292,9 @@ def prism_bundle(languages: list[str], numbers: bool, lines: bool) -> str:
 def prism_css(theme: str, numbers: bool, lines: bool) -> str:
     base = VENDOR / "prism"
     name = PRISM_THEMES.get(theme, PRISM_THEMES[DEFAULT_PRISM_THEME])
-    css = [(base / "themes" / name).read_text(encoding="utf-8")]
+    own = JS_DIR / name  # MathMark's own scheme sits beside the scripts, Prism's in vendor/
+    sheet = own if own.is_file() else base / "themes" / name
+    css = [sheet.read_text(encoding="utf-8")]
     if numbers:
         css.append((base / "plugins/line-numbers/prism-line-numbers.min.css").read_text("utf-8"))
     if lines:
@@ -351,7 +356,8 @@ def page_tags(env: MutableMapping[str, Any], inline: bool) -> tuple[str, str]:
     state = env.get("mm_page")
     if not state or not (state.get("code") or state.get("visual") or state.get("visual_styles")):
         return "", ""
-    head: list[str] = ["  <style>\n" + _read("mm-visuals.css") + "\n  </style>"]
+    # The layout sheets of the extensions (code bar, plots, ...) come from the theme file.
+    head: list[str] = []
     tail: list[str] = []
     code = state.get("code")
     if code:
@@ -378,7 +384,7 @@ def page_tags(env: MutableMapping[str, Any], inline: bool) -> tuple[str, str]:
         tail.append(
             _inline_js(_read("mm-media.js")) if inline else '<script src="js/mm-media.js"></script>'
         )
-    return "\n".join(head) + "\n", "\n".join(tail) + "\n"
+    return ("\n".join(head) + "\n" if head else ""), "\n".join(tail) + "\n"
 
 
 def export_resources(

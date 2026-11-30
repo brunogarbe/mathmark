@@ -1,0 +1,7 @@
+title = "mathjax-newcm"
+description = "default style, text and math both in New Computer Modern (MathJax default)"
+extends = "default"
+
+[base]
+css = "mathjax-newcm.css"      # sets the page text in the family of the math font
+mathjax_font = "newcm"

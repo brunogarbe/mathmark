@@ -142,8 +142,14 @@ def test_theme_setting_and_bad_values():
     assert {d.code for d in diags} >= {"highlighter", "highlight-theme"}
 
 
-def test_default_theme_is_tomorrow_as_in_the_alpha_example():
-    assert "#2d2d2d" in page(PY)
+def test_default_colours_follow_the_page_in_light_and_dark():
+    out = page(PY)
+    assert "--mm-tok-keyword" in out and "#2d2d2d" not in out
+    # light and dark palettes, a light one for print, and the block takes the page's own colours
+    assert out.count("--mm-tok-bg:") >= 2 and "prefers-color-scheme: dark" in out
+    assert "var(--mm-code-bg, var(--mm-tok-bg))" in out
+    assert "var(--mm-text, var(--mm-tok-fg))" in out
+    assert "#2d2d2d" in page(PY, highlight_theme="tomorrow")  # the fixed dark scheme is still there
 
 
 def test_code_line_numbers_for_every_block_by_front_matter():
@@ -199,3 +205,39 @@ def test_other_formats_keep_plain_code():
         ("plain", "print(1)"),
     ):
         assert needle in render_mathmark(PY, output_format=fmt)
+
+
+# --- line numbers from the theme -------------------------------------------------------------
+
+
+def test_theme_can_number_every_code_block_and_documents_and_blocks_override(tmp_path):
+    toml = tmp_path / "numbered.toml"
+    toml.write_text('extends = "default"\n[code]\nline_numbers = true\n', encoding="utf-8")
+    numbered = str(toml)
+    assert "line-numbers" not in frag(PY)  # the default theme does not number lines
+    assert 'class="language-python line-numbers"' in frag(PY, theme=numbered)
+    # the front matter beats the theme, a block beats both
+    off = frag("---\ncode_line_numbers: false\n---\n" + PY, theme=numbered)
+    assert "line-numbers" not in off
+    block_off = frag("```python {numbers=false}\nprint(1)\n```", theme=numbered)
+    assert "line-numbers" not in block_off
+    block_on = frag("```python {numbers=true}\nprint(1)\n```")
+    assert "line-numbers" in block_on
+    # the line-number stylesheet and script are added to the page
+    assert ".line-numbers-rows" in page(PY, theme=numbered)
+    assert ".line-numbers-rows" not in page(PY)
+
+
+def test_line_numbers_setting_is_inherited_and_must_be_a_boolean(tmp_path):
+    from mathmark import themes
+
+    parent = tmp_path / "numbered.toml"
+    parent.write_text('extends = "default"\n[code]\nline_numbers = true\n', encoding="utf-8")
+    child = tmp_path / "child.toml"
+    child.write_text('extends = "numbered"\n[base]\ncss = "x.css"\n', encoding="utf-8")
+    assert themes.load_theme_file(child).line_numbers is True
+    assert themes.THEMES["default"].line_numbers is False
+    bad = tmp_path / "bad.toml"
+    bad.write_text('[code]\nline_numbers = "yes"\n', encoding="utf-8")
+    with pytest.raises(themes.ThemeError, match="line_numbers must be true or false"):
+        themes.load_theme_file(bad)

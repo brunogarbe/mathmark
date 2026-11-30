@@ -1,0 +1,22 @@
+/* MathMark extension "chess": board figure, move list and the error box. Layered on default.css.
+   Colours: --mm-chess-moves-color, --mm-chess-move-number-color (roles of default.css). */
+
+figure.chess > svg.chess-svg { background: #fff; border-radius: 6px; }
+
+.chess-moves {
+  max-width: 28rem;
+  margin: .5rem auto 0;
+  font-size: .9em;
+  text-align: left;
+  color: var(--mm-chess-moves-color, inherit);
+}
+.chess-move-number { color: var(--mm-chess-move-number-color, inherit); }
+
+.chess-error {
+  padding: .75rem 1rem;
+  color: var(--mm-error, #cf222e);
+  background: var(--mm-note-bg, #f6f8fa);
+  border: 1px solid var(--mm-error, #cf222e);
+  border-radius: 6px;
+  white-space: pre-wrap;
+}

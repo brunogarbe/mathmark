@@ -155,7 +155,8 @@ def test_visual_extensions_follow_the_dark_colour_scheme():
     assert "Canvas))" in engdiag  # the box fill falls back to the page background, not white
 
     renderers = Path(mathmark.__file__).parent / "renderers"
-    assert "prefers-color-scheme" in (renderers / "css" / "default.css").read_text("utf8")
-    assert "color-scheme: light dark" in (renderers / "css" / "default.css").read_text("utf8")
+    sheets = Path(mathmark.__file__).resolve().parents[2] / "themes" / "css"
+    assert "prefers-color-scheme" in (sheets / "default.css").read_text("utf8")
+    assert "color-scheme: light dark" in (sheets / "default.css").read_text("utf8")
     assert "mainGlyphColor" in (renderers / "js" / "mm-media.js").read_text("utf8")
-    assert "prefers-color-scheme: dark" in (renderers / "js" / "mm-visuals.css").read_text("utf8")
+    assert "prefers-color-scheme: dark" in (sheets / "visual.css").read_text("utf8")

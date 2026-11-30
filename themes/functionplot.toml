@@ -1,0 +1,7 @@
+title = "functionplot"
+description = "graph-paper look inspired by function-plot, styled plots"
+extends = "default"
+
+[base]
+css = "functionplot.css"
+mathjax_font = "fira"

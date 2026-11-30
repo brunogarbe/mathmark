@@ -9,6 +9,7 @@ dependencies = [
     "markdown-it-py>=3.0.0",
     "mdit-py-plugins>=0.4.0",
     "pyyaml>=6.0",
+    "tomli>=2.0; python_version < '3.11'",  # theme files are TOML (tomllib is in 3.11+)
 ]
 
 [project.scripts]
@@ -21,9 +22,11 @@ build-backend = "hatchling.build"
 [tool.hatch.build.targets.wheel]
 packages = ["src/mathmark"]
 
-# The notices of the bundled third-party code travel with the installed package.
+# The notices of the bundled third-party code and the theme files (TOML + CSS) travel with the
+# installed package; from a source checkout the code finds `themes/` at the project root.
 [tool.hatch.build.targets.wheel.force-include]
 "THIRD_PARTY_NOTICES.md" = "mathmark/THIRD_PARTY_NOTICES.md"
+"themes" = "mathmark/themes_data"
 
 # Without this the source distribution would contain every folder of the working copy
 # (old/, alpha/, output/, ...). Only what is needed to build, test and document the package.
@@ -34,6 +37,7 @@ include = [
     "/docs",
     "/examples",
     "/skills",
+    "/themes",
     "/installer",
     "/README.md",
     "/THIRD_PARTY_NOTICES.md",
