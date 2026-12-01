@@ -43,6 +43,7 @@ from markdown_it.utils import OptionsDict
 
 from .ast import normalize_math
 from .safety import neutralize_latex
+from .styles import SymbolStyles
 
 DIALECTS = ("auto", "latex", "typst", "hybrid")
 #: Removed dialect names that are still accepted and mean the same as their replacement.
@@ -260,6 +261,19 @@ def _make_convert_rule(  # type: ignore[no-untyped-def]
             or state.env.get("number_equations", False)
         )
         counter = int(state.env.get("equation_counter", 0))
+        # Symbol styles (`math-bb`, `math-rm`, `math-vec`, ...). The header fields are parsed again
+        # on their own (`inlineMode`), so their notes would only repeat the document's.
+        styles, style_notes = SymbolStyles.from_front_matter(fm)
+        if styles and doc_dialect in ("latex", "typst"):
+            style_notes.append(
+                "the math-* symbol styles only apply to the hybrid dialect, "
+                f"not to `math: {doc_dialect}` expressions"
+            )
+        if not state.inlineMode:
+            for note in style_notes:
+                text = f"math: {note}"
+                state.env.setdefault("math_style_diagnostics", []).append(text)
+                warnings.warn(text, stacklevel=1)
         # Untrusted input (the default) must not reach \href{javascript:...}, \input, ...
         trusted = bool(
             state.md.options.get("html") if allow_unsafe_latex is None else allow_unsafe_latex
@@ -270,7 +284,9 @@ def _make_convert_rule(  # type: ignore[no-untyped-def]
             if "raw" not in token.meta or "normalized" in token.meta:
                 return
             hint = token.meta.get("dialect_hint")
-            info = normalize_math(token.meta["raw"], hint or doc_dialect, bare=hybrid_bare)
+            info = normalize_math(
+                token.meta["raw"], hint or doc_dialect, bare=hybrid_bare, styles=styles
+            )
             if not trusted:
                 safe, blocked = neutralize_latex(info["latex"])
                 if blocked:
@@ -332,7 +348,8 @@ def _render_math_inline(
     env: MutableMapping[str, Any],
 ) -> str:
     token = tokens[idx]
-    return f'<span class="math-inline" {_data_attrs(token)}>\\({token.content}\\)</span>'
+    content = html.escape(token.content, quote=False)
+    return f'<span class="math-inline" {_data_attrs(token)}>\\({content}\\)</span>'
 
 
 def _render_math_block(
@@ -343,6 +360,7 @@ def _render_math_block(
     env: MutableMapping[str, Any],
 ) -> str:
     token = tokens[idx]
+    content = html.escape(token.content, quote=False)
     eq_id = token.attrGet("id")
     number = token.meta.get("number")
     id_attr = f' id="{html.escape(str(eq_id), quote=True)}"' if eq_id else ""
@@ -351,7 +369,7 @@ def _render_math_block(
     )
     return (
         f'<div class="math-block equation"{id_attr} {_data_attrs(token)}>'
-        f'<span class="equation-content">\\[{token.content}\\]</span>{num_html}</div>\n'
+        f'<span class="equation-content">\\[{content}\\]</span>{num_html}</div>\n'
     )
 
 

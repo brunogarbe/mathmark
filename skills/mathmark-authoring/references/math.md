@@ -49,8 +49,79 @@ and Equation [[#eq-kinetic]] gives the energy of a body with velocity $v$.
 | binomial, boxed | `\binom{n}{k}`, `\boxed{E=mc^2}` | `binom(n,k)`, `box(E=mc^2)` |
 
 **Words inside formulas must be quoted.** The AsciiMath reader splits unknown words into letters and
-may treat parts of them as symbols (`index` becomes `in d e x`). Write `\text{index}` or `"index"`,
-and `\operatorname{rank}` for operator names.
+may treat parts of them as symbols (`index` becomes `in d e x`, `logic` becomes `log i c`). Write
+`\text{index}` or `"index"`, and `\operatorname{rank}` for operator names.
+
+## Fractions and function names in AsciiMath input
+
+With AsciiMath-style input (set `math: hybrid` in the front matter, or use `` $`...`$ `` inline), `/` makes
+a fraction from the **run** of symbols touching it: no spaces and no operators between them.
+
+| Write | Reads as |
+| --- | --- |
+| `abc/d`, `dx/dy`, `1/2π` | `\frac{abc}{d}`, `\frac{dx}{dy}`, `\frac{1}{2π}` |
+| `d^2y/dx^2`, `d²y/dx²` | `\frac{d^2y}{dx^2}` |
+| `a+c/d` | `a + \frac{c}{d}`: an operator ends the run |
+| `a c/d` | `a \frac{c}{d}`: a space ends the run |
+| `(a+b)/(c+d)` | one fraction; the brackets disappear |
+| `(dy)/(du)(du)/(dx)` | two fractions: a bracketed denominator ends at its bracket |
+
+Function names need no space before their argument: `sinx`, `cosθ`, `logx`, `lnx` and `tgx` are
+`\sin x`, `\cos θ`, `\log x`, `\ln x` and `\operatorname{tg} x`. A function takes **one** operand, and
+the rest is not part of it:
+
+| Write | Reads as |
+| --- | --- |
+| `sinx/x`, `sin^2x/x`, `sin²x/x` | `\frac{\sin x}{x}`, `\frac{\sin^2 x}{x}` |
+| `sin(2π)/x` | `\frac{\sin (2π)}{x}`: use brackets when the argument has several parts |
+| `sin2π/x` | `\sin 2 \frac{π}{x}`: the argument is only `2` |
+| `sinx^2` | `\sin x^2`: write `sin^2 x` to square the function |
+
+When in doubt, add brackets or write the fraction with `\frac{}{}`.
+
+## Bold, upright and vector letters for the whole document
+
+With `math: hybrid`, the front matter can say once how some letters are drawn, so formulas stay plain:
+
+| Key | Draws the listed symbols | Example |
+| --- | --- | --- |
+| `math-bb` | bold | `math-bb: [F, v]`: `F` is `\mathbf{F}` |
+| `math-bbb` | blackboard bold | `math-bbb: [N]`: `N` is `\mathbb{N}` |
+| `math-rm` | upright (roman) | `math-rm: [d, e, i]`: `dx/dy` is `\frac{\mathrm{d} x}{\mathrm{d} y}` |
+| `math-vec` | vectors | `math-vec: [r, a]`: `a` is `\vec{a}`; `math-vec-style: bold` gives `\mathbf{a}` |
+
+Use a YAML list or `d e i`; an entry is one letter or ordinary symbol (`alpha`, `α` and `\alpha` are the same). Markup in
+the formula wins and is not wrapped twice (`bb(d)`, `\mathrm{e}`, `vec(a)`), so `\mathit{i}` keeps one `i` an index.
+Only hybrid math is styled, not `math: latex`. `mathmark check` reports a misspelt key (`math-bold`) or an entry that
+is not a symbol (`sin`, `RR`).
+
+<!-- check -->
+````markdown
+---
+title: Newton's Second Law
+math: hybrid
+math-bb: [F]
+math-rm: [d, e, i]
+math-vec: [a, v]
+---
+
+The force is $F = m a$. The acceleration is $a = dv/dt$, and a phase is $e^(i omega t)$.
+````
+
+<!-- check -->
+````markdown
+---
+title: Slopes and Waves
+math: hybrid
+---
+
+The slope is $dy/dx$ and the sinc function is $sinx/x$. A sum ends the fraction, so $a+c/d$
+means $a + c/d$ with only $c$ over $d$. The period of a wave is
+
+$$
+sin(2π)/x = sin^2x/x - cosθ
+$$
+````
 
 ## Multi-line formulas, matrices and cases
 

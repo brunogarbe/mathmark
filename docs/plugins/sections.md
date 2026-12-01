@@ -1,7 +1,7 @@
 # `section_wrapper_plugin`
 
 Heading ids, numbering and `<section>` nesting. Module: `mathmark.plugins.sections`.
-Example: [`examples/08_sections.md`](../../examples/08_sections.md).
+Example: [Hierarchical sections in `examples/02_extensions.md`](../../examples/02_extensions.md#sec-sections).
 
 ## Behaviour
 

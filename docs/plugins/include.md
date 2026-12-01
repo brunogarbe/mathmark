@@ -1,7 +1,7 @@
 # `include_plugin`
 
 Recursive file inclusion, expanded **before** block tokenization. Module: `mathmark.plugins.include`.
-Example: [`examples/01_include.md`](../../examples/01_include.md).
+Example: [File includes in `examples/02_extensions.md`](../../examples/02_extensions.md#sec-include).
 
 ## Syntax
 

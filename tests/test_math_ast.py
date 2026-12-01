@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from mathmark.plugins.math import normalize_math
+from mathmark.plugins.math import guess_math_dialect, normalize_math
 
 
 def check_latex(expr: str, expected: str) -> None:
@@ -23,6 +23,17 @@ def test_sum() -> None:
 def test_sqrt_and_root() -> None:
     check_latex("sqrt(x^2 + y^2)", r"\sqrt{x^{2} + y^{2}}")
     check_latex("root(3, x + 1)", r"\sqrt[3]{x + 1}")
+
+
+def test_curried_roots_use_hybrid_grouping_in_auto_mode() -> None:
+    for source in ("root(3)(27)", "root (3) (27)", "root(1+(2))(27)"):
+        info = normalize_math(source)
+        assert guess_math_dialect(source) == "hybrid"
+        assert info["latex"].startswith(r"\sqrt[")
+        assert info["latex"].endswith("{27}")
+        assert info["diagnostics"] == []
+    check_latex("root(3)(27)", r"\sqrt[3]{27}")
+    check_typst("root(3)(27)", "root(3, 27)")
 
 
 def test_floor_ceil_abs_norm() -> None:

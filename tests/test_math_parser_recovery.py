@@ -2,8 +2,9 @@
 
 import pytest
 
+from mathmark import render_mathmark
 from mathmark.plugins.math.ast import normalize_math
-from mathmark.plugins.math.hybrid import interpret_hybrid
+from mathmark.plugins.math.hybrid import hybrid_to_latex, hybrid_to_typst, interpret_hybrid
 
 
 @pytest.mark.parametrize(
@@ -42,3 +43,37 @@ def test_environment_does_not_split_grouped_alignment_character():
 
 def test_empty_argument_is_explicit():
     assert interpret_hybrid(r"\frac{a}{}")["diagnostics"] == []
+
+
+@pytest.mark.parametrize("dialect", ["auto", "typst", "hybrid", "latex", "asciimath"])
+@pytest.mark.parametrize(
+    "source, message",
+    [
+        ("(" * 400 + "x" + ")" * 400, "nesting"),
+        ("x" * 100001, "characters"),
+        ("x " * 10001, "tokens"),
+        ("a" + "/a" * 1000, "recursion"),
+    ],
+)
+def test_limits_apply_to_every_dialect(dialect, source, message):
+    result = normalize_math(source, dialect)
+    assert result["conversion_status"] == "unsupported"
+    assert any(message in item for item in result["diagnostics"])
+    assert result["diagnostic_details"][0]["end"] == len(source.strip())
+
+
+@pytest.mark.parametrize(
+    "translate, field", [(hybrid_to_latex, "latex"), (hybrid_to_typst, "typst")]
+)
+def test_direct_translators_recover_from_serialization_recursion(translate, field):
+    source = "a" + "/a" * 1000
+    result = interpret_hybrid(source)
+    assert result["conversion_status"] == "unsupported"
+    assert translate(source) == result[field]
+
+
+def test_default_render_recovers_from_deep_math():
+    source = "(" * 400 + "x" + ")" * 400
+    with pytest.warns(UserWarning, match="nesting"):
+        output = render_mathmark(f"${source}$", standalone=False)
+    assert "math-inline" in output

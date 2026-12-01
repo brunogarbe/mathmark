@@ -135,6 +135,9 @@ def check_source(
             1,
         )
 
+    for message in env.get("math_style_diagnostics", []):  # math-bb, math-rm, math-vec, ...
+        add("warning", "math-styles", message, 1)
+
     ids: dict[str, int | None] = {}
     last_line: int | None = None
     cited: list[tuple[str, int | None]] = []

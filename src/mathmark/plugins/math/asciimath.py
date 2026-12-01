@@ -22,6 +22,7 @@ brackets are closed implicitly and stray right brackets are kept as plain symbol
 from __future__ import annotations
 
 import re
+from collections.abc import Callable
 from dataclasses import dataclass, field, fields, is_dataclass
 from typing import Any
 
@@ -125,6 +126,7 @@ for _name, _lx, _ty in [
     ("vdots", "\\vdots", "dots.v"),
     ("ddots", "\\ddots", "dots.down"),
     ("quad", "\\quad", "quad"),
+    ("qquad", "\\qquad", "wide"),
     ("diamond", "\\diamond", "diamond"),
     ("square", "\\square", "square"),
     (":.", "\\therefore", "therefore"),
@@ -170,17 +172,27 @@ for _name, _lx, _ty in [
     ("vvv", "\\bigvee", "or.big"),
     ("nnn", "\\bigcap", "sect.big"),
     ("uuu", "\\bigcup", "union.big"),
+    ("bigcup", "\\bigcup", "union.big"),
+    ("bigcap", "\\bigcap", "sect.big"),
+    ("bigvee", "\\bigvee", "or.big"),
+    ("bigwedge", "\\bigwedge", "and.big"),
+    ("bigoplus", "\\bigoplus", "plus.circle.big"),
+    ("bigotimes", "\\bigotimes", "times.circle.big"),
+    ("bigsqcup", "\\bigsqcup", "union.sq.big"),
 ]:
     _add("op", _name, _lx, _ty)
 
 for _fn in (
-    "sin cos tan sec csc cot sinh cosh tanh sech csch coth arcsin arccos arctan log ln exp det "
-    "dim gcd lcm min max lim"
+    "sin cos tan sec csc cot sinh cosh tanh sech csch coth arcsin arccos arctan log ln lg exp det "
+    "dim gcd lcm min max lim liminf limsup"
 ).split():
     _add("fn", _fn, "\\" + _fn)
 _add("fn", "mod", "\\bmod")
 _add("fn", "lub", "\\operatorname{lub}", 'op("lub")')
 _add("fn", "glb", "\\operatorname{glb}", 'op("glb")')
+# Tangent and cotangent under their other common names (tg, ctg, arctg, arcctg).
+for _name in ("tg", "ctg", "arctg", "arcctg"):
+    _add("fn", _name, "\\operatorname{" + _name + "}", f'op("{_name}")')
 
 for _name, _lx, _ty in [
     ("(", "(", "("),
@@ -220,8 +232,16 @@ for _name, _lx, _ty in [
     ("tt", "\\mathtt{#}", "mono(#)"),
     ("fr", "\\mathfrak{#}", "frak(#)"),
     ("sf", "\\mathsf{#}", "sans(#)"),
+    ("ubrace", "\\underbrace{#}", "underbrace(#)"),
+    ("underbrace", "\\underbrace{#}", "underbrace(#)"),
+    ("obrace", "\\overbrace{#}", "overbrace(#)"),
+    ("overbrace", "\\overbrace{#}", "overbrace(#)"),
 ]:
     _add("u", _name, _lx, _ty)
+
+# Braces carry their label in a script (`ubrace(x)_("label")`); Typst takes it as a second argument.
+_UNDER_BRACES = {"ubrace", "underbrace"}
+_OVER_BRACES = {"obrace", "overbrace"}
 
 # Binary operators: `#1` and `#2` are the operands.
 for _name, _lx, _ty in [
@@ -245,46 +265,59 @@ _NUMBER_RE = re.compile(r"\d+(?:\.\d+)?")
 
 @dataclass(frozen=True)
 class Token:
-    """Lexical token: kind is num | id | text | one of the symbol kinds | other."""
+    """Lexical token: kind is num | id | text | one of the symbol kinds | other.
+
+    *space_before* records that whitespace separated this token from the previous one. The parser
+    uses it to decide how far a fraction reaches (see `Parser.parse_seq`); it is not part of
+    the token's identity.
+    """
 
     kind: str
     value: str
+    space_before: bool = field(default=False, compare=False, kw_only=True)
 
 
 def tokenize(src: str) -> list[Token]:
     """Split *src* into tokens using longest-match against the symbol table."""
     tokens: list[Token] = []
     pos, length = 0, len(src)
+    space = False
+
+    def add(kind: str, value: str) -> None:
+        nonlocal space
+        tokens.append(Token(kind, value, space_before=space))
+        space = False
+
     while pos < length:
         ch = src[pos]
         if ch.isspace():
+            space = True
             pos += 1
             continue
         if ch == '"':
             end = src.find('"', pos + 1)
             end = length if end == -1 else end
-            tokens.append(Token("text", src[pos + 1 : end]))
+            add("text", src[pos + 1 : end])
             pos = min(end + 1, length)
             continue
         text_call = _TEXT_CALL_RE.match(src, pos)
         if text_call:
             inner = next(g for g in text_call.groups() if g is not None)
-            tokens.append(Token("text", inner))
+            add("text", inner)
             pos = text_call.end()
             continue
         number = _NUMBER_RE.match(src, pos)
         if number:
-            tokens.append(Token("num", number.group(0)))
+            add("num", number.group(0))
             pos = number.end()
             continue
         for name in _NAMES_BY_LENGTH:
             if src.startswith(name, pos):
-                tokens.append(Token(_TABLE[name].kind, name))
+                add(_TABLE[name].kind, name)
                 pos += len(name)
                 break
         else:
-            kind = "id" if ch.isalpha() else "other"
-            tokens.append(Token(kind, ch))
+            add("id" if ch.isalpha() else "other", ch)
             pos += 1
     return tokens
 
@@ -448,6 +481,14 @@ class Unary(Node):
     def is_tall(self) -> bool:
         return self.sym.name in ("sqrt", "abs", "floor", "ceil", "norm") or self.arg.is_tall()
 
+    def brace(self) -> tuple[str, Node] | None:
+        """``("under" | "over", content)`` when this is an under- or overbrace."""
+        if self.sym.name in _UNDER_BRACES:
+            return "under", self.arg
+        if self.sym.name in _OVER_BRACES:
+            return "over", self.arg
+        return None
+
 
 @dataclass
 class Binary(Node):
@@ -492,6 +533,15 @@ class Script(Node):
         return any(part is not None and part.is_tall() for part in parts)
 
     def typst(self) -> str:
+        brace = getattr(self.base, "brace", lambda: None)()
+        if brace is not None:
+            side, content = brace
+            label, other = (self.sub, self.sup) if side == "under" else (self.sup, self.sub)
+            if label is not None:
+                out = f"{side}brace({content.typst()}, {label.typst()})"
+                if other is not None:
+                    out += ("^" if side == "under" else "_") + f"({other.typst()})"
+                return out
         out = self.base.typst()
         if isinstance(self.base, (Frac, Seq)):
             out = f"({out})"
@@ -548,6 +598,52 @@ class Cases(Node):
 # ---------------------------------------------------------------------------------------------
 
 _ARGUMENT_KINDS = {"num", "id", "text", "l", "u", "b", "fn"}
+
+# Symbols that behave like letters inside a fraction operand (``1/2π``, ``∂²f/∂x²``); every other
+# symbol (operators, relations, arrows, logic) is an operator and ends the operand.
+_ORDINARY_LATEX = frozenset(
+    {_TABLE[name].latex for name in _GREEK}
+    | {_TABLE[name].latex for name in ("epsi", "varphi", "vartheta", "varpi", "varrho", "varsigma")}
+    | {_TABLE["epsilon"].latex}
+    | set(
+        r"\infty \partial \nabla \aleph \beth \gimel \daleth \emptyset \varnothing "
+        r"\hbar \ell \Re \Im "
+        r"\wp \imath \jmath \angle \triangle \square \diamond \prime".split()
+    )
+)
+_ORDINARY_PREFIXES = (
+    "\\mathbb{", "\\mathcal{", "\\mathbf{", "\\mathfrak{", "\\mathscr{", "\\mathit{",
+)
+_POSTFIX = frozenset({"!", "'", "′", "″", "%"})  # factorial, primes, percent stay on their operand
+
+
+def _is_ordinary_latex(latex: str) -> bool:
+    return latex in _ORDINARY_LATEX or latex.startswith(_ORDINARY_PREFIXES)
+
+
+def _is_function_application(node: Node) -> bool:
+    """``sin x``, ``cos(x)``: a function with its one argument, which ends a fraction operand."""
+    return (
+        isinstance(node, Seq)
+        and len(node.items) == 2
+        and isinstance(node.items[0], Leaf)
+        and node.items[0].kind == "fn"
+    )
+
+
+_LIMIT_OPERATORS = frozenset({r"\lim", r"\liminf", r"\limsup", r"\max", r"\min", r"\sup", r"\inf"})
+
+
+def _is_limit_operator(node: Node) -> bool:
+    """A limit operator with a subscript takes what follows as its operand."""
+    return (
+        isinstance(node, Script)
+        and node.sub is not None
+        and isinstance(node.base, Leaf)
+        and node.base.kind == "fn"
+        and node.base.sym is not None
+        and node.base.sym.latex in _LIMIT_OPERATORS
+    )
 _OPENING_STRIPPABLE = {"(": ")", "[": "]", "{": "}"}
 
 
@@ -601,23 +697,101 @@ class Parser:
         seq = self.parse_seq()
         return seq.items[0] if len(seq.items) == 1 else seq
 
-    def parse_seq(self, in_group: bool = False, lr_close: str | None = None) -> Seq:
+    # -- operands and fractions -----------------------------------------------------------------
+    _OPERAND_KINDS = frozenset({"num", "id", "text", "fn", "u", "b", "l", "lr"})
+    _DELIMITED_KINDS = frozenset({"l", "lr"})
+
+    def _is_operand(self, tok: Token) -> bool:
+        """Whether *tok* is part of an operand (a variable, number, group, ...) and not an operator.
+
+        Operators and relations (``+ - = <= xx in ,``), big operators and closing brackets end a
+        fraction operand; so do spaces (see `parse_seq`).
+        """
+        if tok.kind in self._OPERAND_KINDS:
+            return True
+        if tok.kind == "sym":
+            try:
+                return _is_ordinary_latex(self.lookup(tok.value).latex)
+            except KeyError:
+                return False
+        return tok.kind == "other" and tok.value in _POSTFIX
+
+    @staticmethod
+    def _is_slash(tok: Token) -> bool:
+        return tok.kind == "other" and tok.value == "/"
+
+    def parse_seq(
+        self,
+        in_group: bool = False,
+        lr_close: str | None = None,
+        stop: Callable[[Token], bool] | None = None,
+    ) -> Seq:
+        """Parse a sequence of items; ``/`` makes a fraction out of the *tight runs* around it.
+
+        A tight run is a stretch of operands written without spaces and without operators between
+        them: ``abc/d``, ``d^2y/dx^2`` and ``1/2π`` are single fractions, while in ``a c/d`` and
+        ``a+c/d`` only ``c`` is the numerator. A space or an operator ends the run. A function
+        and its argument (``sin x``) count as one operand.
+        """
         items: list[Node] = []
+        operand: list[bool] = []  # items[i] is an operand and not an operator
+        glued: list[bool] = []  # items[i] is written directly against items[i - 1]
         while (tok := self.peek()) is not None:
             if in_group and tok.kind == "r":
                 break
             if in_group and lr_close and tok.kind == "lr" and tok.value == lr_close:
                 break
-            items.append(self.parse_expr())
+            if stop is not None and stop(tok):
+                break
+            is_operand = self._is_operand(tok)
+            items.append(self.parse_intermediate())
+            if is_operand and _is_limit_operator(items[-1]):
+                is_operand = False  # `lim_(x->0)(sin x)/x`: the limit is not part of the numerator
+            operand.append(is_operand)
+            glued.append(
+                is_operand
+                and len(items) > 1
+                and operand[-2]
+                and not tok.space_before
+                and not isinstance(items[-2], Frac)  # `(a)/(b)(c)/(d)` is two fractions
+                and not _is_function_application(items[-2])  # `sin2π/x` is sin 2, then π/x
+            )
+            while (nxt := self.peek()) is not None and self._is_slash(nxt):
+                self.pop()
+                denominator = self._parse_denominator()
+                start = len(items) - 1
+                while operand[start] and glued[start]:
+                    start -= 1
+                numerator = items[start] if start == len(items) - 1 else Seq(items[start:])
+                items[start:] = [Frac(_strip(numerator), _strip(denominator))]
+                operand[start:] = [True]
+                glued[start:] = [glued[start]]
         return Seq(items)
 
-    def parse_expr(self) -> Node:
-        left = self.parse_intermediate()
-        while (tok := self.peek()) is not None and tok.kind == "other" and tok.value == "/":
-            self.pop()
-            right = self.parse_intermediate()
-            left = Frac(_strip(left), _strip(right))
-        return left
+    def _parse_denominator(self) -> Node:
+        """The tight run of operands after a ``/`` (a leading sign belongs to the run)."""
+        tok = self.peek()
+        if tok is None:
+            return Seq([])
+        parts: list[Node] = []
+        if tok.kind == "other" and tok.value in ("-", "+"):
+            after = self.tokens[self.pos + 1] if self.pos + 1 < len(self.tokens) else None
+            if after is not None and self._is_operand(after) and not after.space_before:
+                parts.append(self.parse_intermediate())
+                tok = self.peek()
+        is_operand = tok is not None and self._is_operand(tok)
+        parts.append(self.parse_intermediate())
+        if tok is not None and tok.kind in self._DELIMITED_KINDS:
+            is_operand = False  # a bracketed denominator is explicit: `(dy)/(du)(du)/(dx)`
+        if is_operand:
+            while (
+                (nxt := self.peek()) is not None
+                and self._is_operand(nxt)
+                and not nxt.space_before
+                and not _is_function_application(parts[-1])  # `1/sin2π` is 1/(sin 2), then π
+            ):
+                parts.append(self.parse_intermediate())
+        return parts[0] if len(parts) == 1 else Seq(parts)
 
     def parse_intermediate(self) -> Node:
         base = self.parse_simple()
@@ -660,12 +834,16 @@ class Parser:
         return Binary(sym, first, second)
 
     def _parse_function(self, tok: Token) -> Node:
-        """`sin x`, `cos(x)`: a function name applies to the simple expression that follows."""
+        """`sin x`, `cos(x)`, `sinx`: a function name applies to the single operand that follows.
+
+        The operand keeps its own scripts (`sin x^2` is `sin` of `x^2`). Whatever comes after it
+        is not part of the application: `sin2π` is `sin 2` followed by `π`.
+        """
         name = Leaf("fn", tok.value, self.lookup(tok.value))
         nxt = self.peek()
         if nxt is None or not self._starts_argument(nxt):
             return name
-        return Seq([name, self.parse_simple()])
+        return Seq([name, self.parse_intermediate()])
 
     def parse_group(self, opener: Token) -> Node:
         lr_close = opener.value if opener.kind == "lr" else None

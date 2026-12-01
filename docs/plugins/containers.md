@@ -2,7 +2,7 @@
 
 Figures, theorem-like statements and CSV tables. Module: `mathmark.plugins.containers`.
 It registers three plugins that can also be used separately: `figure_plugin`, `theorem_plugin` and
-`csv_table_plugin`. Example: [`examples/07_containers.md`](../../examples/07_containers.md).
+`csv_table_plugin`. Example: [Academic containers in `examples/02_extensions.md`](../../examples/02_extensions.md#sec-containers).
 
 ## Statements
 

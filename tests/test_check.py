@@ -196,7 +196,7 @@ def test_check_does_not_shadow_rendering_of_other_files(tmp_path) -> None:
     assert main([str(src), "-o", str(out)]) == 0 and out.exists()
 
 
-@pytest.mark.parametrize("name", ["examples/10_fretboard.md", "examples/04_math_translate.md"])
+@pytest.mark.parametrize("name", ["examples/10_fretboard.md", "examples/03_math.md"])
 def test_bundled_examples_have_no_errors(name: str) -> None:
     from pathlib import Path
 

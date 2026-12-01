@@ -210,6 +210,11 @@ uv run mathmark --demo -f html -o output.html
 uv run python examples/run_all.py   # runs the CLI over every examples/*.md
 ```
 
+Start with [standard Markdown](examples/01_commonmark.md) and
+[core MathMark extensions](examples/02_extensions.md). The extensions example
+combines includes, front matter, attributes, BibTeX, citations, containers,
+sections and cross-references.
+
 For code fences in 15 languages, see [`examples/14_code.md`](examples/14_code.md).
 It includes programming, web, structured-data and shell snippets. Render it with
 `uv run mathmark examples/14_code.md -o output/14_code.html`.
@@ -426,7 +431,7 @@ MathMark is safe for untrusted input out of the box:
 
 ## Syntax notes
 
-- **Display math** takes a label as `$$ ... $$ (eq-id)`, `{#eq-id}` or `{eq-id}`, on one line or several; fences use ```` ```math {#eq-id} ````. All math shares one numbering. Choose a dialect with `math: hybrid|latex|typst|auto` in the front matter; `hybrid` (AsciiMath plus Unicode and LaTeX) is described in `docs/plugins/math-hybrid.md`.
+- **Display math** takes a label as `$$ ... $$ (eq-id)`, `{#eq-id}` or `{eq-id}`, on one line or several; fences use ```` ```math {#eq-id} ````. All math shares one numbering. Choose a dialect with `math: hybrid|latex|typst|auto` in the front matter; `hybrid` (AsciiMath plus Unicode and LaTeX) is described in `docs/plugins/math-hybrid.md`. With `math: hybrid`, the front-matter keys `math-bb`, `math-bbb`, `math-rm` and `math-vec` draw listed letters bold, blackboard bold, upright or as vectors in every formula (`math-rm: [d, e, i]` makes `dx/dy` use an upright d).
   Inline `$...$` follows Pandoc rules, so `costs $5 and $10` stays text.
 - **Theorems** accept a title: `::: theorem #thm-id title="Equal Temperament Ratio"`; it renders in the heading
   (plain text only).

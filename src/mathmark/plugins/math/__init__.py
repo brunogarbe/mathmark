@@ -10,10 +10,12 @@ from .hybrid import (
     parse_hybrid,
 )
 from .index import DIALECTS, math_plugin, math_translate_plugin
+from .styles import SymbolStyles
 
 __all__ = [
     "DIALECTS",
     "MathParser",
+    "SymbolStyles",
     "guess_math_dialect",
     "hybrid_to_latex",
     "hybrid_to_typst",

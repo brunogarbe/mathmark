@@ -1,7 +1,7 @@
 # `yaml_front_matter_plugin`
 
 YAML metadata at the top of the document. Module: `mathmark.plugins.front_matter_ex`.
-Example: [`examples/02_front_matter.md`](../../examples/02_front_matter.md).
+Example: [YAML front matter in `examples/02_extensions.md`](../../examples/02_extensions.md#sec-front-matter).
 
 ## Syntax
 
@@ -34,6 +34,7 @@ Built on `mdit_py_plugins.front_matter`; the block is removed from the rendered 
 | `resource-path` | [include](include.md) | Extra directories searched for includes. |
 | `math` | [math](math.md) | Document math dialect: `auto`, `hybrid`, `latex` or `typst` (`asciimath` means `hybrid`). |
 | `number-equations` | [math](math.md) | Number every display equation. |
+| `math-bb`, `math-bbb`, `math-rm`, `math-vec`, `math-vec-style` | [math](math-hybrid.md#symbol-styles-from-the-front-matter) | Symbols drawn bold, blackboard bold, upright or as vectors in every formula of the document: `math-rm: [d, e, i]`. |
 
 ## Math and Markdown in `title`, `subtitle` and `abstract`
 

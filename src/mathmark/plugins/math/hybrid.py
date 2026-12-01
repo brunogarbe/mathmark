@@ -20,8 +20,9 @@ from __future__ import annotations
 
 import re
 import unicodedata
-from dataclasses import dataclass, field
-from typing import Any
+from collections.abc import Callable
+from dataclasses import dataclass, field, replace
+from typing import TYPE_CHECKING, Any
 
 from . import unicode_map as um
 from .asciimath import (
@@ -38,7 +39,11 @@ from .asciimath import (
     Token,
     _normalize_spacing,
 )
+from .limits import MAX_NESTING, MAX_SOURCE_LENGTH, MAX_TOKENS
 from .typst_names import TYPST_NAMES
+
+if TYPE_CHECKING:
+    from .styles import SymbolStyles
 
 # ---------------------------------------------------------------------------------------------
 # Symbol registry
@@ -117,7 +122,24 @@ _ESCAPED_SYMBOLS: dict[str, tuple[str, str]] = {
     "#": (r"\#", r"\#"),
     "_": (r"\_", r"\_"),
 }
-_SPACING_NAMES = {"quad": "quad", "qquad": "wide"}
+# Zero-argument LaTeX commands that are written as-is; the value is the Typst form.
+_SPACING_NAMES = {
+    "quad": "quad",
+    "qquad": "wide",
+    "hline": "",  # a rule in an array; Typst's mat() has none
+    "mathstrut": "",
+    "mod": 'quad "mod"',
+    "dag": "dagger",
+    "ddag": "dagger.double",
+    "bigtriangleup": "triangle.stroked.t",
+    "bigtriangledown": "triangle.stroked.b",
+}
+_SPACING_NAMES.update(
+    {
+        f"var{name}": f"italic({name})"
+        for name in "Gamma Delta Theta Lambda Xi Pi Sigma Upsilon Phi Psi Omega".split()
+    }
+)
 
 
 def _register(key: str, kind: str, latex: str, typst: str) -> Symbol:
@@ -275,7 +297,22 @@ _spec("colorbox", "cm", r"\colorbox{#1}{#2}", "#highlight(fill: #1, $#2$)")
 _spec("fcolorbox", "ccm", r"\fcolorbox{#1}{#2}{#3}", "#box(stroke: #1, fill: #2, inset: 2pt, $#3$)")
 _spec("pmod", "m", r"\pmod{#1}", "quad (mod #1)")
 _spec("tag", "r", r"\tag{#1}", "")
+_spec("tag*", "r", r"\tag*{#1}", "")
 _spec("substack", "s", r"\substack{#1}", "#1")
+_spec("phantom hphantom vphantom", "m", "@{#1}", "#hide($#1$)")
+_spec("smash", "m", r"\smash{#1}", "#box(height: 0pt, $#1$)")
+_spec("hspace", "t", r"\hspace{#1}", "#h(#1)")
+_spec("prescript", "mmm", r"{}_{#2}^{#1}{#3}", "attach(#3, tl: #1, bl: #2)")
+for _name, _kind in {
+    "mathop": "large",
+    "mathrel": "relation",
+    "mathbin": "binary",
+    "mathord": "normal",
+    "mathpunct": "punctuation",
+    "mathopen": "opening",
+    "mathclose": "closing",
+}.items():
+    _spec(_name, "m", "@{#1}", f'#math.class("{_kind}", $#1$)')
 
 _BARE: dict[str, CmdSpec] = {
     "binom": CmdSpec("p", r"\binom{#1}{#2}", "binom(#1, #2)", split=2),
@@ -296,7 +333,7 @@ _ENV_TYPST_MATRIX = {
     "bmatrix": 'delim: "[", ',
     "Bmatrix": 'delim: "{", ',
     "vmatrix": 'delim: "|", ',
-    "Vmatrix": 'delim: "||", ',
+    "Vmatrix": 'delim: "‖", ',
 }
 _ENV_ALIGNED = {
     "aligned", "align", "align*", "alignat", "alignat*", "alignedat", "gathered", "gather",
@@ -393,11 +430,15 @@ class _Lexer:
 
     def tokens(self) -> list[HToken]:
         src, n = self.src, len(self.src)
+        space = False
         while self.pos < n:
             ch = src[self.pos]
             if ch.isspace():
+                space = True
                 self.pos += 1
-            elif ch == '"':
+                continue
+            start = len(self.out)
+            if ch == '"':
                 end = src.find('"', self.pos + 1)
                 end = n if end == -1 else end
                 self.emit("text", src[self.pos + 1 : end])
@@ -406,6 +447,9 @@ class _Lexer:
                 self.backslash()
             elif not self.special():
                 self.ordinary()
+            if space and len(self.out) > start:  # whitespace came before what was just read
+                self.out[start] = replace(self.out[start], space_before=True)
+                space = False
         return self.out
 
     # -- backslash constructs -----------------------------------------------------------------
@@ -428,9 +472,11 @@ class _Lexer:
             return
         name, end = match.group(1), match.end()
         self.pos = end
-        if name == "operatorname" and src.startswith("*", end):
-            name, self.pos = "operatorname*", end + 1
-        if name in ("begin", "end"):
+        if name in ("operatorname", "tag") and src.startswith("*", end):
+            name, self.pos = name + "*", end + 1
+        if name in _INFIX:
+            self.emit("infix", name)
+        elif name in ("begin", "end"):
             self.environment(name)
         elif name in ("left", "right", "middle"):
             self.delimiter(name, name)
@@ -659,6 +705,23 @@ def _typst_string(text: str) -> str:
     return text.replace("\\", "\\\\").replace('"', '\\"')
 
 
+_LENGTH = re.compile(r"\s*(-?(?:\d+\.?\d*|\.\d+))\s*(em|pt|mm|cm|in|ex)\s*")
+
+
+def _typst_length(text: str) -> str:
+    """A Typst length for a LaTeX one (``1em``, ``-3pt``); anything else becomes ``0pt``.
+
+    The argument is never copied into the Typst source unchanged, so it cannot carry code.
+    """
+    match = _LENGTH.fullmatch(text)
+    if match is None:
+        return "0pt"
+    number, unit = float(match.group(1)), match.group(2)
+    if unit == "ex":  # Typst has no ex unit; one ex is about half an em
+        number, unit = number / 2, "em"
+    return f"{number:g}{unit}"
+
+
 def _latex_to_typst(text: str) -> str:
     """Best-effort Typst form of opaque LaTeX (the same approximation the latex dialect uses)."""
     return '"' + _typst_string("[unsupported LaTeX: " + text + "]") + '"'
@@ -702,15 +765,28 @@ class Cmd(Node):
             if index >= len(self.args):
                 return ""
             arg = self.args[index]
+            before = template[: match.start()]
             if isinstance(arg, Node):
-                return getattr(arg, lang)()
+                value = getattr(arg, lang)()
+                if lang == "typst" and not value and before.endswith(": "):
+                    return "zws"  # an empty named argument such as `tl: ` is a Typst syntax error
+                return value
             if lang == "latex":
                 return arg
-            if template[: match.start()].endswith(("fill: ", "stroke: ")):
+            if before.endswith(("fill: ", "stroke: ")):
                 return _typst_color(arg)
+            if before.endswith("#h("):
+                return _typst_length(arg)
             return _typst_string(arg) if '"#' in template else arg
 
         return _PLACEHOLDER.sub(sub, template)
+
+    def brace(self) -> tuple[str, Node] | None:
+        """``("under" | "over", content)`` for ``\\underbrace`` and ``\\overbrace``."""
+        if self.name in ("underbrace", "overbrace") and self.args:
+            if isinstance(self.args[0], Node):
+                return ("under" if self.name == "underbrace" else "over"), self.args[0]
+        return None
 
     def latex(self) -> str:
         return self._fill(self.latex_template, "latex")
@@ -719,7 +795,29 @@ class Cmd(Node):
         return self._fill(self.typst_template, "typst")
 
     def is_tall(self) -> bool:
-        return self.name in ("frac", "dfrac", "tfrac", "cfrac", "binom", "dbinom", "tbinom", "sqrt")
+        return self.name in (
+            "frac", "dfrac", "tfrac", "cfrac", "binom", "dbinom", "tbinom", "sqrt", "atop",
+        )  # fmt: skip
+
+
+@dataclass
+class Infix(Node):
+    r"""A TeX infix primitive (``\over``, ``\atop``, ``\choose``) before its operands are known."""
+
+    name: str
+
+    def latex(self) -> str:
+        return "\\" + self.name
+
+    def typst(self) -> str:
+        return ""
+
+
+_INFIX: dict[str, tuple[str, str, str]] = {
+    "over": ("frac", r"\frac{#1}{#2}", "(#1)/(#2)"),
+    "choose": ("binom", r"\binom{#1}{#2}", "binom(#1, #2)"),
+    "atop": ("atop", r"{#1 \atop #2}", "vec(delim: #none, #1, #2)"),
+}
 
 
 @dataclass
@@ -894,7 +992,38 @@ class HybridParser(Parser):
             self.diagnostics.append(f"conflicting {kind}scripts; group them explicitly")
         return node
 
+    # -- infix primitives ---------------------------------------------------------------------
+    _OPERAND_KINDS = Parser._OPERAND_KINDS | {"cmd", "bare", "raw", "frac", "left", "begin"}
+    _DELIMITED_KINDS = Parser._DELIMITED_KINDS | {"left"}
+
+    def parse_seq(
+        self,
+        in_group: bool = False,
+        lr_close: str | None = None,
+        stop: Callable[[Token], bool] | None = None,
+    ) -> Seq:
+        seq = super().parse_seq(in_group, lr_close, stop)
+        seq.items = self._resolve_infix(seq.items)
+        return seq
+
+    def _resolve_infix(self, items: list[Node]) -> list[Node]:
+        r"""Turn ``a \over b`` into one node: the first infix splits the whole group, as in TeX."""
+        at = next((i for i, item in enumerate(items) if isinstance(item, Infix)), None)
+        if at is None:
+            return items
+        marker = items[at]
+        assert isinstance(marker, Infix)
+        right = items[at + 1 :]
+        if any(isinstance(item, Infix) for item in right):
+            self.diagnostics.append(f"ambiguous \\{marker.name}: group the operands explicitly")
+            right = [item for item in right if not isinstance(item, Infix)]
+        name, latex, typst = _INFIX[marker.name]
+        return [Cmd(name, latex, typst, [Seq(items[:at]), Seq(right)])]
+
     # -- handlers -----------------------------------------------------------------------------
+    def _h_infix(self, tok: Token) -> Node:
+        return Infix(tok.value)
+
     def _h_raw(self, tok: Token) -> Node:
         self.diagnostics.append("opaque LaTeX has no exact Typst form; a best-effort one is used")
         return Raw(tok.value)
@@ -918,13 +1047,11 @@ class HybridParser(Parser):
         return Raw(f"\\{tok.value}{delim}", _DELIMITER_TYPST.get(delim, ""))
 
     def _h_left(self, tok: Token) -> Node:
-        items: list[Node] = []
+        items = self.parse_seq(stop=lambda nxt: nxt.kind == "right").items
         right = "."
-        while (nxt := self.peek()) is not None:
-            if nxt.kind == "right":
-                right = self.pop().value  # type: ignore[union-attr]
-                break
-            items.append(self.parse_expr())
+        nxt = self.peek()
+        if nxt is not None and nxt.kind == "right":
+            right = self.pop().value  # type: ignore[union-attr]
         else:
             self.diagnostics.append(r"\left without a matching \right")
         return Delimited(tok.value, Seq(items), right)
@@ -1091,17 +1218,17 @@ def _split_commas(tokens: list[HToken], parts: int) -> list[list[HToken]]:
 def parse_hybrid(src: str, *, bare: bool = True) -> tuple[Node, list[str]]:
     """Parse hybrid *src*; return the AST and the list of diagnostics."""
     diagnostics: list[str] = []
-    if len(src) > 100_000:
-        return Raw(src), ["math input exceeds 100000 characters"]
+    if len(src) > MAX_SOURCE_LENGTH:
+        return Raw(src), [f"math input exceeds {MAX_SOURCE_LENGTH} characters"]
     tokens = tokenize_hybrid(src, bare=bare, diagnostics=diagnostics)
-    if len(tokens) > 10_000:
-        return Raw(src), ["math input exceeds 10000 tokens"]
+    if len(tokens) > MAX_TOKENS:
+        return Raw(src), [f"math input exceeds {MAX_TOKENS} tokens"]
     depth = 0
     for token in tokens:
         if token.kind in {"l", "left", "begin"}:
             depth += 1
-            if depth > 64:
-                return Raw(src), ["math nesting exceeds 64 levels"]
+            if depth > MAX_NESTING:
+                return Raw(src), [f"math nesting exceeds {MAX_NESTING} levels"]
         elif token.kind in {"r", "right", "end"}:
             depth = max(0, depth - 1)
     try:
@@ -1110,21 +1237,29 @@ def parse_hybrid(src: str, *, bare: bool = True) -> tuple[Node, list[str]]:
         return Raw(src), [*diagnostics, "math expression exceeds recursion limit"]
 
 
-def hybrid_to_latex(src: str, *, bare: bool = True) -> str:
+def hybrid_to_latex(src: str, *, bare: bool = True, styles: SymbolStyles | None = None) -> str:
     """Translate hybrid *src* to LaTeX math."""
-    return _normalize_spacing(parse_hybrid(src, bare=bare)[0].latex())
+    return interpret_hybrid(src, bare=bare, styles=styles)["latex"]
 
 
-def hybrid_to_typst(src: str, *, bare: bool = True) -> str:
+def hybrid_to_typst(src: str, *, bare: bool = True, styles: SymbolStyles | None = None) -> str:
     """Translate hybrid *src* to Typst math."""
-    return _normalize_spacing(parse_hybrid(src, bare=bare)[0].typst())
+    return interpret_hybrid(src, bare=bare, styles=styles)["typst"]
 
 
-def interpret_hybrid(src: str, *, bare: bool = True) -> dict[str, Any]:
-    """Interpret *src* and return the metadata dict used by MathMark math tokens."""
+def interpret_hybrid(
+    src: str, *, bare: bool = True, styles: SymbolStyles | None = None
+) -> dict[str, Any]:
+    """Interpret *src* and return the metadata dict used by MathMark math tokens.
+
+    *styles* (see `mathmark.plugins.math.styles`) draws chosen symbols bold, upright or as
+    vectors; it is applied to the parsed tree, so the grammar is unaffected.
+    """
     source = src.strip()
     ast, diagnostics = parse_hybrid(source, bare=bare)
     try:
+        if styles:
+            ast = styles.apply(ast)
         latex = _normalize_spacing(ast.latex())
         typst = _normalize_spacing(ast.typst())
         ast_data = ast.to_dict()

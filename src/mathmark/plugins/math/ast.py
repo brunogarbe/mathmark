@@ -4,9 +4,13 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass, field
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
+from .limits import MAX_NESTING, MAX_SOURCE_LENGTH, MAX_TOKENS
 from .unicode_map import has_unicode_math
+
+if TYPE_CHECKING:
+    from .styles import SymbolStyles
 
 
 class MathNode:
@@ -738,6 +742,22 @@ def looks_like_latex(expr: str) -> bool:
     return bool(re.search(r"\\[A-Za-z]+", expr))
 
 
+def _has_curried_root(expr: str) -> bool:
+    """Distinguish AsciiMath's root(n)(x) from Typst's root(n, x)."""
+    if not re.search(r"\broot\s*\(", expr):
+        return False
+    tokens = tokenize_math(expr)
+    roots: list[bool] = []
+    for index, token in enumerate(tokens):
+        if token.kind == "LPAREN":
+            roots.append(index > 0 and tokens[index - 1].value == "root")
+        elif token.kind == "RPAREN" and roots:
+            is_root = roots.pop()
+            if is_root and index + 1 < len(tokens) and tokens[index + 1].kind == "LPAREN":
+                return True
+    return False
+
+
 def guess_math_dialect(expr: str) -> str:
     """Classify *expr* as `'latex'`, `'hybrid'`, `'typst'`, or `'plain'`.
 
@@ -746,6 +766,8 @@ def guess_math_dialect(expr: str) -> str:
     if looks_like_latex(expr):
         return "latex"
     if has_unicode_math(expr):
+        return "hybrid"
+    if _has_curried_root(expr):
         return "hybrid"
     if re.search(
         r"\b(sum|prod|sqrt|root|floor|ceil|abs|norm|mat|cases|hat|bar|vec|dot|ddot|tilde)\b",
@@ -767,7 +789,38 @@ def normalize_spacing(text: str) -> str:
     return text.strip()
 
 
-def normalize_math(expr: str, dialect: str = "auto", *, bare: bool = True) -> dict[str, Any]:
+def _failed_math(source: str, dialect: str, message: str) -> dict[str, Any]:
+    """Preserve input as inert text when parsing or serialization exceeds a limit."""
+    from .hybrid import Raw
+
+    return {
+        "source": source,
+        "normalized": source,
+        "latex": source,
+        "typst": Raw(source).typst(),
+        "dialect": dialect,
+        "ast": {"type": "raw", "value": source},
+        "diagnostics": [message],
+        "conversion_status": "unsupported",
+        "diagnostic_details": [
+            {
+                "code": "math.parse",
+                "severity": "warning",
+                "message": message,
+                "start": 0,
+                "end": len(source),
+            }
+        ],
+    }
+
+
+def normalize_math(
+    expr: str,
+    dialect: str = "auto",
+    *,
+    bare: bool = True,
+    styles: SymbolStyles | None = None,
+) -> dict[str, Any]:
     """Parse and normalize a math expression into LaTeX, Typst, and AST dictionary.
 
     *dialect* is ``"auto"`` (guess with `guess_math_dialect`) or one of ``"latex"`` (pass
@@ -775,18 +828,27 @@ def normalize_math(expr: str, dialect: str = "auto", *, bare: bool = True) -> di
     Unicode and LaTeX constructs, see `mathmark.plugins.math.hybrid`; *bare* enables the
     backslash-free command names) or ``"typst"`` (the loose Typst-style parser). Guessed
     AsciiMath is interpreted by the hybrid parser, a superset of AsciiMath.
+
+    *styles* (`mathmark.plugins.math.styles.SymbolStyles`) restyles chosen symbols of the hybrid
+    dialect; LaTeX and Typst expressions are returned as written.
     """
     source = expr.strip()
     if dialect == "asciimath":  # removed dialect: AsciiMath is read by the hybrid parser
         dialect = "hybrid"
     if dialect not in ("auto", "latex", "typst", "hybrid"):
         raise ValueError(f"Unknown math dialect {dialect!r}")
+    if len(source) > MAX_SOURCE_LENGTH:
+        return _failed_math(
+            source,
+            "plain" if dialect == "auto" else dialect,
+            f"math input exceeds {MAX_SOURCE_LENGTH} characters",
+        )
     guessed = guess_math_dialect(source) if dialect == "auto" else dialect
 
     if guessed == "hybrid":
         from .hybrid import interpret_hybrid
 
-        return interpret_hybrid(source, bare=bare)
+        return interpret_hybrid(source, bare=bare, styles=styles)
     dialect = guessed
 
     if dialect == "latex":
@@ -808,14 +870,31 @@ def normalize_math(expr: str, dialect: str = "auto", *, bare: bool = True) -> di
         }
 
     parser = MathParser(source)
-    ast = parser.parse()
-    latex_str = normalize_spacing(ast.to_latex())
-    typst_str = normalize_spacing(ast.to_typst())
+    if len(parser.tokens) > MAX_TOKENS:
+        return _failed_math(source, dialect, f"math input exceeds {MAX_TOKENS} tokens")
+    depth = 0
+    for token in parser.tokens:
+        if token.kind in {"LPAREN", "LBRACE", "LBRACK"}:
+            depth += 1
+            if depth > MAX_NESTING:
+                return _failed_math(source, dialect, f"math nesting exceeds {MAX_NESTING} levels")
+        elif token.kind in {"RPAREN", "RBRACE", "RBRACK"}:
+            depth = max(0, depth - 1)
+    try:
+        ast = parser.parse()
+        latex_str = normalize_spacing(ast.to_latex())
+        typst_str = normalize_spacing(ast.to_typst())
+        ast_data = ast.to_dict()
+    except RecursionError:
+        return _failed_math(source, dialect, "math expression exceeds recursion limit")
     return {
         "source": source,
         "normalized": latex_str,
         "latex": latex_str,
         "typst": typst_str,
         "dialect": dialect,
-        "ast": ast.to_dict(),
+        "ast": ast_data,
+        "diagnostics": [],
+        "diagnostic_details": [],
+        "conversion_status": "supported",
     }

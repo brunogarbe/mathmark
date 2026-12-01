@@ -1,11 +1,18 @@
 ---
-title: "Ten MathMark Learning Journeys"
-subtitle: "Examples 18–27: explanations, citations and working visual extensions"
+title: "MathMark Example Gallery"
+subtitle: "CommonMark, core extensions and learning journeys"
 lang: en
 abstract: >
-  Explore ten substantial lessons and reports built from MathMark's current
-  math, code, plot, diagram, chess, fretboard and model extensions.
+  Start with standard Markdown and the core MathMark extensions, then explore
+  lessons and reports using math, code, plots, diagrams, chess, fretboards and models.
 ---
+
+# Start with Markdown
+
+| Example | Markdown source | Rendered page | Features |
+| --- | --- | --- | --- |
+| 01. CommonMark | [Standard Markdown](../examples/01_commonmark.md) | [HTML](../output/01_commonmark.html) | Headings, paragraphs, emphasis, lists, quotes, code, links, images and escapes |
+| 02. Extensions | [Core MathMark extensions](../examples/02_extensions.md) | [HTML](../output/02_extensions.html) | Includes, front matter, attributes, BibTeX, citations, containers, sections and cross-references |
 
 # Choose a journey
 

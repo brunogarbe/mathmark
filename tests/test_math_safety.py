@@ -6,6 +6,7 @@ import re
 import shutil
 import subprocess
 import warnings
+from html.parser import HTMLParser
 
 import pytest
 from markdown_it import MarkdownIt
@@ -56,6 +57,40 @@ def test_longer_names_that_start_with_an_unsafe_one_are_safe() -> None:
 
 
 # --- plugin ----------------------------------------------------------------------------------
+
+
+class MathHTML(HTMLParser):
+    def __init__(self) -> None:
+        super().__init__()
+        self.tags: list[str] = []
+        self.text: list[str] = []
+
+    def handle_starttag(self, tag, attrs) -> None:
+        self.tags.append(tag)
+
+    def handle_data(self, data) -> None:
+        self.text.append(data)
+
+
+@pytest.mark.parametrize("wrapper", ["${}$", "$$ {} $$", "```math\n{}\n```"])
+@pytest.mark.parametrize("dialect", ["latex", "hybrid"])
+@pytest.mark.parametrize("trusted", [False, True])
+def test_math_content_is_html_text(wrapper, dialect, trusted) -> None:
+    expr = r"\text{<img src=x onerror=alert(1)>}"
+    out, _ = render(wrapper.format(expr), dialect=dialect, html=trusted)
+    page = MathHTML()
+    page.feed(out)
+    assert "img" not in page.tags and "script" not in page.tags
+    assert expr in "".join(page.text)
+
+
+def test_full_pipeline_escapes_math_without_changing_its_text() -> None:
+    expr = r"\text{a < b & c > d}"
+    out = render_mathmark(f"${expr}$", standalone=False)
+    page = MathHTML()
+    page.feed(out)
+    assert "".join(page.text).strip() == rf"\({expr}\)"
+    assert "&lt;" in out and "&amp;" in out and "&gt;" in out
 
 
 @pytest.mark.parametrize("dialect", ["auto", "latex", "hybrid"])

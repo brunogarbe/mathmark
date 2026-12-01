@@ -1,7 +1,7 @@
 """A reference corpus of equations: hybrid notation in, the expected LaTeX out.
 
 ``data/math_equations.json`` holds each equation as it is written in the "Equation Reference"
-section of ``examples/04_math_translate.md`` (``hybrid``) next to the LaTeX it must translate
+section of ``examples/03_math.md`` (``hybrid``) next to the LaTeX it must translate
 to (``latex``). The LaTeX is compared in canonical form (see ``latex_canon``), so spacing and
 redundant braces do not matter but every symbol and every fraction, root, script and delimiter
 does. Where the original LaTeX writes a literal slash (``s/\\sqrt n``) the hybrid reading is a
@@ -20,7 +20,7 @@ from mathmark.plugins.math import hybrid_to_latex, hybrid_to_typst, interpret_hy
 
 HERE = Path(__file__).parent
 EQUATIONS = json.loads((HERE / "data" / "math_equations.json").read_text(encoding="utf-8"))
-EXAMPLE = HERE.parent / "examples" / "04_math_translate.md"
+EXAMPLE = HERE.parent / "examples" / "03_math.md"
 
 
 def _id(eq: dict) -> str:

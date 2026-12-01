@@ -51,7 +51,7 @@
   "section": "1.1 Arithmetic and elementary algebra",
   "name": "Geometric series",
   "hybrid": "S_n=a_1(1-r^n)/(1-r)",
-  "latex": "S_n=a_1\\frac{1-r^n}{1-r}"
+  "latex": "S_n=\\frac{a_1(1-r^n)}{1-r}"
  },
  {
   "section": "1.1 Arithmetic and elementary algebra",
@@ -1562,7 +1562,7 @@
  {
   "section": "4.7 Differential geometry and tensor analysis",
   "name": "Geodesic equation",
-  "hybrid": "(d^2 x^i)/(ds^2)+Γ_(jk)^i(dx^j)/(ds)(dx^k)/(ds)=0",
+  "hybrid": "(d^2 x^i)/(ds^2)+Γ_(jk)^i (dx^j)/(ds) (dx^k)/(ds)=0",
   "latex": "\\frac{d^2x^i}{ds^2}+\\Gamma^i_{jk}\\frac{dx^j}{ds}\\frac{dx^k}{ds}=0"
  },
  {
@@ -1769,13 +1769,13 @@
  {
   "section": "4.11 Optimization and numerical analysis",
   "name": "Trapezoidal integration",
-  "hybrid": "int_a^b f(x)dx≈(b-a)/2[f(a)+f(b)]",
+  "hybrid": "int_a^b f(x)dx≈(b-a)/2 [f(a)+f(b)]",
   "latex": "\\int_a^b f(x)dx\\approx\\frac{b-a}{2}[f(a)+f(b)]"
  },
  {
   "section": "4.11 Optimization and numerical analysis",
   "name": "Simpson's rule",
-  "hybrid": "int_a^b f(x)dx≈(b-a)/6[f(a)+4f((a+b)/2)+f(b)]",
+  "hybrid": "int_a^b f(x)dx≈(b-a)/6 [f(a)+4f((a+b)/2)+f(b)]",
   "latex": "\\int_a^b f(x)dx\\approx\\frac{b-a}{6}[f(a)+4f(\\frac{a+b}{2})+f(b)]"
  },
  {
@@ -1793,7 +1793,7 @@
  {
   "section": "5.1 Classical mechanics",
   "name": "Newton's universal gravitation",
-  "hybrid": "F=G(m_1 m_2)/r^2",
+  "hybrid": "F=G (m_1 m_2)/r^2",
   "latex": "F=G\\frac{m_1m_2}{r^2}"
  },
  {
@@ -1871,7 +1871,7 @@
  {
   "section": "5.3 Electromagnetism",
   "name": "Coulomb's law",
-  "hybrid": "F=k(q_1 q_2)/r^2",
+  "hybrid": "F=k (q_1 q_2)/r^2",
   "latex": "F=k\\frac{q_1q_2}{r^2}"
  },
  {
@@ -1913,7 +1913,7 @@
  {
   "section": "5.3 Electromagnetism",
   "name": "Ampère–Maxwell law",
-  "hybrid": "∇ × bb B=μ_0 bb J+μ_0 epsi_0(∂ bb E)/(∂ t)",
+  "hybrid": "∇ × bb B=μ_0 bb J+μ_0 epsi_0 (∂ bb E)/(∂ t)",
   "latex": "\\nabla\\times\\mathbf B=\\mu_0\\mathbf J+\\mu_0\\varepsilon_0\\frac{\\partial\\mathbf E}{\\partial t}"
  },
  {

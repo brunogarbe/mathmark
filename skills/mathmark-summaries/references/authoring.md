@@ -172,7 +172,13 @@ Equation [[#eq-temperament]] assumes twelve-tone equal temperament.
 ````
 
 Inline math uses `$...$`; display math uses `$$...$$` or a `math` fence.
-An explicit `math: hybrid` front-matter setting selects hybrid/AsciiMath syntax.
+An explicit `math: hybrid` front-matter setting selects hybrid/AsciiMath syntax. There, `/` fractions the run of
+symbols written against it (`dy/dx`, `1/2π`, `sinx/x`), and a space or an operator ends the run (`a+c/d` is
+`a + c/d`); function names need no space (`sinx`, `logx`, `tgx`) and take one operand (`sin2π/x` is `sin 2`, then
+`π/x`; write `sin(2π)/x`). Use `\frac{}{}` or brackets when the grouping matters.
+With `math: hybrid`, front-matter keys style letters for the whole document: `math-bb: [F]` (bold), `math-bbb: [N]`
+(blackboard), `math-rm: [d, e, i]` (upright, so `dx/dy` is `\frac{\mathrm{d} x}{\mathrm{d} y}`) and `math-vec: [a, v]`
+(vectors); formulas then stay plain.
 For LaTeX input use `math: latex`; `latex` fences themselves are ordinary code.
 
 Supported statement containers are `theorem`, `lemma`, `proposition`,

@@ -1,7 +1,7 @@
 # `advanced_attrs_plugin`
 
 Attribute blocks `{#id .class key=value}`. Module: `mathmark.plugins.attrs`.
-Example: [`examples/03_attrs.md`](../../examples/03_attrs.md).
+Example: [Custom attributes in `examples/02_extensions.md`](../../examples/02_extensions.md#sec-attrs).
 
 ## Syntax
 

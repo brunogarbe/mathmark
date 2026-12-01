@@ -1,7 +1,7 @@
 # `citation_plugin`
 
 Pandoc-style inline citations. Module: `mathmark.plugins.citations`.
-Example: [`examples/06_citations.md`](../../examples/06_citations.md).
+Example: [Inline citations in `examples/02_extensions.md`](../../examples/02_extensions.md#sec-citations).
 
 ## Syntax
 

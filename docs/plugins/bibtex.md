@@ -1,7 +1,7 @@
 # `bibtex_plugin`
 
 Embedded and external bibliographies. Module: `mathmark.plugins.bibtex`.
-Example: [`examples/05_bibtex.md`](../../examples/05_bibtex.md).
+Example: [BibTeX bibliography in `examples/02_extensions.md`](../../examples/02_extensions.md#sec-bibtex).
 
 ## Syntax
 

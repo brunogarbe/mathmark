@@ -2,11 +2,13 @@
 
 One plugin owns all math: delimiters, labels, numbering and translation of hybrid notation (AsciiMath grammar
 with Unicode and LaTeX constructs), Typst-style and LaTeX input to LaTeX and Typst. Module: `mathmark.plugins.math`.
-Examples: [`examples/04_math_translate.md`](../../examples/04_math_translate.md), including
-AsciiMath, hybrid notation, and common math and physics equations.
+Examples: [`examples/03_math.md`](../../examples/03_math.md), including
+the hybrid notation topic by topic (symbols, scripts, fractions, n-ary operators, delimiters, alignment, matrices,
+colour) with each source rendered beside it, followed by common equations and a reference corpus of 300+ equations.
 
-There is no separate strict-AsciiMath mode: AsciiMath is read by the `hybrid` dialect, which is a superset of it
-(see [Compatibility](#compatibility)). `math_translate_plugin` remains as a thin preset of `math_plugin`.
+There is no separate strict-AsciiMath mode: AsciiMath is read by the `hybrid` dialect, which follows it except that `/`
+fractions a whole run of operands (`abc/d` is `\frac{abc}{d}`; see [math-hybrid](math-hybrid.md) and
+[Compatibility](#compatibility)). `math_translate_plugin` remains as a thin preset of `math_plugin`.
 
 The `hybrid` dialect (AsciiMath grammar plus Unicode spellings and LaTeX structures) is specified in
 [math-hybrid](math-hybrid.md).
@@ -52,7 +54,7 @@ With `dialect="auto"` each expression is classified by `guess_math_dialect`:
 | Result | Detected when |
 | --- | --- |
 | `latex` | `looks_like_latex`: backslash commands, braces, etc. |
-| `hybrid` | Unicode math characters (`∑ ≤ ℝ x²`) and no LaTeX command, or `/`, `^` or `_` and nothing else below. |
+| `hybrid` | Unicode math characters (`∑ ≤ ℝ x²`), curried roots (`root(n)(x)`), or `/`, `^` or `_` when no other rule applies. |
 | `typst` | contains `mat cases hat bar vec dot ddot tilde ...` or `RR ZZ NN QQ CC forall AA EE oo` and similar |
 | `plain` | anything else |
 
@@ -86,9 +88,9 @@ Calling `math_plugin` again on the same parser replaces the earlier configuratio
 ## AsciiMath grammar
 
 The hybrid parser is built on an AsciiMath grammar (symbols, unary/binary operators, brackets, scripts,
-`/` fractions, matrices and piecewise definitions) and also translates to Typst. Supported: Greek letters and the
+`/` fractions over a run of operands, matrices and piecewise definitions) and also translates to Typst. Supported: Greek letters and the
 standard symbol table (`oo`, `->`, `<=`, `!=`, `AA`, `EE`, `in`, `xx`, `nn`, `uu`, ...), `sum prod int oint`,
-functions (`sin`, `lim`, `max`, ...) taking the following expression, `sqrt`, `root(n)(x)`, `frac a b`,
+functions (`sin`, `tg`, `lim`, `max`, ...) taking the following operand, with or without a space (`sinx`, `sin2π/x`), `sqrt`, `root(n)(x)`, `frac a b`,
 `stackrel`, accents and fonts (`hat`, `bar`, `vec`, `bb`, `bbb`, `cc`, ...), `abs floor ceil norm`, `|x|`,
 `text(...)` and `"..."`, `(: :)` angle brackets, `[[a,b],[c,d]]` matrices and `{(x, "if" x>0), (-x, "else"):}`
 cases. Malformed input never raises: unmatched brackets are closed implicitly.
@@ -101,16 +103,38 @@ hybrid_to_typst("x = (-b +- sqrt(b^2-4ac))/(2a)")
 hybrid_to_latex("[[a,b],[c,d]]")                # \begin{bmatrix} a & b \\ c & d \end{bmatrix}
 ```
 
+## Symbol styles
+
+With the [front matter](front-matter.md) a document draws chosen symbols bold, blackboard bold, upright or as
+vectors everywhere (hybrid math only):
+
+```yaml
+math: hybrid
+math-bb:  [F, v]       # bold          F  -> \mathbf{F}
+math-bbb: [N]          # blackboard    N  -> \mathbb{N}
+math-rm:  [d, e, i]    # upright       d  -> \mathrm{d}
+math-vec: [r, a]       # vectors       a  -> \vec{a}   (`math-vec-style: bold` for \mathbf{a})
+```
+
+Explicit markup in a formula (`bb(x)`, `\mathrm{d}`, `vec(a)`) wins and is never wrapped twice, and the grammar is
+unaffected (`dx/dy` is still one fraction, now `\frac{\mathrm{d} x}{\mathrm{d} y}`). Rules, examples and the
+diagnostics reported by `mathmark check` are in [math-hybrid](math-hybrid.md#symbol-styles-from-the-front-matter).
+
 ## Tokens, `env`, output
 
 - Tokens: `math_inline` and `math_block` (labelled blocks carry an `id` attribute). `token.content` is the
   LaTeX; `token.meta` has `source`, `normalized`, `latex`, `typst`, `dialect`, `ast` and `number`.
 - `env["equation_counter"]`; labelled equations are added to `env["mathmark_references"]` (kind `equation`).
+  Problems in the `math-*` front-matter keys are listed in `env["math_style_diagnostics"]`.
 - HTML: `<span class="math-inline" data-dialect=...>\(...\)</span>` and `<div class="math-block equation" id=...>`
   for MathJax. LaTeX: `equation` environment with `\label`. Typst: the Typst translation. Plain and Markdown:
   the source.
 
 ## Safety: untrusted documents
+
+The HTML renderers escape math content as text before placing it inside the page, so angle brackets,
+ampersands and HTML-looking text remain mathematical input rather than becoming HTML elements.
+This applies to both trusted and untrusted documents.
 
 Math is handed to MathJax or a LaTeX/Typst compiler, so a document could reach commands that are not math:
 `\href{javascript:...}{x}` runs a script when the formula is clicked, `\bbox[background:url(...)]` makes the
@@ -149,7 +173,7 @@ MathJax 4 (CHTML output) draws math with one of its bundled fonts. MathMark pick
 theme's text, so symbols and prose look related: `default` theme uses MathJax's own font (`mathjax-newcm`, New Computer Modern), `pubcss`
 uses `mathjax-termes` (Times-like) and `demo` uses `mathjax-pagella` (Palatino-like). Text inside math, such as
 `\text{speed}`, inherits the page font exactly (`mtextInheritFont`). Choose another font with `mathjax_font` in
-the front matter (see [front-matter](front-matter.md)); [`examples/04_math_translate.md`](../../examples/04_math_translate.md)
+the front matter (see [front-matter](front-matter.md)); [`examples/03_math.md`](../../examples/03_math.md)
 shows it. MathJax cannot render its symbols in an arbitrary CSS font, so the match for a custom theme is
 approximate: pick the closest bundled font.
 

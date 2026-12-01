@@ -2,7 +2,7 @@
 
 Cross-references to sections, equations, figures, tables, statements and poems.
 Module: `mathmark.plugins.xref`.
-Example: [`examples/09_xref.md`](../../examples/09_xref.md).
+Example: [Cross-references in `examples/02_extensions.md`](../../examples/02_extensions.md#sec-main).
 
 ## Syntax
 

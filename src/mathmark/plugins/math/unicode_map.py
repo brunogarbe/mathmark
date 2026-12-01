@@ -30,7 +30,7 @@ __all__ = [
 
 @dataclass(frozen=True)
 class UEntry:
-    """A Unicode character's math meaning; *kind* is sym | op | l | r | u | id."""
+    """A Unicode character's math meaning; *kind* is sym | op | l | r | lr | u | id."""
 
     kind: str
     latex: str
@@ -181,7 +181,7 @@ _CURATED = r"""
 ⌋ r \rfloor floor.r
 ⌈ l \lceil ceil.l
 ⌉ r \rceil ceil.r
-‖ sym \| ||
+‖ lr \| ||
 √ u \sqrt{#} sqrt(#)
 ∛ u \sqrt[3]{#} root(3,#)
 ∜ u \sqrt[4]{#} root(4,#)
