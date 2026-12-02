@@ -174,6 +174,13 @@ def build_argparser() -> argparse.ArgumentParser:
         "solarizedlight, tomorrow.",
     )
     parser.add_argument(
+        "--toc",
+        choices=["left", "right", "none"],
+        default=None,
+        help="Table of contents of HTML pages: a sidebar on the left or right, or none "
+        "(default: the `toc` front-matter key, then the theme's [toc] position).",
+    )
+    parser.add_argument(
         "--engine",
         action="append",
         default=[],
@@ -278,6 +285,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         highlight_theme=args.highlight_theme,
         engines=_parse_engines(args.engine),
         render_external=args.render_external,
+        toc=args.toc,
     )
     if link_css and css_dir is not None:
         export_theme_css(args.theme, css_dir, env.get("front_matter"), env)

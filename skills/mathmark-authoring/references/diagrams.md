@@ -208,7 +208,7 @@ or leave a symbol (`R_f`) or `?` (an unknown force). Full reference: [engdiag](.
 
 | Fence | Body | `solve: true` gives |
 | --- | --- | --- |
-| `eng-circuit` | netlist `name node node value; right\|left\|up\|down, l=, v=`; `0_2` redraws node 0. A SPICE file: `spice: file.cir` (inline: `netlist: spice`), laid out automatically | `H(s)` (label the output `v=`, or `output: node`) |
+| `eng-circuit` | netlist `name node node value; right\|left\|up\|down, l=, v=`; `0_2` redraws node 0. A SPICE file: `spice: file.cir` (inline: `netlist: spice`), laid out automatically. Rails (`vcc`, `+5v`), grounds (`earth`, `chassis`), `net <node> <name>` flags, `J` `TF` `FUSE` `LAMP` `XTAL` `VMETER` `AMETER`, hint `variable` | `H(s)` (label the output `v=`, or `output: node`); `show: netlist` writes a SPICE listing |
 | `eng-logic` | `y = (a and b) or not c` | truth table |
 | `eng-timing` | WaveDrom WaveJSON, or `{"reg": [...]}` bit fields | |
 | `eng-block` | `r: input`, `G: tf "Plant" = 1/(s+1)`, then `r -> e -> G -> y`, `y -> e [-]` | closed-loop `T(s)`, step, Bode |

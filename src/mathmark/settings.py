@@ -30,6 +30,11 @@ def _front(env: MutableMapping[str, Any]) -> dict[str, Any]:
     return fm if isinstance(fm, dict) else {}
 
 
+def front_matter(env: MutableMapping[str, Any]) -> dict[str, Any]:
+    """The document's front matter (empty when it has none)."""
+    return _front(env)
+
+
 def _given(env: MutableMapping[str, Any], key: str) -> Any:
     """CLI/API value first, then front matter; ``None`` when neither sets *key*."""
     cli = env.get("mm_settings") or {}

@@ -150,18 +150,69 @@ dots appear where three terminals meet.
 | `SW` | switch | `no` (default) or `nc` |
 | `Z` `Y` | impedance / admittance box | the value |
 | `E` `F` `G` `H` | controlled sources; `E out ref opamp in+ in-` is an ideal op-amp | gain |
-| `Q` `M` | `Q c b e npn\|pnp`, `M d g s nmos\|pmos` | the type |
+| `Q` `M` `J` | `Q c b e npn\|pnp`, `M d g s nmos\|pmos`, `J d g s njf\|pjf` | the type |
+| `TF` | transformer, `TF p1 p2 s1 s2 1:10` (four terminals, dots on the first of each winding) | the turns ratio |
+| `FUSE` | fuse | the rating (`2A`) |
+| `LAMP` | lamp | |
+| `XTAL` | crystal | the frequency (`32.768k`) |
+| `VMETER` `AMETER` | voltmeter, ammeter | |
+
+A name is the kind word followed by anything that is not a letter (`FUSE1`, `LAMP_main`, `TF2`).
+
+**Variable parts.** The hint `variable` puts the slanted arrow over a resistor, capacitor, inductor, impedance or
+diode: `R1 1 2 10k; right, variable`.
+
+**Rails and grounds.** A node with a supply name gets a rail symbol with its label instead of a plain dot: `vcc`,
+`vdd`, `vee`, `vss`, and fixed voltages such as `+5v`, `+12V` or `-5v`. Besides node `0` (ground), the nodes `earth`,
+`chassis`, `sgnd` and `agnd` draw the earth, chassis and signal-ground symbols. The symbol appears at every place the node is drawn.
+
+**Net labels.** `net <node> <name>` puts a flag with a name on a node that is already placed (it is an error on a
+node that is not). Nodes with flags of the same name are one node, so a connection needs no drawn wire:
+
+```
+R1 1 2 1k; right
+net 2 mid; up
+R9 7 5 1; right
+net 7 mid
+```
+
+The solver treats `2` and `7` as one node, and the netlist export names it `mid`.
 
 Hints: `l=` / `l_=` (label, replaces the name; `_` puts it on the other side), `v=` / `v_=` (voltage
 across the component, drawn with `+` and `−`), `i=` / `i_=` (current arrow), `size=`, `color=`, `angle=`,
-`mirror`, `dashed`. Labels go to the side with more room. `symbols: iec` draws resistors and inductors as boxes.
+`mirror`, `dashed`, `variable`. Labels go to the side with more room. `symbols: iec` draws resistors and inductors as boxes.
 
 **`solve: true`** analyses the circuit by modified nodal analysis in exact rational arithmetic: `show:
 [diagram, transfer]` prints `H(s) = 1000/(s + 1000)` for the example above (also in `results["transfer"]` with
 poles, zeros and DC gain). The input is the first source; the output is the voltage across the first component
 with a `v=` label. Needs numeric values; diodes and transistors are not linear and are skipped with a note. The
 header keys `input: V2` (a source name) and `output: out` (a node, measured against ground) choose them
-explicitly; they work for both netlist styles.
+explicitly; they work for both netlist styles. Wires, ammeters, fuses, closed switches and same-name net labels
+join nodes in the solution; lamps, crystals and transformers are not solved (a note says so).
+
+### Netlist export
+
+**`show: netlist`** adds a **SPICE listing** of the drawing under the figure and returns it in
+`diagram.results["netlist"]`, ready for ngspice or LTspice:
+
+```eng-circuit
+solve: true
+show: [diagram, transfer, netlist]
+---
+V1 1 0 ac 1; down
+R1 1 2 10k; right
+C1 2 0_2 100n; down, v=v_o
+W 0 0_2; right
+```
+
+gives `V1 1 0 AC 1`, `R1 1 2 10k`, `C1 2 0 100n` and `.end`. Wires, closed switches and same-name net labels make their
+nodes one; a net label's text becomes the SPICE node name (so do `vcc`, `vee` ...). Values are written the SPICE way
+(`10k`, `100n`, `1.5meg`). Diodes, transistors and JFETs get a `.model` line unless the model name was given.
+A transformer becomes two coupled inductors (`K`), an ammeter a 0 V source, a fuse a 1 mΩ resistor, an impedance
+an `RZ_` resistor. A lamp, a crystal and a current-controlled source have no SPICE card here: they are written as a
+comment and a `* note:` line, never as a different circuit. A circuit read from SPICE repeats its original cards, `.model`
+and `.param` lines, so the export of an import is the same circuit, and the listing of the example above
+read back with `netlist: spice` gives the same `H(s)`.
 
 ### SPICE netlists
 
@@ -196,7 +247,7 @@ E1 out 0 0 inn 1e6
 
 **Read.** The first line is the title (it becomes the figure title) unless it is already a component; `*`
 comment lines, `;` and `$` comments and `+` continuation lines work; `.model` gives the type of diodes
-(`BV=` or a `zener` name is a Zener, `led` in the name an LED), `Q` (NPN/PNP) and `M` (NMOS/PMOS); `.param` names
+(`BV=` or a `zener` name is a Zener, `led` in the name an LED), `Q` (NPN/PNP), `M` (NMOS/PMOS) and `J` (NJF/PJF); `.param` names
 may be used as `{name}` in values; other cards (`.tran`, `.ac`, `.options`, `.include`, ...) are ignored.
 Numbers follow SPICE: `meg` is mega and a lone `m` or `M` is milli (`1M` is 1 milli, `1Meg` is 1 mega).
 
@@ -227,12 +278,12 @@ R3 mid-1 0 1k
 | `R` `C` `L` | resistor, capacitor, inductor with their value |
 | `V` `I` | `DC v`, `AC mag` or `SIN(...)` (sine source, amplitude shown), `PULSE`/`PWL`/`EXP` (a source labelled with the kind) |
 | `D` | diode (LED, Zener) with its model name |
-| `Q` `M` | transistor; `Q c b e model`, `M d g s body model` (the body node is not drawn) |
+| `Q` `M` `J` | transistor; `Q c b e model`, `M d g s body model` (the body node is not drawn), `J d g s model` (`.model` type `NJF` or `PJF`) |
 | `E` `G` `F` `H` | controlled sources; an `E` with a gain of 10⁴ or more is an **ideal op-amp** (`E out ref in+ in- gain`) |
 | `S` | switch (open) |
 | `X` | an op-amp: `X in+ in- out model`, `X in+ in- V+ V- out model`, or a `.subckt` whose ports are named like `inp inn out` |
 
-`J`, `B`, `K`, `T`, other subcircuits and `POLY` or `VALUE=` sources are not drawn; each is listed in the notes
+`B`, `K`, `T`, other subcircuits and `POLY` or `VALUE=` sources are not drawn; each is listed in the notes
 (which `mathmark check` reports) and the rest of the circuit is drawn.
 
 **Layout.** The first signal source (`AC`, `SIN`, `PULSE`; else the first source) stands at the left. From there the

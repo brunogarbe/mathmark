@@ -192,9 +192,10 @@ def test_opamp_instances_and_subcircuit_ports():
 
 
 def test_parts_that_cannot_be_drawn_are_listed_not_fatal():
-    d = draw("V1 a 0 DC 1\nR1 a b 1k\nR2 b 0 1k\nJ1 a b 0 JMOD\nK1 L1 L2 0.9\n.include other.lib")
+    d = draw("V1 a 0 DC 1\nR1 a b 1k\nR2 b 0 1k\nB1 a b V=1\nK1 L1 L2 0.9\n.include other.lib")
     notes = " ".join(d.diagram.notes)
-    assert "J1 (JFET)" in notes and "K1 (coupled inductors)" in notes and ".include" in notes
+    assert "B1 (behavioural source)" in notes and "K1 (coupled inductors)" in notes
+    assert ".include" in notes
     assert set(parts(d)) == {"V1", "R1", "R2"}
 
 

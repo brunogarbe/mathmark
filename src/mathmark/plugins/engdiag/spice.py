@@ -15,7 +15,7 @@ same components the lcapy-style dialect uses and :mod:`.autolayout` places them.
   options, ``.include``) are ignored, and nothing outside the document folder is ever read;
 * the SPICE suffixes (``meg`` is mega, a lone ``m`` or ``M`` is milli) and trailing units.
 
-Parts it cannot draw (``J``, ``B``, ``K``, ``T``, other subcircuits, ``POLY`` sources) are listed
+Parts it cannot draw (``B``, ``K``, ``T``, other subcircuits, ``POLY`` sources) are listed
 in the diagram's notes. Text after ``;`` on a line may hold the usual hints
 (``R1 in out 10k ; right, l=R_f``) to pin one part where the automatic layout would not put it.
 """
@@ -51,7 +51,7 @@ _IN_PLUS = ("inp", "in+", "plus", "pos", "noninv", "non", "ninv", "vp", "ip", "p
 _IN_MINUS = ("inn", "in-", "minus", "neg", "inv", "vm", "vn", "im", "n", "-")
 _OUT = ("out", "vout", "output", "o", "y")
 _UNSUPPORTED = {
-    "J": "JFET", "B": "behavioural source", "K": "coupled inductors", "T": "transmission line",
+    "B": "behavioural source", "K": "coupled inductors", "T": "transmission line",
     "O": "lossy line", "U": "distributed RC line", "W": "current-controlled switch",
     "Y": "transmission line", "Z": "IGBT",
 }  # fmt: skip
@@ -136,7 +136,7 @@ def _is_element(line: str) -> bool:
     if letter in "VI":
         low = toks[3].lower() if len(toks) > 3 else ""
         return bool(low) and (valueish(low) or low in ("dc", "ac") or low.startswith(_TRANSIENT))
-    need = {"D": 4, "Q": 5, "M": 6, "E": 6, "G": 6, "F": 5, "H": 5, "S": 6, "X": 4}
+    need = {"D": 4, "Q": 5, "M": 6, "J": 5, "E": 6, "G": 6, "F": 5, "H": 5, "S": 6, "X": 4}
     return letter in need and len(toks) >= need[letter]
 
 
@@ -157,6 +157,14 @@ def load(
     header: Header, body: str, base_dir: str | Path | None = None
 ) -> tuple[list[El], str, list[str]]:
     """The components of a SPICE netlist, its title and notes on what was left out."""
+    elements, title, notes, _ = load_full(header, body, base_dir)
+    return elements, title, notes
+
+
+def load_full(
+    header: Header, body: str, base_dir: str | Path | None = None
+) -> tuple[list[El], str, list[str], list[str]]:
+    """Like `load`, plus the ``.model`` and ``.param`` cards (an export repeats them)."""
     name = str(header.extra.get("spice") or "").strip()
     if name:
         if body.strip():
@@ -176,7 +184,7 @@ def load(
     cap(len(parts), MAX_COMPONENTS, "components")
     elements = autolayout.layout(parts)
     cap(len(elements), 2 * MAX_COMPONENTS, "drawn parts")
-    return elements, netlist.title, netlist.notes
+    return elements, netlist.title, netlist.notes, netlist.directives
 
 
 class _Netlist:
@@ -185,6 +193,7 @@ class _Netlist:
         self.notes: list[str] = []
         self.models: dict[str, tuple[str, dict[str, str]]] = {}
         self.params: dict[str, str] = {}
+        self.directives: list[str] = []  # the .model and .param cards, as written
         self.subckts: dict[str, tuple[list[str], list[tuple[int, str, str]]]] = {}
         self.top: list[tuple[int, str, str]] = []
         self._sort(source.lines)
@@ -208,8 +217,10 @@ class _Netlist:
             elif low.startswith(".end"):
                 break
             elif low.startswith(".model"):
+                self.directives.append(text)
                 self._model(text)
             elif low.startswith(".param"):
+                self.directives.append(text)
                 for item in re.findall(r"([A-Za-z_]\w*)\s*=\s*([^\s=]+)", text):
                     self.params.setdefault(item[0].lower(), item[1])
             elif low.startswith("."):
@@ -239,7 +250,12 @@ class _Netlist:
             first = next(iter(self.subckts))
             self.notes.append(f"the file only defines subcircuits: drawing `{first}`")
             lines = self.subckts[first][1]
-        parts = [p for number, text, hint in lines if (p := self._part(number, text, hint))]
+        parts: list[El] = []
+        for number, text, hint in lines:
+            part = self._part(number, text, hint)
+            if part is not None:
+                part.card = text
+                parts.append(part)
         return parts
 
     def _skip(self, name: str, why: str) -> None:
@@ -275,6 +291,8 @@ class _Netlist:
             return self._bjt(raw_name, positional, line, hint)
         if letter == "M":
             return self._mosfet(raw_name, positional, line, hint)
+        if letter == "J":
+            return self._jfet(raw_name, positional, line, hint)
         if letter in "EFGH":
             return self._controlled(letter, raw_name, positional, params, line, hint)
         if letter == "X":
@@ -406,6 +424,13 @@ class _Netlist:
         self._need(name, pos, 4, line, "drain, gate, source, body nodes and a model")
         model, kind = self._model_type(pos[4:], "NMOS", ("NMOS", "PMOS"))
         el = El(self._unique(name), "M", [node_id(n) for n in pos[:3]], [], {}, set(), line)
+        el.sub, el.value = kind.lower(), model
+        return self._finish(el, hint)  # type: ignore[return-value]
+
+    def _jfet(self, name: str, pos: list[str], line: int, hint: str) -> El:
+        self._need(name, pos, 4, line, "drain, gate, source nodes and a model")
+        model, kind = self._model_type(pos[3:], "NJF", ("NJF", "PJF"))
+        el = El(self._unique(name), "J", [node_id(n) for n in pos[:3]], [], {}, set(), line)
         el.sub, el.value = kind.lower(), model
         return self._finish(el, hint)  # type: ignore[return-value]
 

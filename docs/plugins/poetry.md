@@ -85,7 +85,8 @@ keys resolve against the document's bibliography and link to its references.
 
 Use embedded `::: bibtex` blocks or front-matter `bibliography: refs.bib` as
 described in [bibliographies](bibtex.md). The example's author and books are
-fictional. Existing `!include poems/window.md` can include a complete poem; no
+fictional in the original demonstrations; the published selections have explicit
+author credits and source links. Existing `!include poems/window.md` can include a complete poem; no
 new include command is required.
 
 ## Layout and formats

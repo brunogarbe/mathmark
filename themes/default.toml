@@ -48,3 +48,13 @@ css = "engdiag.css"
 
 [poetry]
 css = "poetry.css"
+
+[toc]                       # the table of contents: a sidebar built from the headings of the page
+css = "toc.css"             # loaded only on pages that show a table of contents
+position = "left"           # "right", "left" or "none" (no table of contents). The front-matter
+                            # key `toc: left` and the option `--toc left` override it per document
+depth = 4                   # levels of nesting listed, 1 to 6
+collapsed = true            # only the branch being read is unfolded (an accordion); false keeps all open
+numbers = true              # show section numbers (as the headings do), false to leave them out
+min = 2                     # pages with fewer headings get no table of contents
+title = "Contents"          # the heading of the sidebar

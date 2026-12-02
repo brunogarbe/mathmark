@@ -104,7 +104,7 @@ body {
 
 /* The paper. The wide left padding is the margin where section numbers hang (section 6). */
 article {
-  max-width: 60rem;
+  max-width: 70rem;
   margin: 0 auto;
   padding: 5em 5em 0 7em;   /* top | right | bottom | left */
   background: var(--mm-bg);

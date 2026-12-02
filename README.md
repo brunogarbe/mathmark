@@ -249,6 +249,7 @@ cat input.md | uv run mathmark --fragment               # HTML body only, from s
 | `--version` | Print the installed version. |
 | `--link-css` / `--embed-css` | With `-o FILE` the page links `css/<sheet>.css` and the CLI copies the stylesheets the page uses, and any `--css` files, into a `css/` folder next to the output (default). `--embed-css` puts them in `<style>` blocks instead; stdout and `--fragment` always embed. |
 | `--highlighter` | Code highlighter for HTML: `prism` (default) or `none`. Overrides the `highlighter` front-matter key. |
+| `--toc` | Table of contents of HTML pages: a sidebar `left` or `right`, or `none`. Overrides the `toc` front-matter key and the theme's `[toc] position` (`left` in the default theme). See [docs/themes.md](docs/themes.md#table-of-contents). |
 | `--highlight-theme` | Prism colours: `github` (default: light and dark, following the page), or the fixed `default`, `dark`, `funky`, `okaidia`, `twilight`, `coy`, `solarizedlight`, `tomorrow`. |
 | `--engine KIND=NAME` | Engine for a kind of block (repeatable), e.g. `--engine plot=plotly`, `map=static`, `video=link`, `audio=native` or `tab=static`. Plot: `function-plot`, `jsxgraph`, `plotly`, `vega-lite`, `svg`; map: `leaflet`, `google-embed`, `static`; local audio/video: `videojs`, `native`, `link`; YouTube: `iframe`, `link`; tab: `alphatab`, `static`; or `auto`. |
 | `--render-external` | Let `tikz` and `asy` blocks run LaTeX/`dvisvgm` or `asy` to draw an SVG for HTML and Typst (needs those tools). |
@@ -292,7 +293,7 @@ do not satisfy feature requirements. See
 
 Each theme is a small TOML file in [`themes/`](themes/) (sheets in `themes/css/`) that names the page sheets, the MathJax
 font, the HTML page template (`themes/templates/page.html`, with `{{content}}`-style placeholders) and, per extension,
-its layout sheet and defaults (Prism colours, chess board colours):
+its layout sheet and defaults (Prism colours, chess board colours, the table of contents):
 
 ```toml
 # themes/tufte.toml
@@ -317,6 +318,12 @@ mathjax_font = "pagella"
 | `longform` | `default.css`, `longform.css` | Long-form reading: 68ch measure, 1.7 leading, drop cap, progress bar. |
 | `medium` | `default.css`, `medium.css` | Medium-style page: 680px column, serif body, bold sans titles. |
 | `none` | (nothing) | No bundled stylesheet; combine with your own CSS. |
+
+Every theme can show a **table of contents** beside the page: a sidebar built from the headings that follows the
+scroll, highlights the section being read, folds by level and can be hidden (it becomes a drawer on narrow screens
+and is left out of print). It is set by `[toc] position = "right" | "left" | "none"` in the theme file (the default
+is `left`), and a document or the command line can override it: `toc: left` in the front matter, `--toc left`. See
+[docs/themes.md](docs/themes.md#table-of-contents) and the example [43_toc.md](examples/43_toc.md).
 
 How to change and create themes: [docs/themes.md](docs/themes.md) (theme files, page templates, `--css`, `--export-theme DIR`, `register_theme`).
 

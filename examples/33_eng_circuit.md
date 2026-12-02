@@ -262,6 +262,55 @@ around it. If two parts still land on top of each other, `mathmark check` says w
 one of them is the way out. Ladders, amplifiers, filters and rectifiers come out well; a diamond bridge is
 connected correctly but is not drawn as a diamond.
 
+# Rails, net labels and more parts
+
+A node named like a supply (`vcc`, `vdd`, `vee`, `vss`, `+5v`) is drawn as a rail, and `earth`, `chassis` and `sgnd`
+get their own ground symbols. `net <node> <name>` puts a flag on a node; flags with the same name are one node, so
+two places of a schematic can be joined without a wire. In [[#fig-flags]] the divider output `2` and the load at `7`
+are the same node `mid`.
+
+````markdown
+```eng-circuit {#fig-flags caption="Net labels join nodes without a wire"}
+solve: true
+show: [diagram, transfer, netlist]
+---
+V1 1 0 ac 1; down
+R1 1 2 1k; right
+net 2 mid; up
+R9 7 5 1; right
+net 7 mid
+C1 5 0_2 1u; down, v=v_o
+W 0 0_2; right
+```
+````
+
+```eng-circuit {#fig-flags caption="Net labels join nodes without a wire"}
+solve: true
+show: [diagram, transfer, netlist]
+---
+V1 1 0 ac 1; down
+R1 1 2 1k; right
+net 2 mid; up
+R9 7 5 1; right
+net 7 mid
+C1 5 0_2 1u; down, v=v_o
+W 0 0_2; right
+```
+
+`show: netlist` wrote the SPICE listing under the figure (also in `results["netlist"]`), with the label `mid` as the node
+name. The JFET `J d g s njf|pjf`, the transformer `TF p1 p2 s1 s2 1:10`, `FUSE`, `LAMP`, `XTAL`, `VMETER` and
+`AMETER` are drawn too, and the hint `variable` puts the slanted arrow on a resistor, capacitor or inductor.
+
+```eng-circuit {#fig-parts caption="A fuse, a lamp, a crystal, meters and a variable resistor"}
+V1 1 0 dc 12; down
+FUSE1 1 2 2A; right
+LAMP1 2 3; right
+XTAL1 3 4 32.768k; right
+AMETER1 4 5; right
+VMETER1 5 0_2; down
+R1 5 6 1k; right, variable
+```
+
 # Hints at a glance
 
 | Hint | Effect |
@@ -271,6 +320,7 @@ connected correctly but is not drawn as a diamond.
 | `v=text`, `v_=text` | voltage across the component, drawn with its `+` and `-` signs |
 | `i=text` | current arrow beside the component |
 | `size=`, `angle=`, `color=`, `mirror`, `dashed` | geometry and style |
+| `variable` | slanted arrow over a resistor, capacitor, inductor or diode |
 
 # Try it
 

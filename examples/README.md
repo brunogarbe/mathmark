@@ -61,6 +61,7 @@ hand calculation that checks the printed numbers:
 | 40. Beams and frames | [`eng-beam`](../examples/40_eng_beam.md) | [HTML](../output/40_eng_beam.html) | Shear, moment and deflection diagrams, indeterminate beams, portal frames and trusses |
 | 41. Response plots | [`eng-plot`](../examples/41_eng_plot.md) | [HTML](../output/41_eng_plot.html) | Step, Bode with margins, root locus, Nyquist, constellations, eye diagrams and BER curves |
 | 42. Poetry | [Lines, stanzas and attribution](../examples/42_poetry.md) | [HTML](../output/42_poetry.html) | Preserved whitespace, hanging continuations, author credits and bibliography citations |
+| 43. Table of contents | [A sidebar beside the page](../examples/43_toc.md) | [HTML](../output/43_toc.html) | Left or right sidebar from the theme or `toc:`, folding by level, scroll-spy, drawer on narrow screens |
 
 After rendering, run `uv run mathmark serve output --port 8000` and open
 [the local media example](http://127.0.0.1:8000/29_local_media.html). This serves

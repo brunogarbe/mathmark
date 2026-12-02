@@ -11,7 +11,10 @@ The first node of a component is where drawing starts and the hint (``right``, `
 ``down``, ``right=2`` for twice the length) says where the second node goes. Nodes that were placed
 earlier stay where they are, so the netlist describes the picture, not only the connections. ``0_2``
 is another drawn spot of node ``0``. With ``solve: true`` the circuit is analysed by modified nodal
-analysis in exact arithmetic and ``show: [diagram, transfer]`` prints H(s).
+analysis in exact arithmetic and ``show: [diagram, transfer]`` prints H(s). ``show: netlist`` adds a
+SPICE listing (see ``netlist_out``). A node named like a supply (``vcc``, ``+5v``) or ground
+(``earth``, ``chassis``) gets its rail or ground symbol, and ``net <node> <name>`` flags a node:
+flags with one name are one node.
 """
 
 from __future__ import annotations
@@ -45,14 +48,29 @@ from .units import UnitError, quantity
 #: Header keys of the dialect: a SPICE netlist to draw instead of the body (``spice``, ``netlist``,
 #: ``subckt``), and which source and node ``solve`` should use (``input``, ``output``).
 KEYS: tuple[str, ...] = ("spice", "netlist", "subckt", "input", "output")
-SHOWS = ("diagram", "transfer")
+SHOWS = ("diagram", "transfer", "netlist")
 
 UNIT = 80.0  # drawn length of a component of size 1
 MAX_COMPONENTS = 400
 PREFIXES = ("SW", "TF")
-TWO_PIN = {"R", "C", "L", "V", "I", "W", "O", "P", "D", "SW", "Z", "Y", "E", "F", "G", "H"}
-THREE_PIN = {"Q", "M"}
+#: Whole-word prefixes (``FUSE1``, ``LAMP2``): not followed by a letter, so ``Fuse`` stays a source.
+WORD_PREFIXES = ("FUSE", "LAMP", "XTAL", "VMETER", "AMETER")
+TWO_PIN = {"R", "C", "L", "V", "I", "W", "O", "P", "D", "SW", "Z", "Y", "E", "F", "G", "H"} | set(
+    WORD_PREFIXES
+)
+#: Components with more than two pins, and how many nodes each one names.
+MULTI_PIN = {"Q": 3, "M": 3, "J": 3, "TF": 4}
+#: A net label (``net 2 out``) is not a component: it names the node it touches.
+NET = "NET"
 KIND_NAMES = {
+    "FUSE": "fuse",
+    "LAMP": "lamp",
+    "XTAL": "crystal",
+    "VMETER": "voltmeter",
+    "AMETER": "ammeter",
+    "J": "JFET",
+    "TF": "transformer",
+    "NET": "net label",
     "R": "resistor",
     "C": "capacitor",
     "L": "inductor",
@@ -78,10 +96,13 @@ _NODE = re.compile(r"^[A-Za-z0-9_+\-]+$")
 
 
 def kind_of(name: str) -> str | None:
+    for prefix in WORD_PREFIXES:
+        if name.startswith(prefix) and not name[len(prefix) : len(prefix) + 1].isalpha():
+            return prefix
     for prefix in PREFIXES:
         if name.startswith(prefix):
             return prefix
-    if name[:1] in TWO_PIN | THREE_PIN and name[:1].isupper():
+    if name[:1] in TWO_PIN | set(MULTI_PIN) and name[:1].isupper():
         return name[0]
     return None
 
@@ -97,6 +118,7 @@ class El:
     line: int
     value: str = ""  # text shown under the name
     sub: str = ""  # type word: ac, led, npn, opamp, ...
+    card: str = ""  # the SPICE line this part was read from (so an export can repeat it)
     ctrl: list[str] = field(default_factory=list)
     # filled in by placement
     pins: list[Point | None] = field(default_factory=list)
@@ -171,7 +193,11 @@ def parse_netlist(body: str) -> list[El]:
     for line, text in statements(body):
         main, _, hint_text = text.partition(";")
         tokens = words(main)
-        if len(tokens) < 3 and not (tokens and kind_of(tokens[0]) in THREE_PIN):
+        if tokens and tokens[0] == "net":
+            elements.append(_net_label(tokens, hint_text, line))
+            cap(len(elements), MAX_COMPONENTS, "components", line)
+            continue
+        if len(tokens) < 3 and not (tokens and kind_of(tokens[0]) in MULTI_PIN):
             raise EngDiagError(
                 f"`{text}`: a component needs a name and two nodes, such as `R1 1 2 10k`", line
             )
@@ -180,13 +206,13 @@ def parse_netlist(body: str) -> list[El]:
         if kind is None:
             raise EngDiagError(
                 f"unknown component `{name}`: names start with R C L V I W O P D SW Z Y E F G H Q "
-                "or M (upper case), for example R1, Vin, SW1",
+                "M J TF FUSE LAMP XTAL VMETER or AMETER (upper case), for example R1, Vin, SW1",
                 line,
             )
         if name in seen and name != "W":
             raise EngDiagError(f"component `{name}` is defined twice", line)
         seen.add(name)
-        need = 3 if kind in THREE_PIN else 2
+        need = MULTI_PIN.get(kind, 2)
         if len(tokens) < 1 + need:
             raise EngDiagError(f"`{name}` needs {need} nodes", line)
         nodes = tokens[1 : 1 + need]
@@ -202,6 +228,18 @@ def parse_netlist(body: str) -> list[El]:
     if not elements:
         raise EngDiagError("the circuit has no components")
     return elements
+
+
+def _net_label(tokens: list[str], hint_text: str, line: int) -> El:
+    """``net <node> <name>``: a flag with a name at a node; flags with one name are one node."""
+    if len(tokens) < 3:
+        raise EngDiagError("a net label is `net <node> <name>`, such as `net 2 out`", line)
+    node, text = tokens[1], " ".join(tokens[2:])
+    if not _NODE.match(node):
+        raise EngDiagError(f"`{node}` is not a valid node name", line)
+    el = El("net", NET, [node], tokens[2:], {}, set(), line, value=text)
+    _hints(el, hint_text)
+    return el
 
 
 def _hints(el: El, text: str) -> None:
@@ -228,15 +266,15 @@ def _hints(el: El, text: str) -> None:
             else:
                 raise EngDiagError(
                     f"unknown hint `{key}` on {el.name} (hints: right left up down l v i size "
-                    "color angle mirror dashed)",
+                    "color angle mirror dashed variable)",
                     el.line,
                 )
-        elif key in ("mirror", "invert", "dashed", "no", "nc", "open", "closed"):
+        elif key in ("mirror", "invert", "dashed", "variable", "no", "nc", "open", "closed"):
             el.flags.add(key)
         else:
             raise EngDiagError(
                 f"unknown hint `{key}` on {el.name} (hints: right left up down l v i size color "
-                "angle mirror dashed)",
+                "angle mirror dashed variable)",
                 el.line,
             )
     if "color" in el.hints and not valid_color(el.hints["color"]):
@@ -257,6 +295,7 @@ def _hints(el: El, text: str) -> None:
 #: How many words may follow the nodes of each component (sources take a type and a value).
 MAX_ARGS = {
     "R": 1, "C": 1, "L": 1, "Z": 1, "Y": 1, "W": 0, "O": 0, "P": 0, "D": 1, "SW": 1, "V": 2, "I": 2,
+    "FUSE": 1, "LAMP": 0, "XTAL": 1, "VMETER": 0, "AMETER": 0, "J": 1, "TF": 1,
 }  # fmt: skip
 
 
@@ -315,6 +354,19 @@ def _arguments(el: El, args: list[str]) -> None:
         el.sub = args[0].lower() if args else "nmos"
         if el.sub not in ("nmos", "pmos"):
             raise EngDiagError(f"{el.name}: the MOSFET type must be nmos or pmos", el.line)
+    elif kind == "J":
+        el.sub = args[0].lower() if args else "njf"
+        if el.sub not in ("njf", "pjf"):
+            raise EngDiagError(f"{el.name}: the JFET type must be njf or pjf", el.line)
+    elif kind == "TF":
+        el.value = args[0] if args else ""
+        if el.value and not re.fullmatch(r"[\w.]+(:[\w.]+)?", el.value):
+            raise EngDiagError(
+                f"{el.name}: the turns ratio is `1:10` (primary:secondary), got `{el.value}`",
+                el.line,
+            )
+    elif kind in ("FUSE", "XTAL"):
+        el.value = args[0] if args else ""
 
 
 def _is_opamp(el: El) -> bool:
@@ -327,12 +379,14 @@ def _is_opamp(el: El) -> bool:
 def _local_pins(el: El, length: float) -> list[Point | None]:
     if _is_opamp(el):
         return [(0.0, 0.0), None, (-64.0, -18.0), (-64.0, 18.0)]  # out, ref, in+, in-
-    if el.kind == "Q" or el.kind == "M":
+    if el.kind in ("Q", "M", "J"):
         return [
             (46.0, 40.0),
             (0.0, 0.0),
             (46.0, -40.0),
         ]  # collector/drain, base/gate, emitter/source
+    if el.kind == "TF":  # primary +, primary -, secondary +, secondary -
+        return [(0.0, -30.0), (0.0, 30.0), (60.0, -30.0), (60.0, 30.0)]
     return [(0.0, 0.0), (length, 0.0)]
 
 
@@ -370,6 +424,17 @@ def place(elements: list[El]) -> dict[str, Point]:
 def place_one(el: El, pos: dict[str, Point]) -> None:
     """Place one component against the nodes already in *pos*, adding the nodes it creates."""
     el.wires = []
+    if el.kind == NET:
+        _frame(el, default=(0.0, -1.0))  # a flag points up unless told otherwise
+        node = el.nodes[0]
+        if node not in pos:
+            raise EngDiagError(
+                f"net label: node `{node}` is not placed yet; write the label after a component "
+                "that uses it",
+                el.line,
+            )
+        el.origin, el.pins = pos[node], [pos[node]]
+        return
     _frame(el)
     names = _node_nodes(el)
     if el.kind in TWO_PIN and not _is_opamp(el):
@@ -457,6 +522,11 @@ _HALF_HEIGHT = {
     "W": 0,
     "O": 4,
     "P": 4,
+    "FUSE": 7,
+    "LAMP": 15,
+    "XTAL": 12,
+    "VMETER": 16,
+    "AMETER": 16,
 }
 
 
@@ -501,6 +571,11 @@ def draw_two_pin(sc: Scene, el: El, iec: bool) -> None:
         "F": 18,
         "G": 18,
         "H": 18,
+        "FUSE": 18,
+        "LAMP": 15,
+        "XTAL": 12,
+        "VMETER": 16,
+        "AMETER": 16,
     }.get(kind, 16)
     half = min(half, max(L / 2 - 3, 2))
     x0, x1 = mid - half, mid + half
@@ -509,8 +584,12 @@ def draw_two_pin(sc: Scene, el: El, iec: bool) -> None:
         _leads(sc, el, mid - 4, mid + 4)
         for x in (mid - 4, mid + 4):
             sc.line(el.P(x, -14), el.P(x, 14), stroke=role, width=2.2, dash=dash)
+        _variable(sc, el, mid)
         return
     _leads(sc, el, x0, x1)
+    if kind in ("FUSE", "LAMP", "XTAL", "VMETER", "AMETER"):
+        _extra_two_pin(sc, el, mid, half)
+        return
     if kind == "R" or kind in ("Z", "Y"):
         if iec or kind in ("Z", "Y"):
             sc.poly([el.P(x0, -7), el.P(x1, -7), el.P(x1, 7), el.P(x0, 7)], stroke=role, dash=dash)
@@ -562,6 +641,40 @@ def draw_two_pin(sc: Scene, el: El, iec: bool) -> None:
             sc.text(el.P(mid + 7, 0), "−", size=11, fill=role)
         else:
             sc.arrow(el.P(mid - 9, 0), el.P(mid + 10, 0), role=role, width=1.4, head=7)
+    _variable(sc, el, mid)
+
+
+def _variable(sc: Scene, el: El, mid: float) -> None:
+    """The slanted arrow of a variable part (``; variable`` on a resistor, inductor, ...)."""
+    if "variable" in el.flags and el.kind in ("R", "C", "L", "Z", "D"):
+        sc.arrow(el.P(mid - 16, 17), el.P(mid + 16, -17), role=el.role, width=1.4, head=7)
+
+
+def _extra_two_pin(sc: Scene, el: El, mid: float, half: float) -> None:
+    """Fuse, lamp, crystal and the two meters."""
+    role, dash = el.role, el.dash
+    if el.kind == "FUSE":
+        x0, x1 = mid - half, mid + half
+        sc.poly([el.P(x0, -6), el.P(x1, -6), el.P(x1, 6), el.P(x0, 6)], stroke=role, dash=dash)
+        sc.line(el.P(x0), el.P(x1), stroke=role)
+    elif el.kind == "XTAL":  # two plates with the quartz between them
+        for x in (mid - 9, mid + 9):
+            sc.line(el.P(x, -12), el.P(x, 12), stroke=role, width=2.2)
+        sc.poly(
+            [el.P(mid - 4, -9), el.P(mid + 4, -9), el.P(mid + 4, 9), el.P(mid - 4, 9)],
+            stroke=role,
+        )
+        sc.line(el.P(mid - 12, 0), el.P(mid - 9, 0), stroke=role)
+        sc.line(el.P(mid + 9, 0), el.P(mid + 12, 0), stroke=role)
+    else:
+        r = 15 if el.kind == "LAMP" else 16
+        sc.circle(el.P(mid), r, stroke=role, fill="bg", dash=dash)
+        if el.kind == "LAMP":
+            d = r * 0.7071
+            sc.line(el.P(mid - d, -d), el.P(mid + d, d), stroke=role)
+            sc.line(el.P(mid - d, d), el.P(mid + d, -d), stroke=role)
+        else:
+            sc.text(el.P(mid), "V" if el.kind == "VMETER" else "A", size=14, fill=role)
 
 
 def _source(sc: Scene, el: El, mid: float) -> None:
@@ -611,6 +724,17 @@ def draw_multi_pin(sc: Scene, el: El) -> None:
         mid = lerp(tail, tip, 0.62 if el.sub == "npn" else 0.38)
         sc.arrow(vsub(mid, vmul(d, 4)), vadd(mid, vmul(d, 6)), role=role, width=1.4, head=8)
         return
+    if el.kind == "J":  # the gate arrow points into the channel of an n-channel JFET
+        sc.line(el.P(0, 0), el.P(21, 0), stroke=role)
+        sc.line(el.P(21, -20), el.P(21, 20), stroke=role, width=2.6)
+        sc.line(el.P(21, 14), el.P(46, 14), el.P(46, 40), stroke=role)
+        sc.line(el.P(21, -14), el.P(46, -14), el.P(46, -40), stroke=role)
+        a, b = (el.P(5, 0), el.P(17, 0)) if el.sub == "njf" else (el.P(17, 0), el.P(5, 0))
+        sc.arrow(a, b, role=role, width=1.3, head=7)
+        return
+    if el.kind == "TF":
+        _transformer(sc, el)
+        return
     sc.line(el.P(0, 0), el.P(12, 0), stroke=role)
     sc.line(el.P(12, -16), el.P(12, 16), stroke=role, width=2.2)
     for lo, hi in ((10, 18), (-4, 4), (-18, -10)):
@@ -622,11 +746,92 @@ def draw_multi_pin(sc: Scene, el: El) -> None:
     sc.arrow(tail, tip, role=role, width=1.2, head=6)
 
 
-def draw_ground(sc: Scene, p: Point) -> None:
+def _transformer(sc: Scene, el: El) -> None:
+    """Two coils that bulge away from the core, with a dot on each ``+`` end."""
+    role = el.role
+    for x_coil, sign, top, bottom in ((14.0, -1.0, 0, 1), (46.0, 1.0, 2, 3)):
+        sc.line(el.P(*_PINS_TF[top]), el.P(x_coil, -30), el.P(x_coil, -24), stroke=role)
+        sc.line(el.P(*_PINS_TF[bottom]), el.P(x_coil, 30), el.P(x_coil, 24), stroke=role)
+        pts: list[Point] = []
+        for k in range(4):
+            for t in range(13):
+                y = -24.0 + 12.0 * (k + t / 12)
+                pts.append(el.P(x_coil + sign * 7 * math.sin(math.pi * t / 12), y))
+        sc.line(*pts, stroke=role)
+    for x in (27.0, 33.0):
+        sc.line(el.P(x, -24), el.P(x, 24), stroke=role, width=1.6)
+    for x in (4.0, 56.0):
+        sc.dot(el.P(x, -37), 2.0, role=role)
+
+
+_PINS_TF = [(0.0, -30.0), (0.0, 30.0), (60.0, -30.0), (60.0, 30.0)]
+
+_SUPPLY = {
+    "vcc": (True, "$V_{CC}$"),
+    "vdd": (True, "$V_{DD}$"),
+    "vbb": (True, "$V_{BB}$"),
+    "vbat": (True, "$V_{BAT}$"),
+    "vref": (True, "$V_{ref}$"),
+    "vee": (False, "$V_{EE}$"),
+    "vss": (False, "$V_{SS}$"),
+}
+_FIXED_SUPPLY = re.compile(r"^([+-])(\d+)v(\d*)$")
+_GROUNDS = {"earth", "chassis", "sgnd", "agnd"}
+
+
+def rail_of(ident: str) -> tuple[bool, str] | None:
+    """``(points up, label)`` when a node name is a supply rail (``vcc``, ``vss``, ``+5v``)."""
+    low = ident.lower()
+    if low in _SUPPLY:
+        return _SUPPLY[low]
+    m = _FIXED_SUPPLY.match(low)
+    if m:
+        sign, whole, tenths = m.groups()
+        return sign == "+", f"{sign}{whole}{'.' + tenths if tenths else ''} V"
+    return None
+
+
+def draw_rail(sc: Scene, p: Point, up: bool, label: str) -> None:
+    """A supply flag: a short stub with a bar across its end and the name beyond it."""
+    d = -1.0 if up else 1.0
+    end = (p[0], p[1] + d * 16)
+    sc.line(p, end, stroke="fg")
+    sc.line((end[0] - 10, end[1]), (end[0] + 10, end[1]), stroke="fg", width=2.2)
+    sc.text((p[0], end[1] + d * 11), label, size=12)
+
+
+def draw_ground(sc: Scene, p: Point, style: str = "ground") -> None:
+    """The ground symbol: ``ground`` (and ``earth``), ``chassis`` or the signal ground ``sgnd``."""
     sc.line(p, (p[0], p[1] + 10), stroke="fg")
+    if style == "chassis":
+        sc.line((p[0] - 11, p[1] + 10), (p[0] + 11, p[1] + 10), stroke="fg", width=1.8)
+        for k in range(4):
+            x = p[0] - 9 + k * 6
+            sc.line((x, p[1] + 10), (x - 4, p[1] + 17), stroke="fg", width=1.4)
+        return
+    if style in ("sgnd", "agnd"):
+        sc.poly(
+            [(p[0] - 10, p[1] + 10), (p[0] + 10, p[1] + 10), (p[0], p[1] + 21)],
+            stroke="fg",
+            width=1.8,
+        )
+        return
     for k, w in enumerate((11, 7, 3)):
         y = p[1] + 10 + k * 4
         sc.line((p[0] - w, y), (p[0] + w, y), stroke="fg", width=1.8)
+
+
+def draw_net(sc: Scene, el: El) -> None:
+    """A net label: a short flag from the node with its name at the end."""
+    stub = 24.0 * float(el.hints.get("size", 1.0))
+    a, b = el.origin, el.P(stub)
+    sc.line(a, b, stroke=el.role)
+    text = _label_text(el.value)
+    if abs(el.u[1]) > abs(el.u[0]):
+        sc.text(vadd(b, vmul(el.u, 10)), text, size=12, fill=el.role)
+    else:
+        anchor = "start" if el.u[0] > 0 else "end"
+        sc.text(vadd(b, vmul(el.u, 5)), text, size=12, fill=el.role, anchor=anchor)
 
 
 # --- labels -----------------------------------------------------------------------------------
@@ -658,6 +863,8 @@ def _side_vectors(el: El, centre: Point, anchors: list[tuple[El, Point]]) -> tup
 
 
 def draw_labels(sc: Scene, el: El, centre: Point, anchors: list[tuple[El, Point]]) -> None:
+    if el.kind == NET:
+        return
     if el.kind == "W" and not any(k in el.hints for k in ("l", "l_", "v", "v_", "i", "i_")):
         return
     label_side, other = _side_vectors(el, centre, anchors)
@@ -671,7 +878,7 @@ def draw_labels(sc: Scene, el: El, centre: Point, anchors: list[tuple[El, Point]
         lines = [_name_label(el.name)]
         if el.value:
             lines.append(el.value)
-    if el.kind in ("Q", "M") or _is_opamp(el):
+    if el.kind in MULTI_PIN or _is_opamp(el):
         _multi_labels(sc, el, lines)
         return
     mid = el.P(el.length / 2)
@@ -744,6 +951,9 @@ def _multi_labels(sc: Scene, el: El, lines: list[str]) -> None:
     if _is_opamp(el):
         text_block(sc, (cx, top - 28), lines[:1], size=12)
         return
+    if el.kind == "TF":  # the name and the ratio above the coils
+        text_block(sc, (cx, top - 24), lines, size=12, valign="bottom")
+        return
     text_block(sc, (right + 10, sum(p[1] for p in pts) / len(pts)), lines, size=12, anchor="start")
     del top
 
@@ -786,6 +996,8 @@ def analyse(
     """
     notes = diagram.notes
     labels = node_labels or {}
+    flags = [e for e in elements if e.kind == NET]
+    elements = [e for e in elements if e.kind != NET]
     extra = header.extra if header is not None else {}
     want_in, want_out = str(extra.get("input", "")).strip(), str(extra.get("output", "")).strip()
     sources = [e for e in elements if e.kind in ("V", "I")]
@@ -813,7 +1025,11 @@ def analyse(
             "`output`"
         )
         return
-    unsupported = [e.name for e in elements if e.kind in ("F", "H", "G", "Q", "M", "D", "TF")]
+    unsupported = [
+        e.name
+        for e in elements
+        if e.kind in ("F", "H", "G", "Q", "M", "J", "D", "TF", "LAMP", "XTAL")
+    ]
     if unsupported:
         notes.append(f"solve: {', '.join(unsupported)} cannot be analysed (linear parts only)")
         return
@@ -826,12 +1042,21 @@ def analyse(
             n = merged[n]
         return n
 
-    for e in elements:  # a wire or closed switch makes both nodes one
-        if e.kind == "W" or (e.kind == "SW" and e.sub == "closed"):
-            a, b = node(e.nodes[0]), node(e.nodes[1])
-            if a != b:
-                keep, drop = (a, b) if a == "0" or a < b else (b, a)
-                merged[drop] = keep
+    def join(first: str, second: str) -> None:
+        a, b = node(first), node(second)
+        if a != b:
+            keep, drop = (a, b) if a == "0" or a < b else (b, a)
+            merged[drop] = keep
+
+    for e in elements:  # a wire, an ammeter or a closed switch makes both nodes one
+        if e.kind in ("W", "AMETER", "FUSE") or (e.kind == "SW" and e.sub == "closed"):
+            join(e.nodes[0], e.nodes[1])
+    named: dict[str, str] = {}
+    for flag in flags:  # net labels with one name are one node
+        if flag.value in named:
+            join(named[flag.value], flag.nodes[0])
+        else:
+            named[flag.value] = flag.nodes[0]
     for e in elements:
         for n in e.nodes + e.ctrl:
             n = node(n)
@@ -932,13 +1157,14 @@ def build(header: Header, body: str, base_dir: str | Path | None = None) -> Diag
     title = ""
     notes: list[str] = []
     node_labels: dict[str, str] = {}
+    directives: list[str] = []
     imported = bool(header.extra.get("spice")) or (
         str(header.extra.get("netlist", "")).strip().lower() == "spice"
     )
     if imported:
         from . import spice  # imported here: spice builds on this module
 
-        elements, title, notes = spice.load(header, body, base_dir)
+        elements, title, notes, directives = spice.load_full(header, body, base_dir)
         node_labels = {
             _ident(n): spice.node_name(_ident(n)) for e in elements for n in e.nodes + e.ctrl
         }
@@ -970,6 +1196,9 @@ def build(header: Header, body: str, base_dir: str | Path | None = None) -> Diag
         for wire in el.wires:
             if len(wire) >= 2:
                 sc.line(*wire, stroke=el.role)
+        if el.kind == NET:
+            draw_net(sc, el)
+            continue
         if el.kind in TWO_PIN and not _is_opamp(el):
             if el.length > 0.5:
                 draw_two_pin(sc, el, iec)
@@ -981,7 +1210,7 @@ def build(header: Header, body: str, base_dir: str | Path | None = None) -> Diag
             for p in el.pins:
                 if p is not None:
                     terminal(p)
-        if el.kind in THREE_PIN or _is_opamp(el):
+        if el.kind in MULTI_PIN or _is_opamp(el):
             for wire in el.wires:
                 terminal(wire[-1])  # where a stub meets a node placed by another component
     for (x, y), count in degree.items():
@@ -991,6 +1220,13 @@ def build(header: Header, body: str, base_dir: str | Path | None = None) -> Diag
     if ground:
         gp = _ground_spot(elements, ground, pos)
         draw_ground(sc, gp)
+    for spot, p in pos.items():  # supply rails and the other ground symbols, at every spot
+        name = _ident(spot).lower()
+        rail = rail_of(name)
+        if rail is not None:
+            draw_rail(sc, p, *rail)
+        elif name in _GROUNDS:
+            draw_ground(sc, p, name)
     anchors: list[tuple[El, Point]] = []
     for el in elements:
         anchors += [(el, p) for p in el.pins if p is not None]
@@ -999,21 +1235,28 @@ def build(header: Header, body: str, base_dir: str | Path | None = None) -> Diag
     for el in elements:
         draw_labels(sc, el, centre, anchors)
     for el in elements:
-        if "auto" in el.flags:  # a wire the SPICE layout added; it is not part of the circuit
+        if "auto" in el.flags or el.kind == NET:  # not a part of the circuit
             continue
         label = KIND_NAMES.get(el.kind, el.kind)
         value = el.value.replace("$", "") if el.value else ""
         nodes = " - ".join(node_labels.get(_ident(n), _ident(n)) for n in el.nodes)
         diagram.summary.append(f"{el.name} ({label}): {nodes}" + (f", {value}" if value else ""))
+    y_text = max(ys) + 70
     if header.solve or "transfer" in header.show:
         analyse(elements, diagram, header, node_labels=node_labels)
         shown = "transfer" in header.show or not header.show
         lines = diagram.results.pop("lines", [])
         if lines and shown:
-            xs2 = [it.p[0] for it in sc.items if hasattr(it, "p")] or xs
-            y_end = max(ys) + 70
-            text_block(sc, (centre[0], y_end), [textfmt.plain(t) for t in lines], size=13)
-            del xs2
+            text_block(sc, (centre[0], y_text), [textfmt.plain(t) for t in lines], size=13)
+            y_text += 13 * 1.25 * len(lines) + 14
+    if "netlist" in header.show:
+        from .netlist_out import to_spice
+
+        listing = to_spice(elements, title, node_labels=node_labels, directives=directives)
+        diagram.results["netlist"] = listing
+        text_block(
+            sc, (centre[0], y_text), listing.splitlines(), size=11, valign="top", lead=1.3
+        )
     sc.title = header.label or title or "Circuit schematic"
     sc.desc = "; ".join(diagram.summary[:12])
     return diagram

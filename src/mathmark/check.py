@@ -38,6 +38,8 @@ from mathmark.plugins.engdiag import IMPLEMENTED as _ENG_DIALECTS
 from mathmark.plugins.poetry import poetry_plugin
 from mathmark.plugins.visual import FENCE_NAMES
 from mathmark.renderers.formats import MATHJAX_FONTS
+from mathmark.themes import active as active_theme
+from mathmark.toc import resolve as toc_resolve
 
 __all__ = ["Diagnostic", "check_source", "main"]
 
@@ -109,6 +111,11 @@ def check_source(
         except Exception as exc:  # noqa: BLE001 - any failure here is a document problem
             add("error", "render-failed", f"{type(exc).__name__}: {exc}", None)
             return found
+
+    try:  # an unknown `toc` value or option is only noticed when the page is assembled
+        toc_resolve(env, active_theme(env))
+    except ValueError:
+        pass  # an unknown theme is reported with the other front-matter problems
 
     # Problems the renderers only noticed while drawing (unknown engine or highlighter, ...).
     seen_warnings: set[tuple[str, str, int | None]] = set()

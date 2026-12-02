@@ -38,9 +38,12 @@ from mathmark.themes import (  # noqa: F401  (several are re-exported by `mathma
     list_themes,
     register_theme,
     resolve_theme,
+    use_extension,
     used_extensions,
 )
+from mathmark.toc import build as build_toc
 
+_TOC_SLOT = re.compile(r"\{\{\s*toc\s*\}\}")
 _MATHJAX_BASE = "https://cdn.jsdelivr.net/npm/mathjax@4/"
 _SAFE_FONT = re.compile(r"^[A-Za-z0-9_.:/@-]+$")
 
@@ -283,6 +286,13 @@ def render_html_document(
             return _style_tag(path)
         return link(f"css/{path.name}" if path.parent == bundled_css_dir() else name)
 
+    page_template = chosen.page_template()
+    toc_html = ""
+    if _TOC_SLOT.search(page_template):  # a custom template without {{toc}} has no sidebar
+        toc_html = build_toc(body_html, env, chosen, bib_html)
+        if toc_html:
+            use_extension(env, "toc")
+
     css_tags: list[str] = []
     for index, name in enumerate(chosen.sheets(used_extensions(env))):
         if index == 0 and custom_base and chosen.css:
@@ -335,13 +345,14 @@ def render_html_document(
         f'{link_guard}  <script defer src="{mathjax_url}"></script>'
     )
     return fill_template(
-        chosen.page_template(),
+        page_template,
         {
             "lang": lang,
             "title": title,
             "css": css_block,
             "head": head,
             "header": header_block,
+            "toc": toc_html,
             "content": body_html,
             "bibliography": bib_html,
             "scripts": f"{resources_tail}{_viewer_script_tags(body_html, inline_css)}",

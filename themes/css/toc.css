@@ -1,0 +1,202 @@
+/* MathMark table of contents: a sidebar built from the headings of the page (loaded only on pages
+   that have one). `position`, `depth`, ... are in the [toc] section of the theme file.
+
+   Wide screens   the sidebar stays in view beside the article (left or right), close to the text
+                  when there is room, else at the window edge with the page moved over.
+   Narrow screens it is a drawer that slides in from its side over a dimmed page.
+   Print          no sidebar.
+
+   Colours come from the page's --mm-* variables, so light and dark follow the page; the
+   fallbacks make it work on pages that do not define them (theme "none").
+   Customise with variables:  --mm-toc-width, --mm-toc-bg, --mm-toc-text, --mm-toc-muted,
+   --mm-toc-accent, --mm-toc-border.                                                          */
+
+:root {
+  --mm-toc-width: 15rem;
+  --mm-toc-bg: var(--mm-bg, Canvas);
+  --mm-toc-text: var(--mm-text, CanvasText);
+  --mm-toc-muted: var(--mm-muted, GrayText);
+  --mm-toc-accent: var(--mm-accent, LinkText);
+  --mm-toc-border: var(--mm-border, color-mix(in srgb, CanvasText 20%, transparent));
+}
+
+.mm-toc-root { font-family: var(--mm-font, system-ui, sans-serif); }
+
+/* --- the sidebar ------------------------------------------------------------------------- */
+.mm-toc {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  z-index: 40;
+  width: var(--mm-toc-width);
+  max-width: 100vw;
+  box-sizing: border-box;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 1rem 0.75rem 2rem 1rem;
+  background: var(--mm-toc-bg);
+  color: var(--mm-toc-text);
+  font-size: 0.8125rem;
+  line-height: 1.35;
+}
+.mm-toc-root[data-position="left"] .mm-toc { left: 0; border-right: 1px solid var(--mm-toc-border); }
+.mm-toc-root[data-position="right"] .mm-toc { right: 0; border-left: 1px solid var(--mm-toc-border); }
+
+.mm-toc-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.6rem;
+}
+.mm-toc-title { font-weight: 600; font-size: 1rem; }
+
+.mm-toc-list { list-style: none; margin: 0; padding: 0; }
+.mm-toc-list .mm-toc-list { padding-left: 0.75rem; font-size: 0.94em; }
+.mm-toc-item { margin: 0; padding: 0; }
+.mm-toc-row { display: flex; flex-direction: row-reverse; align-items: flex-start; }
+.mm-toc-link {
+  flex: 1;
+  min-width: 0;
+  padding: 0.2rem 0.25rem 0.2rem 0.6rem;
+  border-left: 2px solid transparent;
+  color: var(--mm-toc-muted);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.mm-toc-link:hover { color: var(--mm-toc-text); }
+/* The entry being read and its parents: accent colour, bold, a bar at the left. */
+.mm-toc-link.is-current, .mm-toc-link.is-on-path {
+  border-left-color: var(--mm-toc-accent);
+  color: var(--mm-toc-accent);
+  font-weight: 600;
+}
+.mm-toc-num { font-variant-numeric: tabular-nums; margin-right: 0.15rem; opacity: 0.8; }
+
+/* A small chevron at the right of an entry with sub-sections folds or unfolds it. On devices
+   with a pointer it shows while the pointer is over the list or focus is in it. */
+.mm-toc-fold {
+  flex: none;
+  width: 1.4rem;
+  height: 1.55rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--mm-toc-muted);
+  cursor: pointer;
+  border-radius: 4px;
+}
+@media (hover: hover) {
+  .mm-toc:not(:hover):not(:focus-within) .mm-toc-fold { opacity: 0; }
+}
+.mm-toc-fold::before {
+  content: "";
+  display: block;
+  width: 0.4rem;
+  height: 0.4rem;
+  margin: 0 auto;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg);          /* pointing down: open */
+  transition: transform 0.15s;
+}
+.mm-toc-fold[aria-expanded="false"]::before { transform: rotate(-45deg); }   /* pointing right */
+.mm-toc-fold:hover { color: var(--mm-toc-accent); }
+.mm-toc code { font-size: 0.9em; }
+
+/* The button that opens the drawer of narrow screens. */
+.mm-toc-open {
+  border: 1px solid var(--mm-toc-border);
+  border-radius: 6px;
+  background: var(--mm-toc-bg);
+  color: var(--mm-toc-text);
+  font: inherit;
+  font-size: 0.8rem;
+  line-height: 1.2;
+  padding: 0.25rem 0.6rem;
+  cursor: pointer;
+}
+.mm-toc-open:hover { color: var(--mm-toc-accent); border-color: currentColor; }
+.mm-toc a:focus-visible, .mm-toc button:focus-visible, .mm-toc-open:focus-visible {
+  outline: 2px solid var(--mm-toc-accent);
+  outline-offset: 1px;
+}
+
+/* Without scripts nothing can be folded or opened, so do not offer it. */
+.mm-toc-root:not(.is-ready) .mm-toc-fold,
+.mm-toc-root:not(.is-ready) .mm-toc-open { display: none; }
+
+.mm-toc-open {
+  display: none;
+  position: fixed;
+  top: 0.75rem;
+  z-index: 30;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18);
+}
+.mm-toc-root[data-position="left"] .mm-toc-open { left: 0.75rem; }
+.mm-toc-root[data-position="right"] .mm-toc-open { right: 0.75rem; }
+.mm-toc-backdrop { display: none; }
+
+/* Headings stop a little below the top of the window when reached from the sidebar. */
+:is(h1, h2, h3, h4, h5, h6)[id] { scroll-margin-top: 1rem; }
+@media (prefers-reduced-motion: no-preference) {
+  html { scroll-behavior: smooth; }
+}
+
+/* --- wide screens: fixed beside the article ---------------------------------------------- */
+@media screen and (min-width: 64rem) {
+  /* Pushed (the fallback): the sidebar at the window edge, the page moved over to make room.
+     The script measures the article; when there is room beside it, it adds .is-near: the sidebar
+     then sits right next to the text (a small gap), floating without a panel, and nothing moves. */
+  body:has(.mm-toc-root[data-position="left"]:not(.is-near, .is-measuring)) {
+    padding-left: calc(var(--mm-toc-width) + 1rem);
+  }
+  body:has(.mm-toc-root[data-position="right"]:not(.is-near, .is-measuring)) {
+    padding-right: calc(var(--mm-toc-width) + 1rem);
+  }
+  .mm-toc-root.is-near .mm-toc {
+    top: var(--mm-toc-top, 1.5rem);   /* level with the title, then held at the top by the script */
+    bottom: auto;
+    width: var(--mm-toc-w, var(--mm-toc-width));   /* fixed by the script, so it never shifts */
+    max-height: calc(100vh - var(--mm-toc-top, 1.5rem) - 1.5rem);
+    padding: 0 0.5rem 0 0;
+    background: none;
+    border: 0;
+  }
+  .mm-toc-root.is-near .mm-toc { left: var(--mm-toc-edge); right: auto; }
+  .mm-toc-root.is-near[data-position="right"] .mm-toc { padding: 0 0 0 0.5rem; }
+}
+
+/* --- narrow screens: a drawer ------------------------------------------------------------ */
+@media screen and (max-width: 63.99rem) {
+  .mm-toc {
+    width: min(20rem, 88vw);
+    padding-top: 1.25rem;
+    box-shadow: 0 0 24px rgba(0, 0, 0, 0.3);
+    visibility: hidden;              /* out of the tab order while closed */
+    transition: transform 0.2s ease, visibility 0s linear 0.2s;
+  }
+  .mm-toc-root[data-position="left"] .mm-toc { transform: translateX(-105%); }
+  .mm-toc-root[data-position="right"] .mm-toc { transform: translateX(105%); }
+  .mm-toc-root.is-open .mm-toc { transform: none; visibility: visible; transition-delay: 0s; }
+  .mm-toc-root.is-ready:not(.is-open) .mm-toc-open { display: block; }
+  .mm-toc-root.is-open .mm-toc-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 35;
+    background: rgba(0, 0, 0, 0.4);
+  }
+  .mm-toc-open { top: auto; bottom: 1rem; padding: 0.45rem 0.9rem; }   /* clear of the title */
+  .mm-toc-root[data-position="left"] .mm-toc-open { left: 1rem; }
+  .mm-toc-root[data-position="right"] .mm-toc-open { right: 1rem; }
+  .mm-toc-link { padding-top: 0.4rem; padding-bottom: 0.4rem; }   /* easier to tap */
+  .mm-toc-fold { height: 2rem; width: 1.8rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mm-toc, .mm-toc-fold::before { transition: none; }
+}
+
+@media print {
+  .mm-toc-root { display: none !important; }
+}

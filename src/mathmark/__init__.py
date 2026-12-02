@@ -122,6 +122,7 @@ def render_mathmark(
     engines: Mapping[str, str] | None = None,
     render_external: bool = False,
     google_maps_api_key: str | None = None,
+    toc: str | None = None,
 ) -> str:
     """Parse and render *source* into `html`, `latex`, `typst`, `markdown`, or `plain`.
 
@@ -134,6 +135,8 @@ def render_mathmark(
     lets ``tikz`` and ``asy`` blocks run LaTeX or ``asy`` to draw an SVG (off by default).
     ``google_maps_api_key`` supplies a browser-restricted Maps Embed key for HTML maps;
     if omitted, MATHMARK_GOOGLE_MAPS_API_KEY is read when a Google map is rendered.
+    *toc* (``"left"``, ``"right"`` or ``"none"``) sets where the HTML table of contents goes,
+    over the front matter's ``toc`` and the theme's ``[toc] position``.
     """
     if env is None:
         env = {}
@@ -146,6 +149,7 @@ def render_mathmark(
         "engines": dict(engines or {}),
         "render_external": render_external,
         "google_maps_api_key": google_maps_api_key,
+        "toc": toc,
     }
 
     md = create_mathmark_parser(

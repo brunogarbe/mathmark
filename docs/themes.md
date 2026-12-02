@@ -49,6 +49,10 @@ css = "fretboard.css"
 css = "engdiag.css"
 [poetry]
 css = "poetry.css"
+[toc]
+css = "toc.css"
+position = "left"           # "right", "left" or "none": see Table of contents
+# ... and depth, collapsed, numbers, min, title
 ```
 
 | Key | Meaning |
@@ -60,6 +64,7 @@ css = "poetry.css"
 | `[base] template` | The HTML page the document is put into: a file name of `templates/` (default `page.html`). See [Page template](#page-template). |
 | `[code] css`, `[code] prism`, `[code] line_numbers` | Layout of the code block bar; the Prism colour scheme (front matter `highlight_theme:` and `--highlight-theme` override it); `true` numbers the lines of every code block (a block's `numbers=` and the front-matter key `code_line_numbers` override it). |
 | `[visual]`, `[fretboard]`, `[engdiag]`, `[poetry]`: `css` | The layout sheet of that extension. |
+| `[toc] css`, `position`, `depth`, `collapsed`, `numbers`, `min`, `title` | The table of contents sidebar: which side it is on (`right`, `left` or `none`, the default), how many levels it lists, whether it starts folded, and more. See [Table of contents](#table-of-contents). |
 | `[chess] css`, `board`, `size`, `coordinates`, `movelist`, `layout`, `moves_width`, `viewer`, `piece_style`, `notation`, `notation_layout`, `figurine`, `show_result`, `autoplay` | Layout of chess boards and their defaults: colours, size, labels, whether the moves go under (`bottom`) or beside (`side`) the board, and the options of the interactive viewer. A property in a chess block overrides each one. All of them are in [chess](plugins/chess.md#presentation-options-of-the-theme). |
 
 **The sheet of an extension is loaded only on pages that use the extension**, after the sheets of the page
@@ -238,6 +243,67 @@ article mjx-container[jax="CHTML"] { font-size: 125% !important; }   /* 100% = s
 
 See [math](plugins/math.md#math-size).
 
+## Table of contents
+
+A page can have a **table of contents**: a sidebar built from its headings that stays in view while the
+reader scrolls. The bundled `default` theme puts it on the `left`; a theme (`position = "none"` for no table of contents), a document or the command line can change that.
+
+```toml
+[toc]
+css = "toc.css"        # the sidebar's layout, loaded only on pages that show one
+position = "right"     # "right", "left" or "none" (no table of contents)
+depth = 4              # levels of nesting listed, 1 to 6
+collapsed = true       # fold the branches not being read (an accordion); false keeps everything open
+numbers = true         # show section numbers, as the headings do
+min = 2                # pages with fewer headings get no table of contents
+title = "Contents"     # the heading of the sidebar
+```
+
+**Where it is set**, most specific first: `--toc left|right|none` (or `toc=` in Python), then the front-matter
+key, then the theme's `[toc] position`:
+
+```yaml
+toc: left                  # or right, none; true = the theme's side (right if the theme has none); false = none
+---
+toc:                       # the options too (they override the theme's for this document)
+  position: right
+  depth: 3
+  collapsed: false
+  numbers: false
+```
+
+What the reader gets:
+
+- **Nesting and folding.** Headings nest by level; an entry with sub-sections has a small chevron button at its
+  right (`aria-expanded`, operable with Tab and Enter or Space; on devices with a pointer it shows while the list is
+  hovered or focused) that folds or unfolds it. Skipped levels (an `h4`
+  straight after an `h2`) still nest under the nearest earlier heading.
+- **Next to the text.** On a wide window the sidebar sits right beside the article (a small gap away, no
+  panel behind it, as on a wiki page) rather than at the edge of the window, and the page does not move. The
+  script measures the article for this, so it works with any theme. When the window has less than about 12rem of
+  room beside the article, the sidebar goes to the window edge instead and the page is moved over to make room.
+- **Follows the page.** The sidebar stays in view while the page scrolls. The entry of the section being read is
+  highlighted (`aria-current="location"`) together with its parents (accent colour, bold, a bar at the left),
+  and, with `collapsed = true`, only that branch is unfolded, like an accordion: moving to another section folds the
+  previous branch. A branch the reader opened or closed by hand stays so until the reading reaches another
+  top-level section. The last entry is highlighted at the end of the page.
+- **Narrow screens** (under 64rem, about 1024px): the sidebar becomes a drawer that slides in from its side over
+  a dimmed page; a **Contents** button at the bottom corner opens it, and a link, the backdrop or Escape closes
+  it. On wide screens the sidebar is always shown (there is no hide button); to have none, use `position = "none"`
+  or `toc: none`.
+- **Print:** no sidebar. **Dark mode:** follows the page (the sheet uses `--mm-*` variables, plus
+  `--mm-toc-width`, `--mm-toc-bg`, `--mm-toc-text`, `--mm-toc-muted`, `--mm-toc-accent` and `--mm-toc-border`
+  that you can set in your own `--css`).
+- **Without scripts** the list stays visible and fully linked on wide screens; folding and the drawer need scripts.
+
+The entries are the `<h1>`..`<h6>` elements of the page that have an `id` (every heading does, from the
+sections plugin), so links match the anchors of the headings, `{#custom-id}` included, and the numbers match
+the ones the page shows. The title in the header is not an entry; the bibliography is, as a top-level entry.
+Give a heading the class `no-toc` (`## Notes {.no-toc}`) to leave it out. Inline code, emphasis and math
+stay in the entry (MathJax typesets it). A page with no headings, or fewer than `min`, gets no sidebar and no
+stylesheet. A custom page template needs `{{toc}}` in `<body>` to show it. Only HTML pages have a table of
+contents; the other formats ignore the setting.
+
 ## Page template
 
 The HTML around the document (`<head>`, the title block, the `<article>`, the scripts) is not written in
@@ -256,7 +322,7 @@ site header or footer, change the wrapper element, put the title block in a side
 {{head}}
 </head>
 <body>
-<article>
+{{toc}}<article>
 {{header}}
 {{content}}
 {{bibliography}}
@@ -274,6 +340,7 @@ conditions, loops or includes.
 | `{{css}}` | The stylesheets: those of the theme and of the extensions the page uses, then front-matter `css` and `--css`, as `<style>` or `<link>` tags. |
 | `{{head}}` | The resource tags and MathJax (configuration and script). **Required.** |
 | `{{header}}` | The title block with subtitle, authors and abstract; empty when the document has no `title`. |
+| `{{toc}}` | The table of contents sidebar (see [Table of contents](#table-of-contents)); empty when the page has none. Put it in `<body>`; a template without it never shows one. |
 | `{{content}}` | The document. **Required.** |
 | `{{bibliography}}` | The bibliography, when the document cites sources. |
 | `{{scripts}}` | The scripts that run after the page: the code bar, the interactive chess viewer and so on. **Required.** |

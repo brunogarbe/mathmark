@@ -34,6 +34,7 @@ The balance after $n$ years is $A = P(1+r)^n$.
 | `mathjax_font` | math font: `default`, or a short name such as `stix2`, `pagella`, `termes`; a misspelt name is reported by `check` |
 | `engines` | engine per block kind, e.g. `{plot: vega-lite, map: static, video: link}` |
 | `highlighter`, `highlight_theme` | `prism` (default) or `none`; Prism colours |
+| `toc` | HTML table of contents sidebar: `left`, `right`, `none` (the theme decides when unset); `## Heading {.no-toc}` leaves a heading out |
 
 ## Themes and HTML previews
 
@@ -58,7 +59,7 @@ and copied or embedded.
 A theme can also set `template = "site.html"` under `[base]`: the HTML page around the document, a file
 of `templates/` beside the theme file (the export copies `templates/page.html`). It uses `{{name}}`
 placeholders only: `{{content}}`, `{{head}}` and `{{scripts}}` are required, `{{lang}}`, `{{title}}`,
-`{{css}}`, `{{header}}`, `{{bibliography}}` and `{{fm.key}}` are optional, and any other name is an error.
+`{{css}}`, `{{header}}`, `{{toc}}`, `{{bibliography}}` and `{{fm.key}}` are optional, and any other name is an error.
 A template is chosen by the theme file, never by front matter.
 
 CLI HTML output links a `css/` folder beside the page by default. Keep it, `js/` and any media

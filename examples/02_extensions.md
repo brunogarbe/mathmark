@@ -1,6 +1,6 @@
 ---
 title: "MathMark Core Extensions with *Markdown* and $E = m c^2$"
-subtitle: "Example 02: Includes, metadata, attributes, bibliography, citations, containers, sections and cross-references"
+subtitle: "How to work with includes, metadata, attributes, bibliography, citations, containers, sections and cross-references"
 authors:
   - name: "Ada Lovelace"
     affiliation: "Analytical Engine Institute"
@@ -11,14 +11,14 @@ bibliography: data/references.bib
 abstract: "This document combines the core MathMark extensions. Front matter is parsed into `env['front_matter']`, and inline Markdown and math in metadata are rendered into `env['front_matter_rendered']`."
 ---
 
-# Example 02: Core Extensions
+# Core Extensions
 
 This document combines eight extension demonstrations in one working example.
 For standard Markdown syntax, see [Example 01: CommonMark](../examples/01_commonmark.md).
 The missing citation and unresolved cross-reference below intentionally
 demonstrate fallback output.
 
-## 1. File includes {#sec-include}
+## File includes {#sec-include}
 
 The `include_plugin` expands `!include` and `!insert` recursively before block
 tokenization. Paths resolve relative to the file containing the directive.
@@ -30,7 +30,7 @@ The following directive includes `data/snippet.md`, which itself inserts
 
 The included heading and nested note above come from those two files.
 
-## 2. YAML front matter {#sec-front-matter}
+## YAML front matter {#sec-front-matter}
 
 The YAML block at the beginning of this file supplies its title, subtitle,
 authors, date, abstract and external bibliography. A document has one front
@@ -42,7 +42,7 @@ code and math: the title demonstrates *emphasis* and an equation, while the
 abstract demonstrates inline code. Their rendered forms are available in
 `env["front_matter_rendered"]`.
 
-## 3. Custom attributes {#sec-attrs .hero data-role="title"}
+## Custom attributes {#sec-attrs .hero data-role="title"}
 
 This heading has an explicit ID, a class and a data attribute. This paragraph
 also has custom attributes attached at its end. {#p-intro .lead data-track="true"}
@@ -70,7 +70,7 @@ def greet(name: str) -> str:
     return f"Hello, {name}!"
 ~~~
 
-## 4. BibTeX bibliography {#sec-bibtex}
+## BibTeX bibliography {#sec-bibtex}
 
 The `bibtex_plugin` loads external entries from `data/references.bib`, selected
 by the `bibliography` field in this document's front matter. It also parses
@@ -91,7 +91,7 @@ embedded `::: bibtex` blocks:
 The citation examples below use both the external entries and this embedded
 entry. Each key is defined once in the combined bibliography.
 
-## 5. Inline citations {#sec-citations}
+## Inline citations {#sec-citations}
 
 The `citation_plugin` supports Pandoc-style prefixes, locators and multiple keys:
 
@@ -100,7 +100,7 @@ The `citation_plugin` supports Pandoc-style prefixes, locators and multiple keys
 - An entry from the embedded bibliography [@shannon1948].
 - Intentional missing-entry fallback [@unknown2026].
 
-## 6. Academic containers {#sec-containers}
+## Academic containers {#sec-containers}
 
 ### Theorems, lemmas and proofs
 
@@ -160,7 +160,7 @@ appears.
 Explicit IDs such as `sec-arch` are preserved. Headings without explicit IDs
 receive automatically generated slugs.
 
-## 8. Cross-references {#sec-main}
+## Cross-references {#sec-main}
 
 The `xref_plugin` resolves references to labelled elements throughout the
 document:

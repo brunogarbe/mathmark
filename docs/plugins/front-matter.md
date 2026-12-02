@@ -26,6 +26,7 @@ Built on `mdit_py_plugins.front_matter`; the block is removed from the rendered 
 | `date` | renderers | Shown in the header where supported. |
 | `lang` | HTML | `<html lang>` (default `en`). |
 | `theme`, `css`, `pubcss_path` | HTML | Theme (`default`, `pubcss`, `demo`, `functionplot`, `tufte`, `stix`, `latex`, `longform`, `medium`, `none`, or one of the `mathjax-<font>` themes), extra linked stylesheets, replacement base sheet. See [themes](../themes.md). |
+| `toc` | HTML | Table of contents sidebar: `left`, `right`, `none`, `true`/`false`, or a mapping (`position`, `depth`, `collapsed`, `numbers`, `min`, `title`). Overrides the theme's `[toc]`; `--toc` overrides this. See [themes](../themes.md#table-of-contents). |
 | `mathjax_font` | HTML | MathJax 4 font for math: `mathjax-stix2`, short form `stix2`, a font URL, or `default` (New Computer Modern, MathJax's own font). Defaults to the font matching the theme: the `default` theme uses New Computer Modern, `pubcss` uses Termes (Times), `demo` uses Pagella (Palatino). An unknown name (a typo such as `dafault`) falls back to the theme's font so equations still draw, and `mathmark check` reports it. |
 | `mathjax_url` | HTML | Override the MathJax script URL (then no font is forced). |
 | `highlighter`, `highlight_theme` | HTML | Code highlighting: `prism` (default) or `none`, and the Prism colours. See [code](code.md). |

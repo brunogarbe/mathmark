@@ -1,8 +1,7 @@
 ---
 title: "Math Usage and Examples"
 subtitle: "The hybrid notation: AsciiMath grammar, Unicode symbols and LaTeX commands"
-# MathJax draws math with a bundled font matched to the theme (Fira for the default theme).
-# Override it with any MathJax 4 font: mathjax-stix2, mathjax-termes, mathjax-pagella, ...
+math-vec:  [E, B] 
 ---
 
 # Math Usage and Examples (`math_plugin`)

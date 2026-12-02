@@ -19,6 +19,14 @@ A theme file says everything that gives a page its look::
     css = "chess.css"
     board = "brown"                      # default board colours
     # [visual], [fretboard], [engdiag], [poetry]: css only
+    [toc]                                # the table of contents sidebar
+    css = "toc.css"
+    position = "none"                    # right, left or none
+    depth = 4                            # levels of nesting listed
+    collapsed = true                     # only the branch being read is unfolded
+    numbers = true                       # show section numbers
+    min = 2                              # fewest headings that get one
+    title = "Contents"
 
 With ``extends`` the ``css`` lists are *added* to the parent's (parent first) and every other
 value replaces the parent's. A theme that extends nothing gets the standard layout of each
@@ -34,7 +42,7 @@ import html
 import re
 import shutil
 from collections.abc import Iterable, Mapping, MutableMapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
@@ -48,7 +56,7 @@ from .resources import PRISM_THEMES
 DEFAULT_THEME = "default"
 
 #: The extensions that bring their own layout, in the order their sheets load.
-EXTENSIONS = ("code", "visual", "chess", "fretboard", "engdiag", "poetry")
+EXTENSIONS = ("code", "visual", "chess", "fretboard", "engdiag", "poetry", "toc")
 
 MATHJAX_DEFAULT_FONT = "mathjax-newcm"  # MathJax's own font (New Computer Modern)
 
@@ -96,6 +104,19 @@ CHESS_OPTIONS: dict[str, Any] = {
     "autoplay": (100, 5000),  # (viewer) milliseconds between moves when playing
 }
 
+POSITIONS = ("right", "left", "none")
+
+#: The ``[toc]`` options of a theme and what each accepts (same notation as `CHESS_OPTIONS`; ``str``
+#: is any non-empty text). ``position = "none"`` gives pages no table of contents.
+TOC_OPTIONS: dict[str, Any] = {
+    "position": POSITIONS,  # which side the sidebar is on
+    "depth": (1, 6),  # levels of nesting listed
+    "collapsed": bool,  # only the branch being read is unfolded
+    "numbers": bool,  # show the section numbers
+    "min": (1, 50),  # fewest headings that get a table of contents
+    "title": str,  # the heading of the sidebar
+}
+
 #: The ``{{name}}`` placeholders of a page template and what each is replaced with. ``css``,
 #: ``head``, ``header``, ``bibliography`` and ``scripts`` are HTML built by MathMark; ``lang``,
 #: ``title`` and ``fm.<key>`` are text from the front matter, escaped.
@@ -105,6 +126,7 @@ TEMPLATE_FIELDS: dict[str, str] = {
     "css": "the <style> or <link> tags of the theme, front-matter css and --css",
     "head": "resource tags, the MathJax configuration and script (needed for equations)",
     "header": "the title block (title, subtitle, authors, abstract); empty without a title",
+    "toc": "the table of contents sidebar (empty when the page has none); put it in <body>",
     "content": "the rendered document",
     "bibliography": "the bibliography, when the document has citations",
     "scripts": "the scripts that run after the page (code bar, interactive chess and so on)",
@@ -122,6 +144,7 @@ _SECTIONS: dict[str, frozenset[str]] = {
     "base": frozenset({"css", "mathjax_font", "template"}),
     "code": frozenset({"css", "prism", "line_numbers"}),
     "chess": frozenset({"css", "board", *CHESS_OPTIONS}),
+    "toc": frozenset({"css", *TOC_OPTIONS}),
     **{name: frozenset({"css"}) for name in ("visual", "fretboard", "engdiag", "poetry")},
 }
 _TOP_KEYS = frozenset({"title", "description", "extends"})
@@ -147,6 +170,7 @@ class Theme:
     files: tuple[Path, ...] = ()  # the TOML files this theme is made of, parents first
     line_numbers: bool = False  # number the lines of code blocks unless a block or document says
     template: str = DEFAULT_TEMPLATE  # the page template: a file of ``templates/``
+    toc: Mapping[str, Any] = field(default_factory=dict)  # ``[toc]``: the TOC_OPTIONS
 
     @property
     def chess_board(self) -> str:
@@ -326,11 +350,27 @@ def _chess_options(section: Mapping[str, Any], where: str) -> dict[str, Any]:
     out: dict[str, Any] = {}
     if "board" in section:
         out["board"] = _text(section["board"], f"{where}: [chess] board").lower()
-    for key, rule in CHESS_OPTIONS.items():
+    out.update(_checked(section, CHESS_OPTIONS, where, "chess"))
+    return out
+
+
+def _toc_options(section: Mapping[str, Any], where: str) -> dict[str, Any]:
+    """The checked options a ``[toc]`` section sets (nothing else)."""
+    return _checked(section, TOC_OPTIONS, where, "toc")
+
+
+def _checked(
+    section: Mapping[str, Any], rules: Mapping[str, Any], where: str, name: str
+) -> dict[str, Any]:
+    """The options of *section* that are in *rules*, each checked against its rule."""
+    out: dict[str, Any] = {}
+    for key, rule in rules.items():
         if key not in section:
             continue
-        value, label = section[key], f"{where}: [chess] {key}"
-        if rule is bool:
+        value, label = section[key], f"{where}: [{name}] {key}"
+        if rule is str:
+            value = _text(value, label)
+        elif rule is bool:
             if not isinstance(value, bool):
                 raise ThemeError(f"{label} must be true or false")
         elif rule and isinstance(rule[0], int):
@@ -366,6 +406,7 @@ def _build(
 
     font = prism = None
     chess = _chess_options(data.get("chess", {}), where)
+    toc = _toc_options(data.get("toc", {}), where)
     if "mathjax_font" in base:
         try:
             font = mathjax_font_name(_text(base["mathjax_font"], f"{where}: [base] mathjax_font"))
@@ -397,10 +438,18 @@ def _build(
     if standard is not None:
         for ext in EXTENSIONS:
             extension_css.setdefault(ext, standard.extension_css.get(ext, ()))
-    elif None in (font, prism, template) or "board" not in chess or set(CHESS_OPTIONS) - set(chess):
-        missing = "mathjax_font, template, prism and, under [chess], board and every option"
+    elif (
+        None in (font, prism, template)
+        or "board" not in chess
+        or set(CHESS_OPTIONS) - set(chess)
+        or set(TOC_OPTIONS) - set(toc)
+    ):
+        missing = (
+            "mathjax_font, template, prism and, under [chess], board and every option "
+            "and, under [toc], every option"
+        )
         raise ThemeError(f"{where}: the default theme must set {missing}")
-    base_theme = standard or Theme(name, "", "", (), font or "", prism or "", chess, {})
+    base_theme = standard or Theme(name, "", "", (), font or "", prism or "", chess, {}, toc=toc)
     return Theme(
         name=name,
         title=str(data.get("title") or name),
@@ -414,6 +463,7 @@ def _build(
         files=(*(parent.files if parent else ()), *((file,) if file else ())),
         line_numbers=base_theme.line_numbers if numbers is None else numbers,
         template=template or base_theme.template,
+        toc={**base_theme.toc, **toc},
     )
 
 

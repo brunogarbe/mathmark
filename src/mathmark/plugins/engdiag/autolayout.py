@@ -56,7 +56,7 @@ def _toward(a: Point, b: Point) -> str:
 
 
 def _is_device(el: El) -> bool:
-    return el.kind in ("Q", "M") or _is_opamp(el)
+    return el.kind in ("Q", "M", "J") or _is_opamp(el)
 
 
 def _pins(el: El) -> list[str]:
@@ -399,7 +399,7 @@ def _box(el: El) -> tuple[float, float, float, float] | None:
         if _is_opamp(el):
             x0, x1, h = -46.0, 0.0, 30.0
         else:
-            x0, x1, h = (22.0 if el.kind == "Q" else 12.0), 46.0, 40.0
+            x0, x1, h = (22.0 if el.kind in ("Q", "J") else 12.0), 46.0, 40.0
         pts = [el.P(x, sy * h) for x in (x0, x1) for sy in (-1, 1)]
     else:
         if el.length < 20:
