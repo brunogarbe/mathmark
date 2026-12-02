@@ -160,6 +160,9 @@ def resolve(env: MutableMapping[str, Any], theme: Theme) -> dict[str, Any]:
     out: dict[str, Any] = dict(theme.toc)
     asked, options = _override(env)
 
+    for key in options.keys() - TOC_OPTIONS.keys():
+        settings.warn(env, "toc", f"unknown toc option {key!r}; it is ignored")
+
     for key, rule in TOC_OPTIONS.items():
         if key == "position" or key not in options:
             continue

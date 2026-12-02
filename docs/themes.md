@@ -304,6 +304,10 @@ stay in the entry (MathJax typesets it). A page with no headings, or fewer than 
 stylesheet. A custom page template needs `{{toc}}` in `<body>` to show it. Only HTML pages have a table of
 contents; the other formats ignore the setting.
 
+`mathmark check --strict` reports unknown TOC options as well as invalid values. For example,
+`depht: 3` is a misspelling; use `depth: 3`. The renderer ignores unknown options and keeps the
+theme default for invalid values.
+
 ## Page template
 
 The HTML around the document (`<head>`, the title block, the `<article>`, the scripts) is not written in

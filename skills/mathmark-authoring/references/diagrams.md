@@ -342,3 +342,12 @@ Automatic placement may need `; right`, `; up` or a length hint such as `; right
 overlaps. Numeric values are required for solving; unsupported devices or analyses produce
 notes, not proof that the requested result was computed. Inspect those notes and the rendered
 schematic before reporting a transfer function.
+
+Use `show: [diagram, netlist]` to display a SPICE listing under the schematic;
+Python callers can read `diagram.results["netlist"]`. Wires, closed switches and
+same-name `net` labels join nodes. Exported label names may receive suffixes to
+avoid collisions. A `* note:` comment can report an omitted part or undefined
+model: inspect it before claiming that the listing can simulate the full circuit.
+An imported listing retains supported component cards, `.model` and `.param`,
+but not unsupported devices, analyses or subcircuit definitions. Keep supplied
+SPICE files as the source of record; this export is not a lossless converter.

@@ -2,8 +2,9 @@
 
 The drawing is the source, so the listing is derived from it: wires, closed switches and net labels
 that share a name make their nodes one, every other part becomes one SPICE card, and the models a
-card needs are added at the end. A circuit that was read from a SPICE netlist repeats its original
-cards (and its ``.model`` / ``.param`` lines), so the listing round-trips.
+card needs are added at the end. A circuit read from SPICE repeats its supported component
+cards and retained ``.model`` / ``.param`` lines. Import limitation notes travel with the listing;
+unsupported cards and subcircuit definitions are not preserved.
 
 Parts SPICE cannot take as they are (a lamp, a crystal, a current-controlled source whose control
 is not named) become comment lines that say so, never a silently different circuit.
@@ -112,6 +113,7 @@ def to_spice(
     *,
     node_labels: Mapping[str, str] | None = None,
     directives: Iterable[str] = (),
+    source_notes: Iterable[str] = (),
 ) -> str:
     """The SPICE listing of *elements*."""
     parts = list(elements)
@@ -132,13 +134,30 @@ def to_spice(
     for flag in flags:
         flag_name.setdefault(joined.find(_ident(flag.nodes[0])), _sanitise(flag.value))
 
+    # SPICE names ignore case. Sanitising a label must not join otherwise distinct
+    # nets, shadow an unlabelled node, or turn a label named "0" into ground.
+    used = {"0"}
+    used.update(
+        labels.get(root, root).casefold()
+        for root in {joined.find(n) for n in joined.parent}
+        if root not in flag_name
+    )
+    for root, preferred in flag_name.items():
+        name = preferred
+        suffix = 2
+        while name.casefold() in used:
+            name = f"{preferred}_{suffix}"
+            suffix += 1
+        flag_name[root] = name
+        used.add(name.casefold())
+
     def node(raw: str) -> str:
         root = joined.find(_ident(raw))
         if root == "0":
             return "0"
         return flag_name.get(root) or labels.get(root, root)
 
-    notes: list[str] = []
+    notes: list[str] = list(source_notes)
     cards: list[str] = []
     models: dict[str, str] = {}
 

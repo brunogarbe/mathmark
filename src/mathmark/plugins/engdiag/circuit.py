@@ -1252,7 +1252,9 @@ def build(header: Header, body: str, base_dir: str | Path | None = None) -> Diag
     if "netlist" in header.show:
         from .netlist_out import to_spice
 
-        listing = to_spice(elements, title, node_labels=node_labels, directives=directives)
+        listing = to_spice(
+            elements, title, node_labels=node_labels, directives=directives, source_notes=notes
+        )
         diagram.results["netlist"] = listing
         text_block(
             sc, (centre[0], y_text), listing.splitlines(), size=11, valign="top", lead=1.3

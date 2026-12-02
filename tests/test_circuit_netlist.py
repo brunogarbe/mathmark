@@ -26,7 +26,15 @@ RC = "V1 1 0 ac 1; down\nR1 1 2 10k; right\nC1 2 0_2 100n; down, v=v_o\nW 0 0_2;
 
 @pytest.mark.parametrize(
     ("value", "text"),
-    [(10000, "10k"), (1e-7, "100n"), (1.5e6, "1.5meg"), (2.2e-12, "2.2p"), (1, "1"), (0.5, "500m"), (0, "0")],
+    [
+        (10000, "10k"),
+        (1e-7, "100n"),
+        (1.5e6, "1.5meg"),
+        (2.2e-12, "2.2p"),
+        (1, "1"),
+        (0.5, "500m"),
+        (0, "0"),
+    ],
 )
 def test_spice_values_use_spice_suffixes(value, text):
     assert spice_value(value) == text
@@ -111,7 +119,10 @@ def test_a_rail_name_is_the_spice_node_name():
     assert "R2 2 vee 1k" in lines
 
 
-NET_SRC = "V1 1 0 ac 1; down\nR1 1 2 1k; right\nnet 2 mid; up\nC1 5 0_2 1u; down, v=v_o\nW 0 0_2; right\nR9 7 5 1; right\nnet 7 mid"
+NET_SRC = (
+    "V1 1 0 ac 1; down\nR1 1 2 1k; right\nnet 2 mid; up\n"
+    "C1 5 0_2 1u; down, v=v_o\nW 0 0_2; right\nR9 7 5 1; right\nnet 7 mid"
+)
 
 
 def test_net_labels_with_one_name_are_one_node_in_the_solution():
@@ -119,7 +130,11 @@ def test_net_labels_with_one_name_are_one_node_in_the_solution():
     # R1 reaches the capacitor through the label alone: a divider R1 + R9 into C1
     assert "s" in d.diagram.results["transfer"]["H"]
     joined = parse_engdiag(
-        block("V1 1 0 ac 1; down\nR1 1 2 1k; right\nR9 2 5 1; right\nC1 5 0_2 1u; down, v=v_o\nW 0 0_2; right", "solve: true\n")
+        block(
+            "V1 1 0 ac 1; down\nR1 1 2 1k; right\nR9 2 5 1; right\n"
+            "C1 5 0_2 1u; down, v=v_o\nW 0 0_2; right",
+            "solve: true\n",
+        )
     )
     assert d.diagram.results["transfer"]["H"] == joined.diagram.results["transfer"]["H"]
 
@@ -173,7 +188,10 @@ def test_bad_transformer_ratio_and_jfet_type_are_errors():
 
 
 def test_jfet_in_a_spice_import_keeps_its_cards():
-    src = "* amp\nV1 in 0 AC 1\nR1 in g 10k\nJ1 d g 0 JMOD\nRd vdd d 2k\nVdd vdd 0 DC 12\n.model JMOD NJF(VTO=-2)"
+    src = (
+        "* amp\nV1 in 0 AC 1\nR1 in g 10k\nJ1 d g 0 JMOD\nRd vdd d 2k\n"
+        "Vdd vdd 0 DC 12\n.model JMOD NJF(VTO=-2)"
+    )
     d = parse_engdiag(block(src, "netlist: spice\nshow: [diagram, netlist]\n"))
     text = d.diagram.results["netlist"]
     assert "J1 d g 0 JMOD" in text
@@ -183,3 +201,22 @@ def test_jfet_in_a_spice_import_keeps_its_cards():
 def test_unknown_show_value_is_still_rejected():
     with pytest.raises(EngDiagError):
         parse_engdiag(block(RC, "show: bogus\n"))
+
+
+@pytest.mark.parametrize("labels", [("foo-bar", "foo_bar"), ("OUT", "out"), ("0", "1")])
+def test_exported_labels_do_not_short_distinct_nets(labels):
+    first, second = labels
+    lines = listing(f"V1 1 0 dc 1\nR1 1 2 1k\nnet 2 {first}\nR2 3 0 2k\nnet 3 {second}")
+    r1 = next(line.split() for line in lines if line.startswith("R1 "))
+    r2 = next(line.split() for line in lines if line.startswith("R2 "))
+    assert r1[2].casefold() != r2[1].casefold()
+    assert r1[2].casefold() not in ("0", "1")
+    assert r2[1].casefold() not in ("0", "1")
+
+
+def test_export_of_partial_spice_import_keeps_omission_notes():
+    lines = listing(
+        "V1 in 0 AC 1\nR1 in 0 1k\nB1 in 0 V=1",
+        "netlist: spice\nshow: netlist\n",
+    )
+    assert any(line.startswith("* note:") and "B1" in line for line in lines)

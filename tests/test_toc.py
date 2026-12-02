@@ -134,6 +134,13 @@ def test_check_reports_an_unknown_toc_value():
     assert not any(d.code == "toc" for d in check_source("---\ntitle: T\ntoc: left\n---\n\n# A\n"))
 
 
+def test_check_reports_unknown_toc_options():
+    from mathmark.check import check_source
+
+    found = check_source("---\ntitle: T\ntoc:\n  depht: 3\n---\n\n# A\n\n# B\n")
+    assert any(d.code == "toc" and "depht" in d.message for d in found)
+
+
 def test_template_without_the_slot_gets_no_toc(tmp_path: Path):
     templates = tmp_path / "templates"
     templates.mkdir()

@@ -193,8 +193,9 @@ join nodes in the solution; lamps, crystals and transformers are not solved (a n
 ### Netlist export
 
 **`show: netlist`** adds a **SPICE listing** of the drawing under the figure and returns it in
-`diagram.results["netlist"]`, ready for ngspice or LTspice:
+`diagram.results["netlist"]`, for inspection and use in a SPICE simulator:
 
+````markdown
 ```eng-circuit
 solve: true
 show: [diagram, transfer, netlist]
@@ -204,15 +205,21 @@ R1 1 2 10k; right
 C1 2 0_2 100n; down, v=v_o
 W 0 0_2; right
 ```
+````
 
 gives `V1 1 0 AC 1`, `R1 1 2 10k`, `C1 2 0 100n` and `.end`. Wires, closed switches and same-name net labels make their
 nodes one; a net label's text becomes the SPICE node name (so do `vcc`, `vee` ...). Values are written the SPICE way
 (`10k`, `100n`, `1.5meg`). Diodes, transistors and JFETs get a `.model` line unless the model name was given.
 A transformer becomes two coupled inductors (`K`), an ammeter a 0 V source, a fuse a 1 mΩ resistor, an impedance
 an `RZ_` resistor. A lamp, a crystal and a current-controlled source have no SPICE card here: they are written as a
-comment and a `* note:` line, never as a different circuit. A circuit read from SPICE repeats its original cards, `.model`
-and `.param` lines, so the export of an import is the same circuit, and the listing of the example above
-read back with `netlist: spice` gives the same `H(s)`.
+comment and a `* note:` line. Inspect those notes before simulation: an omitted part makes the listing
+incomplete. Label text is sanitised for SPICE, with numeric suffixes where needed to keep distinct
+nets separate, including names that differ only in case. A label named `0` does not ground its node.
+
+A circuit read from SPICE repeats the supported components' original cards and the retained `.model`
+and `.param` lines. Import limitation notes are also included as `* note:` comments. Unsupported cards,
+analyses and subcircuit definitions are not preserved, so this is not a lossless SPICE file converter.
+The RC example above can be read back with `netlist: spice` and gives the same `H(s)`.
 
 ### SPICE netlists
 

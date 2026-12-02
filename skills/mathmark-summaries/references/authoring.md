@@ -257,6 +257,17 @@ with linked HTML previews.
 
 ## Verification and rendering
 
+For long HTML summaries, front matter can set `toc: left`, `right` or `none`, or
+a mapping with `position`, `depth` (1–6), `collapsed`, `numbers`, `min` and `title`.
+Use stable heading ids; `{.no-toc}` excludes an individual heading. The caller's
+`--toc` overrides the side. A custom HTML template must include `{{toc}}` to show
+the sidebar. It is absent from fragments and other output formats.
+
+For circuit summaries, `show: [diagram, netlist]` adds a SPICE listing. Read its
+`* note:` comments before describing it as complete: unsupported parts may be
+omitted, and an imported netlist is not exported losslessly. Preserve the original
+supplied SPICE file alongside the authored summary.
+
 Run `scripts/validate_summary.py` using Python with this MathMark checkout
 installed. `--require fretboard`, `--require math`, `--require chess` and
 `--require poetry` and `--require engdiag` may be

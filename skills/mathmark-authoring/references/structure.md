@@ -68,6 +68,40 @@ local media can still require accompanying files.
 
 ## Headings, ids, attributes
 
+For long HTML documents, configure the contents sidebar with front matter. The caller's
+`--toc left|right|none` overrides its position. Named themes provide defaults; custom page
+templates need `{{toc}}` in the body. Fragments and non-HTML formats have no sidebar.
+
+<!-- check -->
+````markdown
+---
+title: Navigable notes
+toc:
+  position: left
+  depth: 3
+  collapsed: true
+  numbers: true
+  min: 2
+  title: Contents
+---
+
+# Model {#sec-model}
+
+## Assumptions {#sec-assumptions}
+
+State the assumptions before deriving a result.
+
+# Results {#sec-results}
+
+Refer back to [[#sec-model]].
+````
+
+`depth` counts nesting levels (1–6), not the absolute heading number. `min` counts the
+entries retained at that depth. `toc: false` disables the sidebar; `toc: true` uses the
+theme's side, or right when the theme disables it. Mark an individual heading with
+`{.no-toc}` to omit it. Unknown option names and invalid values are checker warnings.
+Inspect the exported page at wide and narrow widths when navigation matters.
+
 Headings are numbered automatically (the theme shows the number in the left margin) and get an id from their text. Give a stable id with
 `# Title {#sec-name}`. Attributes `{#id .class}` also work on paragraphs and fences. Ids must be
 unique; reusing one is an error.

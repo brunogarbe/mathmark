@@ -56,6 +56,7 @@ If you cannot run commands, follow the checklist at the end instead.
 | definitions, theorems, lemmas, proofs, examples | `::: theorem` style containers | `references/structure.md` |
 | figures, tables, "see Figure 2", "as in Equation 3" | figure containers, tables, `[[#id]]` | `references/structure.md` |
 | a long text split into parts | headings, `!include` | `references/structure.md` |
+| navigation for a long HTML document | `toc` front matter and stable heading ids | `references/structure.md` |
 | page styling, MathJax fonts or reusable extension defaults | a named theme or caller-supplied TOML file | `references/structure.md` |
 
 ## Rules
